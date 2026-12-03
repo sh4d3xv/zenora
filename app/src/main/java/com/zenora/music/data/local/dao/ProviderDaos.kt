@@ -21,6 +21,9 @@ interface LyricsDao {
     @Query("UPDATE lyrics_cache SET offsetMs = :offsetMs WHERE trackKey = :trackKey")
     suspend fun updateOffset(trackKey: String, offsetMs: Long)
 
+    @Query("UPDATE lyrics_cache SET romanizationJson = :json WHERE trackKey = :trackKey")
+    suspend fun updateRomanization(trackKey: String, json: String?)
+
     @Query("DELETE FROM lyrics_cache WHERE trackKey = :trackKey")
     suspend fun delete(trackKey: String)
 

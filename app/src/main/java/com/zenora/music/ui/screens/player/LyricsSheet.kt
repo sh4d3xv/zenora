@@ -64,15 +64,29 @@ sealed interface LyricsTranslationUiState {
     data class Error(val message: String) : LyricsTranslationUiState
 }
 
+sealed interface LyricsRomanizationUiState {
+    data object Idle : LyricsRomanizationUiState
+    data object Loading : LyricsRomanizationUiState
+    data class Ready(
+        val byLine: Map<Int, String>,
+        val plain: String? = null
+    ) : LyricsRomanizationUiState
+
+    data class Error(val message: String) : LyricsRomanizationUiState
+}
+
 @Composable
 fun LyricsSheet(
     state: LyricsUiState,
     positionMs: Long,
     translation: LyricsTranslationUiState = LyricsTranslationUiState.Idle,
+    romanization: LyricsRomanizationUiState = LyricsRomanizationUiState.Idle,
     onOffsetChange: (Long) -> Unit,
     onRetry: () -> Unit,
     onTranslate: () -> Unit = {},
     onClearTranslation: () -> Unit = {},
+    onRomanize: () -> Unit = {},
+    onClearRomanization: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -100,7 +114,19 @@ fun LyricsSheet(
                     color = TextTertiary
                 )
             }
-            if (state is LyricsUiState.Ready) {
+            if (state is LyricsUiState.Ready && state.document.hasTimestamps) {
+                OffsetControl(
+                    offsetMs = state.document.offsetMs,
+                    onChange = onOffsetChange
+                )
+            }
+        }
+        if (state is LyricsUiState.Ready) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 TextButton(onClick = {
                     if (translation is LyricsTranslationUiState.Ready) {
                         onClearTranslation()
@@ -118,12 +144,23 @@ fun LyricsSheet(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
-            }
-            if (state is LyricsUiState.Ready && state.document.hasTimestamps) {
-                OffsetControl(
-                    offsetMs = state.document.offsetMs,
-                    onChange = onOffsetChange
-                )
+                TextButton(onClick = {
+                    if (romanization is LyricsRomanizationUiState.Ready) {
+                        onClearRomanization()
+                    } else {
+                        onRomanize()
+                    }
+                }) {
+                    Text(
+                        text = when (romanization) {
+                            is LyricsRomanizationUiState.Loading -> "Romanizing…"
+                            is LyricsRomanizationUiState.Ready -> "Original script"
+                            else -> "Romanize"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -184,12 +221,22 @@ fun LyricsSheet(
                     )
                     Spacer(Modifier.height(8.dp))
                 }
+                if (romanization is LyricsRomanizationUiState.Error) {
+                    Text(
+                        text = romanization.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
                 val document = state.document
                 if (document.hasTimestamps) {
                     SyncedLyrics(
                         document = document,
                         positionMs = positionMs,
                         translatedByLine = (translation as? LyricsTranslationUiState.Ready)
+                            ?.byLine.orEmpty(),
+                        romanizedByLine = (romanization as? LyricsRomanizationUiState.Ready)
                             ?.byLine.orEmpty()
                     )
                 } else {
@@ -208,6 +255,15 @@ fun LyricsSheet(
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = TextPrimary
                             )
+                            val romanized = (romanization as? LyricsRomanizationUiState.Ready)?.plain
+                            if (!romanized.isNullOrBlank()) {
+                                Spacer(Modifier.height(10.dp))
+                                Text(
+                                    text = romanized,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextTertiary
+                                )
+                            }
                             val translated = (translation as? LyricsTranslationUiState.Ready)?.plain
                             if (!translated.isNullOrBlank()) {
                                 Spacer(Modifier.height(14.dp))
@@ -229,7 +285,8 @@ fun LyricsSheet(
 private fun SyncedLyrics(
     document: LyricsDocument,
     positionMs: Long,
-    translatedByLine: Map<Int, String> = emptyMap()
+    translatedByLine: Map<Int, String> = emptyMap(),
+    romanizedByLine: Map<Int, String> = emptyMap()
 ) {
     val listState = rememberLazyListState()
     val activeIndex = remember(positionMs, document.offsetMs) {
@@ -253,6 +310,7 @@ private fun SyncedLyrics(
         itemsIndexed(document.lines) { index, line ->
             val active = index == activeIndex
             val translated = translatedByLine[index]
+            val romanized = romanizedByLine[index]
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -286,6 +344,15 @@ private fun SyncedLyrics(
                     ),
                     color = baseColor
                 )
+                if (!romanized.isNullOrBlank()) {
+                    Text(
+                        text = romanized,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = if (active) 13.sp else 12.sp
+                        ),
+                        color = if (active) TextSecondary else TextTertiary
+                    )
+                }
                 if (!translated.isNullOrBlank()) {
                     Text(
                         text = translated,

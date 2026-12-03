@@ -119,6 +119,9 @@ interface TrackDao {
     @Upsert
     suspend fun upsertAll(tracks: List<TrackEntity>)
 
+    @Query("SELECT * FROM tracks")
+    suspend fun allOnce(): List<TrackEntity>
+
     @Query("DELETE FROM tracks WHERE source = 'LOCAL'")
     suspend fun clearLocalTracks()
 
@@ -152,6 +155,9 @@ interface FavoriteDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun add(favorite: FavoriteEntity)
+
+    @Query("SELECT * FROM favorites")
+    suspend fun all(): List<FavoriteEntity>
 
     @Query("DELETE FROM favorites WHERE trackId = :trackId")
     suspend fun remove(trackId: String)
@@ -207,6 +213,12 @@ interface HistoryDao {
 
     @Insert
     suspend fun insert(history: HistoryEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(history: List<HistoryEntity>)
+
+    @Query("SELECT * FROM history")
+    suspend fun all(): List<HistoryEntity>
 
     @Query("DELETE FROM history WHERE playedAt < :cutoff")
     suspend fun deleteOlderThan(cutoff: Long)
@@ -283,4 +295,13 @@ interface PlaylistDao {
 
     @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM playlist_tracks WHERE playlistId = :playlistId")
     suspend fun nextPosition(playlistId: Long): Int
+
+    @Query("SELECT * FROM playlists")
+    suspend fun allOnce(): List<PlaylistEntity>
+
+    @Query("SELECT * FROM playlist_tracks")
+    suspend fun allMemberships(): List<PlaylistTrackEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun addTracks(entries: List<PlaylistTrackEntity>)
 }

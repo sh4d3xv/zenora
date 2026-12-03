@@ -1,9 +1,9 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "1.3.0",
-  "updatedAt": "2026-12-03T17:45:00Z",
-  "overallPercent": 88,
+  "version": "1.4.0",
+  "updatedAt": "2026-12-03T15:40:00Z",
+  "overallPercent": 92,
   "phases": [
     {
       "id": 1,
@@ -21,19 +21,19 @@
       "id": 3,
       "name": "Integration Plan",
       "status": "done",
-      "detail": "Provider, Room v3, lyrics v2, 8 langkah"
+      "detail": "Provider, Room v3, lyrics v2, rencana bertahap"
     },
     {
       "id": 4,
       "name": "Implementation",
       "status": "done",
-      "detail": "7 langkah selesai: provider, lyrics, sync, playback, resolver"
+      "detail": "10 langkah: provider, lyrics, sync, playback, resolver, romanization, backup"
     },
     {
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "59 unit test hijau; verifikasi runtime menunggu device"
+      "detail": "69 unit test hijau; verifikasi runtime menunggu device"
     },
     {
       "id": 6,
@@ -64,11 +64,23 @@
       "status": "done"
     },
     {
-      "name": "SimpMusic + BetterLyrics sources",
+      "name": "8 lyric sources (SimpMusic, BetterLyrics, Bini, lrc.red, LyricsPlus, Unison, KuGou, Megalobiz)",
+      "status": "done"
+    },
+    {
+      "name": "Word-level lyrics",
       "status": "done"
     },
     {
       "name": "Lyrics translation",
+      "status": "done"
+    },
+    {
+      "name": "On-device romanization",
+      "status": "done"
+    },
+    {
+      "name": "Lyrics cache (words, translation, romanization)",
       "status": "done"
     },
     {
@@ -84,6 +96,10 @@
       "status": "done"
     },
     {
+      "name": "YouTube stream playback",
+      "status": "done"
+    },
+    {
       "name": "Provider abstraction",
       "status": "done"
     },
@@ -92,23 +108,15 @@
       "status": "done"
     },
     {
-      "name": "Word-level lyrics",
-      "status": "done"
-    },
-    {
-      "name": "Romanization",
-      "status": "pending"
-    },
-    {
-      "name": "YouTube stream playback",
-      "status": "done"
-    },
-    {
       "name": "Idempotent playlist sync",
       "status": "done"
     },
     {
       "name": "Playback state restore",
+      "status": "done"
+    },
+    {
+      "name": "JSON backup & merge restore",
       "status": "done"
     },
     {
@@ -121,6 +129,22 @@
     }
   ],
   "activity": [
+    {
+      "at": "2026-12-03",
+      "text": "Build 1.4.0: 69 test hijau, APK 29.070.037 byte; romanization, 7 sumber lirik, backup JSON."
+    },
+    {
+      "at": "2026-12-03",
+      "text": "Romanization on-device (ICU Transliterator) dengan cache per baris di lyrics_cache."
+    },
+    {
+      "at": "2026-12-03",
+      "text": "Provider lirik baru: BiniLyrics, lrc.red, LyricsPlus, Unison, KuGou, Megalobiz."
+    },
+    {
+      "at": "2026-12-03",
+      "text": "Backup/restore JSON untuk library, favorit, history, playlist, dan settings (tanpa token)."
+    },
     {
       "at": "2026-12-03",
       "text": "Build 1.3.0 sukses: 59 test hijau, APK 28.988.117 byte, Room schema v3."
@@ -138,25 +162,21 @@
       "text": "Sync Spotify/YouTube Music menjadi idempotent dengan pagination."
     },
     {
-      "at": "2026-12-03",
-      "text": "Langkah 1 selesai: MusicProvider, ProviderRegistry, adapter, Room v3 additive."
-    },
-    {
       "at": "2026-12-02",
       "text": "Phase 3 selesai: rencana integrasi, risiko, kewajiban GPL."
     }
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 1.3.0 berhasil dibangun lokal",
+    "detail": "APK debug 1.4.0 berhasil dibangun lokal",
     "commit": "",
-    "at": "2026-12-03T17:45:00Z"
+    "at": "2026-12-03T15:40:00Z"
   },
   "tests": {
     "status": "success",
-    "detail": "59 test, 0 gagal",
-    "count": 59,
-    "at": "2026-12-03T17:45:00Z"
+    "detail": "69 test, 0 gagal",
+    "count": 69,
+    "at": "2026-12-03T15:40:00Z"
   },
   "license": "GPL-3.0"
 }

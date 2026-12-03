@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zenora.music.data.lyrics.LyricsRepository
 import com.zenora.music.data.lyrics.LyricsResult
+import com.zenora.music.data.lyrics.romanization.RomanizationRepository
 import com.zenora.music.data.lyrics.translation.LyricsTranslationRepository
 import com.zenora.music.data.prefs.SettingsRepository
 import com.zenora.music.data.repository.MusicRepository
@@ -31,6 +32,7 @@ class PlayerViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val lyricsRepository: LyricsRepository,
     private val translationRepository: LyricsTranslationRepository,
+    private val romanizationRepository: RomanizationRepository,
     private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
@@ -54,6 +56,9 @@ class PlayerViewModel @Inject constructor(
     private val _translation = MutableStateFlow<LyricsTranslationUiState>(LyricsTranslationUiState.Idle)
     val translation: StateFlow<LyricsTranslationUiState> = _translation.asStateFlow()
 
+    private val _romanization = MutableStateFlow<LyricsRomanizationUiState>(LyricsRomanizationUiState.Idle)
+    val romanization: StateFlow<LyricsRomanizationUiState> = _romanization.asStateFlow()
+
     private var lyricsTrackId: String? = null
 
     init {
@@ -63,6 +68,7 @@ class PlayerViewModel @Inject constructor(
                     lyricsTrackId = id
                     _lyrics.value = LyricsUiState.Idle
                     _translation.value = LyricsTranslationUiState.Idle
+                    _romanization.value = LyricsRomanizationUiState.Idle
                     if (id != null) loadLyrics()
                 }
             }
@@ -75,7 +81,15 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             _lyrics.value = LyricsUiState.Loading
             when (val result = lyricsRepository.load(track, refresh)) {
-                is LyricsResult.Ready -> _lyrics.value = LyricsUiState.Ready(result.document)
+                is LyricsResult.Ready -> {
+                    _lyrics.value = LyricsUiState.Ready(result.document)
+                    romanizationRepository.cached(result.document.trackKey)?.let { cached ->
+                        _romanization.value = LyricsRomanizationUiState.Ready(
+                            byLine = cached.byLine,
+                            plain = cached.plain
+                        )
+                    }
+                }
                 is LyricsResult.Unavailable ->
                     _lyrics.value = LyricsUiState.Unavailable(result.reason)
             }
@@ -114,6 +128,31 @@ class PlayerViewModel @Inject constructor(
 
     fun clearTranslation() {
         _translation.value = LyricsTranslationUiState.Idle
+    }
+
+    fun romanizeLyrics() {
+        val current = _lyrics.value as? LyricsUiState.Ready ?: return
+        if (_romanization.value is LyricsRomanizationUiState.Loading) return
+        viewModelScope.launch {
+            _romanization.value = LyricsRomanizationUiState.Loading
+            _romanization.value = romanizationRepository.romanize(current.document).fold(
+                onSuccess = { romanized ->
+                    LyricsRomanizationUiState.Ready(
+                        byLine = romanized.byLine,
+                        plain = romanized.plain
+                    )
+                },
+                onFailure = { error ->
+                    LyricsRomanizationUiState.Error(
+                        error.message ?: "Romanization failed"
+                    )
+                }
+            )
+        }
+    }
+
+    fun clearRomanization() {
+        _romanization.value = LyricsRomanizationUiState.Idle
     }
 
     fun shiftLyricsOffset(deltaMs: Long) {

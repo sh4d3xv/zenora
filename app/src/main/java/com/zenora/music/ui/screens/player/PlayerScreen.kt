@@ -97,6 +97,7 @@ fun PlayerScreen(
     val waveform by viewModel.waveform.collectAsStateWithLifecycle()
     val lyricsState by viewModel.lyrics.collectAsStateWithLifecycle()
     val translationState by viewModel.translation.collectAsStateWithLifecycle()
+    val romanizationState by viewModel.romanization.collectAsStateWithLifecycle()
     val visualizerRunning by viewModel.visualizerRunning.collectAsStateWithLifecycle()
 
     var showQueue by remember { mutableStateOf(false) }
@@ -468,10 +469,13 @@ fun PlayerScreen(
                 state = lyricsState,
                 positionMs = state.positionMs,
                 translation = translationState,
+                romanization = romanizationState,
                 onOffsetChange = viewModel::shiftLyricsOffset,
                 onRetry = { viewModel.loadLyrics(refresh = true) },
                 onTranslate = viewModel::translateLyrics,
-                onClearTranslation = viewModel::clearTranslation
+                onClearTranslation = viewModel::clearTranslation,
+                onRomanize = viewModel::romanizeLyrics,
+                onClearRomanization = viewModel::clearRomanization
             )
         }
     }

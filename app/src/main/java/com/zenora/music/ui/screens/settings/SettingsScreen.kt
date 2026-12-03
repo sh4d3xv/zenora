@@ -3,6 +3,8 @@ package com.zenora.music.ui.screens.settings
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,6 +71,14 @@ fun SettingsScreen(
     val lastFmUsername by viewModel.lastFmUsername.collectAsStateWithLifecycle()
     val authUrl by viewModel.authUrl.collectAsStateWithLifecycle()
     val translationKeySet by viewModel.translationKeySet.collectAsStateWithLifecycle()
+    val backupStatus by viewModel.backupStatus.collectAsStateWithLifecycle()
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> uri?.let(viewModel::exportBackup) }
+    val restoreBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::restoreBackup) }
 
     var translationKeyDraft by remember { mutableStateOf("") }
     var translationBaseDraft by remember { mutableStateOf("") }
@@ -456,6 +466,39 @@ fun SettingsScreen(
                             is ScanState.Done -> SettingStatus("Added ${state.count} tracks")
                             is ScanState.Failed -> SettingStatus(state.message, isError = true)
                             ScanState.Idle -> Unit
+                        }
+                    }
+                }
+            }
+
+            item { SectionHeader(title = "Backup & restore") }
+            item {
+                GlassCard {
+                    Column {
+                        Text(
+                            "Library, favorites, history, playlists and settings are " +
+                                "exported as a plain JSON file. API keys and tokens are never included.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        ZenoraButton(
+                            label = "Export backup",
+                            onClick = { exportBackupLauncher.launch("zenora-backup.json") }
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        ZenoraButton(
+                            label = "Restore backup",
+                            onClick = {
+                                restoreBackupLauncher.launch(
+                                    arrayOf("application/json", "text/plain", "*/*")
+                                )
+                            },
+                            filled = false
+                        )
+                        backupStatus?.let { status ->
+                            Spacer(Modifier.height(8.dp))
+                            SettingStatus(status)
                         }
                     }
                 }

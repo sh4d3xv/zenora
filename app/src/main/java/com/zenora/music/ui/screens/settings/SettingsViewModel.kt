@@ -1,8 +1,10 @@
 package com.zenora.music.ui.screens.settings
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zenora.music.data.backup.BackupRepository
 import com.zenora.music.data.prefs.AccentChoice
 import com.zenora.music.data.prefs.AppSettings
 import com.zenora.music.data.prefs.SettingsRepository
@@ -18,12 +20,14 @@ import com.zenora.music.util.hasAudioPermission
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -31,6 +35,7 @@ class SettingsViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val spotifyRepository: SpotifyRepository,
     private val lastFmRepository: LastFmRepository,
+    private val backupRepository: BackupRepository,
     private val tokenStore: TokenStore,
     private val integrationConfig: IntegrationConfig,
     @ApplicationContext private val context: Context
@@ -52,6 +57,9 @@ class SettingsViewModel @Inject constructor(
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
+
+    private val _backupStatus = MutableStateFlow<String?>(null)
+    val backupStatus: StateFlow<String?> = _backupStatus.asStateFlow()
 
     val lastFmConfigured: Boolean = lastFmRepository.isConfigured()
 
@@ -194,11 +202,59 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun exportBackup(uri: Uri) {
+        viewModelScope.launch {
+            _backupStatus.value = "Preparing backup…"
+            val result = runCatching {
+                val json = backupRepository.exportJson()
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use {
+                        it.write(json.toByteArray(Charsets.UTF_8))
+                    } ?: throw IllegalStateException("Could not open the selected file.")
+                }
+            }
+            _backupStatus.value = result.fold(
+                onSuccess = { "Backup exported. Keep the file somewhere safe." },
+                onFailure = { "Export failed: ${it.message ?: "unknown error"}" }
+            )
+        }
+    }
+
+    fun restoreBackup(uri: Uri) {
+        viewModelScope.launch {
+            _backupStatus.value = "Restoring backup…"
+            val result = runCatching {
+                val raw = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use {
+                        it.readBytes().toString(Charsets.UTF_8)
+                    } ?: throw IllegalStateException("Could not open the selected file.")
+                }
+                if (raw.length > MAX_BACKUP_CHARS) {
+                    throw IllegalStateException("Backup file is too large.")
+                }
+                backupRepository.restoreJson(raw).getOrThrow()
+            }
+            _backupStatus.value = result.fold(
+                onSuccess = { it.summary },
+                onFailure = { "Restore failed: ${it.message ?: "unknown error"}" }
+            )
+            _spotifyConnected.value = spotifyRepository.isConnected()
+        }
+    }
+
+    fun clearBackupStatus() {
+        _backupStatus.value = null
+    }
+
     fun clearMessage() {
         _message.value = null
     }
 
     private fun launchSetting(block: suspend () -> Unit) {
         viewModelScope.launch { block() }
+    }
+
+    private companion object {
+        const val MAX_BACKUP_CHARS = 32 * 1024 * 1024
     }
 }

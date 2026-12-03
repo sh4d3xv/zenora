@@ -9,7 +9,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 **Live progress dashboard:** https://sh4d3xv.github.io/zenora/
 
 - Package: `com.zenora.music`
-- Version: **1.3.0** (versionCode 4) — integration release of the verified 1.2.0
+- Version: **1.4.0** (versionCode 5) — extended lyrics, romanization, backup
 - minSdk 26 · targetSdk 35 · compileSdk 35
 - Kotlin 2.0.21 · Jetpack Compose (Material 3) · Media3 1.5.0 · Room 2.6.1 ·
   Hilt 2.52 · DataStore · OkHttp
@@ -31,8 +31,10 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 | Search | Local Room search + live YouTube Music search + Spotify link import |
 | Theme | System / light / dark, four accent colors, OLED pure-black mode |
 | Now-playing island | In-app expandable pill synced to the MediaSession state |
-| Lyrics | Provider chain: YouTube Music timed lyrics → LRCLIB → lyrics.ovh, Room cache, line highlight, auto-scroll, ±0.5 s offset |
+| Lyrics | Provider chain: SimpMusic → BetterLyrics → BiniLyrics → lrc.red → LyricsPlus → Unison → KuGou → Megalobiz → YouTube Music → LRCLIB → lyrics.ovh, Room cache, word highlight, auto-scroll, ±0.5 s offset |
 | Lyrics translation | Optional DeepL or OpenAI-compatible translation, per-line aligned, keys encrypted on device |
+| Romanization | On-device ICU transliteration (Han/kana/Hangul/Cyrillic/Arabic/Greek/Thai), cached per line |
+| Backup | JSON export/restore of library, favorites, history, playlists and settings through the Storage Access Framework |
 | Last.fm | Official API scrobbling with 50%/4-minute rule and "now playing" updates |
 | Playlist sharing | M3U export through the Android share sheet |
 | Spotify (account) | OAuth 2.0 PKCE; imports playlist and saved-track **metadata**; tokens refresh and can be disconnected |
@@ -220,30 +222,32 @@ zenora.lastfmSecret=<last.fm shared secret>
 
 Output: `app/build/outputs/apk/debug/app-debug.apk`.
 
-Room schema v2 adds `lyrics_cache` and `catalog_cache` with an explicit
-`1→2` migration; destructive fallback is not enabled.
+Room schema v3 adds provider ids, word-level lyric fields and
+`playback_state` with additive `1→2` and `2→3` migrations; destructive
+fallback is not enabled.
 
 ---
 
-## 7. Verification (1.2.0)
+## 7. Verification (1.4.0)
 
 | Check | Result |
 | --- | --- |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
-| `:app:testDebugUnitTest` | 41 tests, 0 failures |
-| APK | 27,332,406 bytes |
-| SHA-256 | `8b1d9a7292377184c21b9ad8137bdace2692f8b49628e5051809948805889b70` |
-| Badging | `com.zenora.music`, versionCode 3, versionName 1.2.0, minSdk 26, targetSdk 35 |
+| `:app:testDebugUnitTest` | 69 tests, 0 failures |
+| APK | 29,070,037 bytes |
+| SHA-256 | `9434b1a67fe199ec1362cec7c2cc9877b6db71b0b2ddac955243f60b45ee17c1` |
+| Badging | `com.zenora.music`, versionCode 5, versionName 1.4.0, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 
-Unit coverage includes the LRC parser, YouTube Music parser, Spotify embed
-parser, lyrics matching, scrobble rules, Last.fm request signing, translation
-JSON parsing, language-code mapping, playlist export/CSV round-trip and
-formatters.
+Unit coverage includes the LRC/Enhanced-LRC/TTML parsers, YouTube Music
+parser, Spotify embed parser, lyric matching and provider helpers (KuGou
+credits, lrc.red matching, LyricsPlus syllable merge), backup round-trip,
+scrobble rules, Last.fm request signing, translation JSON parsing,
+language-code mapping, playlist export/CSV round-trip and formatters.
 
 ---
 
-## 8. Known limits (1.3.0)
+## 8. Known limits (1.4.0)
 
 - No Supabase project, Spotify app, Last.fm application or YouTube key was
   available while building, so the backend ships as deployable code and the
@@ -262,15 +266,16 @@ formatters.
 - YouTube Music playback uses NewPipeExtractor inside the YouTube provider. Some
   videos require a `po_token` or are region-blocked; those tracks fail with a
   playback message instead of playing. Stream URLs are never persisted.
-- Romanization of CJK lyrics is not implemented yet; translation is.
+- Romanization uses on-device ICU and is not verified on real CJK text in this build.
+- Backup/restore is covered by model tests; SAF file I/O is not verified on a device.
 - No device or emulator was attached to the build host: the APK compiles,
   unit tests pass, and UI/runtime behaviour was reviewed in code only.
 - Podcasts, downloads, listening-together, widgets, music recognition and
-  alarms (present in the Auralis reference) are not implemented in 1.2.0.
+  alarms are not implemented in 1.4.0.
 
 ---
 
-## 9. Integration roadmap (1.3.0)
+## 9. Integration roadmap (1.4.0)
 
 | Step | Scope | Status |
 | --- | --- | --- |
@@ -282,6 +287,8 @@ formatters.
 | 6 | Playback state persistence + provider-aware MediaItem | Done |
 | 7 | YouTube Music stream resolver (provider-isolated) | Done |
 | 8 | Dynamic artwork color + translucent glass dock | Done |
+| 9 | Six additional lyric sources + on-device romanization | Done |
+| 10 | JSON backup & merge restore | Done |
 
 Progress is tracked in `ZENORA_INTEGRATION_PROGRESS.md` and the GitHub Pages
 dashboard, which is regenerated by CI on every push.

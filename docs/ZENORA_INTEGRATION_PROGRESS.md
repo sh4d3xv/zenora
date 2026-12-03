@@ -7,13 +7,13 @@ selesai.
 | Field | Nilai |
 | --- | --- |
 | Update terakhir | 2026-12-03 |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–7 + build |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–10 + build 1.4.0 |
 | Fase aktif | PHASE 5 — verifikasi runtime (butuh device) |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal + GitHub Actions **SUCCESS** (run 47125232655) |
+| Build status terakhir | Lokal **SUCCESS** (1.4.0) + GitHub Actions 1.3.0 |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
-| Unit test | **59 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 28.988.117 byte, SHA-256 `85ad85ff…acd8fc` |
+| Unit test | **69 test, 0 failure** |
+| APK terakhir | `app-debug.apk` 29.070.037 byte, SHA-256 `9434b1a6…ee17c1` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -25,7 +25,7 @@ selesai.
 | PHASE 1 — Project Audit | SELESAI | `ZENORA_PHASE1_AUDIT.md` |
 | PHASE 2 — Source Audit | SELESAI | `ZENORA_INTEGRATION_PLAN.md` §2 |
 | PHASE 3 — Integration Plan | SELESAI | `ZENORA_INTEGRATION_PLAN.md` |
-| PHASE 4 — Implementation | SELESAI (1–7) | dokumen ini §5 |
+| PHASE 4 — Implementation | SELESAI (1–10) | dokumen ini §5 |
 | PHASE 5 — Testing | SEBAGIAN | unit + build hijau; runtime belum |
 | PHASE 6 — Final Report | BERJALAN | README + dashboard |
 
@@ -149,6 +149,59 @@ stream resolver, **D3** Spotify tetap metadata + buka aplikasi.
 Versi dinaikkan ke **1.3.0 (versionCode 4)**. `NOTICE.md` mencatat adaptasi
 BitChord/Metrolist dan pemakaian NewPipeExtractor (GPL-3.0).
 
+### Langkah 9 — Sumber lirik tambahan + romanization (SELESAI)
+
+Sumber lirik baru, semuanya diadaptasi ke OkHttp/Gson dan kontrak
+`LyricsProvider` ZENORA:
+
+- `BiniLyricsProvider` — TTML Apple Music dari `lyrics-api.binimum.org`,
+  pencocokan judul/artis/durasi dan ISRC.
+- `LrcRedLyricsProvider` — TTML `lrc.red/s/{ISRC}.ttml`, pencarian
+  `search.json` dengan filter versi (live/remix/acoustic) dan durasi.
+- `LyricsPlusProvider` — mirror volunteer `lyricsplus.*`, balapan paralel,
+  merge syllable menjadi kata, host terakhir diingat.
+- `UnisonLyricsProvider` — TTML/LRC/plain dari database komunitas.
+- `KuGouLyricsProvider` — hash → kandidat → download Base64, pembersihan
+  baris kredit dan deteksi "pure music".
+- `MegalobizLyricsProvider` — LRC komunitas, scrape satu bentuk HTML.
+
+Registry kini berurutan SimpMusic → BetterLyrics → Bini → lrc.red →
+LyricsPlus → Unison → KuGou → Megalobiz → YouTube Music → LRCLIB →
+lyrics.ovh, dengan timeout per-provider 9 dtk dan total budget 40 dtk.
+
+Romanization:
+
+- `data/lyrics/romanization/Romanizer.kt` — ICU `Transliterator` on-device
+  (Han→pinyin, kana→romaji, Hangul/Cyrillic/Arabic/Greek/Thai→Latin).
+  Baris Latin tidak diubah.
+- `RomanizationRepository` — cache per baris di `lyrics_cache.romanizationJson`.
+- `PlayerViewModel` + `LyricsSheet` — tombol Romanize/Original script dan
+  tampilan romanization di bawah baris asli.
+
+### Langkah 10 — Backup & restore JSON (SELESAI)
+
+- `data/backup/BackupModels.kt` — format `zenora-backup` v1: tracks,
+  favorites, history, playlists, playlist_tracks, settings.
+- `data/backup/BackupRepository.kt` — export JSON dan restore **merge**
+  (upsert track, append history, playlist dicocokkan berdasarkan
+  nama/source/providerId agar tidak duplikat). Format/versi divalidasi
+  sebelum menulis.
+- Token, API key, lyrics cache, dan playback state tidak pernah diekspor.
+- Settings: tombol Export/Restore memakai Storage Access Framework.
+
+### Langkah 11 — Build & test 1.4.0 (SELESAI untuk host)
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:testDebugUnitTest` | **69 test, 0 failure, 0 error** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK | 29.070.037 byte |
+| SHA-256 | `9434b1a67fe199ec1362cec7c2cc9877b6db71b0b2ddac955243f60b45ee17c1` |
+| Versi | 1.4.0, versionCode 5 |
+
+Test baru: KuGou credit/instrumental, lrc.red matching, LyricsPlus syllable
+merge, backup round-trip. Versi dinaikkan ke **1.4.0 (versionCode 5)**.
+
 ### File baru/berubah (ringkas)
 
 ```
@@ -159,7 +212,21 @@ data/lyrics/format/EnhancedLrcParser.kt
 data/lyrics/format/TtmlParser.kt
 data/provider/SimpMusicLyricsProvider.kt
 data/provider/BetterLyricsProvider.kt
+data/provider/BiniLyricsProvider.kt
+data/provider/LrcRedLyricsProvider.kt
+data/provider/LyricsPlusProvider.kt
+data/provider/UnisonLyricsProvider.kt
+data/provider/KuGouLyricsProvider.kt
+data/provider/MegalobizLyricsProvider.kt
 data/provider/LyricsProviderRegistry.kt
+data/lyrics/romanization/Romanizer.kt
+data/lyrics/romanization/RomanizationRepository.kt
+data/backup/BackupModels.kt
+data/backup/BackupRepository.kt
+data/local/dao/ProviderDaos.kt            updateRomanization
+data/local/dao/Daos.kt                    query/insert untuk backup
+ui/screens/settings/SettingsScreen.kt    Export/Restore backup
+ui/screens/settings/SettingsViewModel.kt export/restore + status
 data/remote/ytmusic/YouTubeStreamResolver.kt
 playback/YouTubeDataSourceFactory.kt
 playback/PlaybackConnection.kt         provider MediaItem + persistence
@@ -199,11 +266,25 @@ ui/ZenoraRoot.kt                       dock glass translusen
    pada database nyata di device.
 3. **Lock-screen/Bluetooth, notifikasi, restore queue** belum diuji runtime.
 4. **Spotify OAuth/import** butuh Client ID owner dan akun; tidak tersedia.
-5. **Provider lyrics jaringan** belum diuji live (SimpMusic/BetterLyrics);
-   parser sudah diuji unit.
-6. **Romanisasi** belum diimplementasi (fitur opsional; terjemahan sudah ada).
-7. `gradle.properties` tidak lagi berisi path aapt2 Termux; path itu ada di
+5. **Provider lyrics jaringan** belum diuji live; parser dan matching sudah
+   diuji unit. Beberapa host (LyricsPlus, KuGou, Megalobiz) bisa berubah
+   sewaktu-waktu.
+6. **Backup/restore** belum diuji pada file SAF nyata di device; round-trip
+   model dan summary sudah diuji unit.
+7. **Romanization** memakai ICU; kualitas pinyin/romaji bergantung pada data
+   ICU perangkat. Belum diuji pada teks CJK nyata di device.
+8. `gradle.properties` tidak lagi berisi path aapt2 Termux; path itu ada di
    `~/.gradle/gradle.properties` untuk host ini.
+
+### Kandidat lanjutan (belum dikerjakan)
+
+- Playlist import CSV/Apple/Deezer/Amazon (Metrolist `playlistimport`).
+- Download/offline cache (BitChord `download`, Metrolist `storage`).
+- Equalizer profiles/AutoEQ (Metrolist `equalizer`).
+- Android Auto media library (BitChord `AndroidAutoMediaLibrary`).
+- Shazam-style recognition (Metrolist `recognition`).
+- Listen together / device connect / cast (Metrolist `listentogether`,
+  `deviceconnect`, `cast`).
 
 ---
 

@@ -1,5 +1,7 @@
 package com.zenora.music.di
 
+import com.zenora.music.data.lyrics.romanization.IcuRomanizer
+import com.zenora.music.data.lyrics.romanization.Romanizer
 import com.zenora.music.domain.provider.LocalMusicProvider
 import com.zenora.music.domain.provider.MusicProvider
 import com.zenora.music.domain.provider.SpotifyProvider
@@ -29,4 +31,7 @@ abstract class ProviderModule {
     @Binds
     @IntoSet
     abstract fun bindYouTubeMusicProvider(provider: YouTubeMusicProvider): MusicProvider
+
+    @Binds
+    abstract fun bindRomanizer(romanizer: IcuRomanizer): Romanizer
 }

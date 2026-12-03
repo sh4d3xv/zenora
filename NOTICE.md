@@ -20,6 +20,12 @@ Adapted in ZENORA:
 | `data/lyrics/format/TtmlParser.kt` | `shared/.../lyrics/TtmlLyrics.kt` | Reimplemented as a small, hardened TTML reader for `<p>`/`<span>` timing; entity decoding and role filtering preserved. |
 | `data/provider/BetterLyricsProvider.kt` | `shared/.../lyrics/BetterLyrics.kt` | Ported to OkHttp/Gson; endpoint and TTML response handling preserved; integrated with ZENORA provider contract and cache. |
 | `data/provider/SimpMusicLyricsProvider.kt` | `shared/.../lyrics/SimpMusicLyrics.kt` | Ported to OkHttp/Gson; video-id keyed lookup and enhanced-LRC response parsing preserved; adds region/403 graceful fallback. |
+| `data/provider/BiniLyricsProvider.kt` | `shared/.../lyrics/BiniLyrics.kt` | Ported to OkHttp/Gson; name/ISRC search and TTML document fetch preserved. |
+| `data/provider/LrcRedLyricsProvider.kt` | `shared/.../lyrics/LrcRed.kt` | Ported to OkHttp/Gson; ISRC document URLs, search and version/duration matching preserved. |
+| `data/provider/LyricsPlusProvider.kt` | `shared/.../lyrics/LyricsPlus.kt` | Ported mirror race and syllable merging; reduced to the lyric path and ZENORA's model. |
+| `data/provider/UnisonLyricsProvider.kt` | `shared/.../lyrics/Unison.kt` | Ported to OkHttp/Gson; TTML/LRC/plain shape detection preserved. |
+| `data/provider/KuGouLyricsProvider.kt` | `shared/.../lyrics/KuGou.kt` | Ported hash/candidate/download flow, credit stripping and instrumental-notice detection. |
+| `data/provider/MegalobizLyricsProvider.kt` | `shared/.../lyrics/Megalobiz.kt` | Ported the defensive HTML scrape and LRC parsing. |
 
 ### Metrolist
 
@@ -31,9 +37,9 @@ Adapted in ZENORA:
 
 | ZENORA file | Origin | Changes |
 | --- | --- | --- |
-| `data/lyrics/model/WordTimestamp.kt` | `shared/.../model/Lyrics.kt` | Reduced to the fields ZENORA needs (text, start, end, background, line-timed). |
-| `data/lyrics/romanize/LyricsRomanizer.kt` | `shared/.../api/lyrics/romanizer/LyricsRomanizer.kt` | Implemented with Android ICU `Transliterator` instead of the `glyphmind` dictionary engine, to avoid a large native dependency. Provider-supplied romanization takes priority. |
-| `data/provider/PaxsenixLyricsProvider.kt` | `shared/.../api/lyrics/PaxsenixLyricsProvider.kt` | Optional Apple Music TTML source, reduced to the lyric lookup path; no Apple credentials are shipped. |
+| `data/lyrics/LyricsModels.kt` | `shared/.../model/Lyrics.kt` | Reduced to the fields ZENORA needs (text, start, end, background, line-timed). |
+| `data/lyrics/romanization/Romanizer.kt` | `shared/.../api/lyrics/romanizer/LyricsRomanizer.kt` | Implemented with Android ICU `Transliterator` instead of the `glyphmind` dictionary engine, to avoid a large native dependency. Provider-supplied romanization takes priority. |
+| `data/backup/BackupRepository.kt` | `shared/.../backup/` | Backup/restore concept and merge behaviour inspired by Metrolist's backup package; reimplemented for ZENORA's Room schema and DataStore settings. No backup schema or secret handling was copied. |
 
 ## NewPipeExtractor
 
