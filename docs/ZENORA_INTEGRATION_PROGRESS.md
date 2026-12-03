@@ -10,7 +10,8 @@ selesai.
 | Fase terakhir selesai | PHASE 4 — Langkah 1–7 + build |
 | Fase aktif | PHASE 5 — verifikasi runtime (butuh device) |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | `:app:assembleDebug` **SUCCESS** |
+| Build status terakhir | Lokal + GitHub Actions **SUCCESS** (run 47125232655) |
+| Dashboard | https://sh4d3xv.github.io/zenora/ |
 | Unit test | **59 test, 0 failure** |
 | APK terakhir | `app-debug.apk` 28.988.117 byte, SHA-256 `85ad85ff…acd8fc` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
@@ -183,6 +184,9 @@ ui/ZenoraRoot.kt                       dock glass translusen
 - Dashboard: `docs/index.html`, `styles.css`, `app.js`, `data/status.json`.
 - CI/CD: `.github/workflows/deploy.yml` — unit test, assembleDebug, update
   `status.json`, upload APK, deploy GitHub Pages.
+- Workflow run pertama gagal karena `android-actions/setup-android@v3` memanggil
+  paket `tools` yang sudah tidak ada; diganti dengan `sdkmanager` bawaan runner.
+- Run terakhir hijau: test, assembleDebug, upload artefak APK, dan deploy Pages.
 
 ---
 
