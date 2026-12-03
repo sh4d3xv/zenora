@@ -1,0 +1,149 @@
+package com.zenora.music.data.prefs
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+val Context.zenoraDataStore: DataStore<Preferences> by preferencesDataStore(name = "zenora_settings")
+
+enum class AccentChoice { CYAN, VIOLET, BLUE, SILVER }
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** Third-party lyric translation engines. OFF keeps everything local. */
+enum class TranslationProvider { OFF, DEEPL, OPENAI }
+
+data class AppSettings(
+    val accent: AccentChoice = AccentChoice.CYAN,
+    val pureBlack: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicIslandEnabled: Boolean = true,
+    val scanOnStart: Boolean = true,
+    val spotifyConnected: Boolean = false,
+    val searchHistory: List<String> = emptyList(),
+    val playbackSpeed: Float = 1f,
+    val playbackPitch: Float = 1f,
+    val skipSilence: Boolean = false,
+    val autoRadio: Boolean = false,
+    val translationProvider: TranslationProvider = TranslationProvider.OFF,
+    val translationTargetLanguage: String = "",
+    val translationModel: String = "gpt-4o-mini",
+    val lastFmConnected: Boolean = false,
+    val lastFmUsername: String = ""
+)
+
+@Singleton
+class SettingsRepository @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
+    private object Keys {
+        val accent = stringPreferencesKey("accent")
+        val pureBlack = booleanPreferencesKey("pure_black")
+        val themeMode = stringPreferencesKey("theme_mode")
+        val dynamicIsland = booleanPreferencesKey("dynamic_island")
+        val scanOnStart = booleanPreferencesKey("scan_on_start")
+        val spotifyConnected = booleanPreferencesKey("spotify_connected")
+        val searchHistory = stringSetPreferencesKey("search_history")
+        val playbackSpeed = floatPreferencesKey("playback_speed")
+        val playbackPitch = floatPreferencesKey("playback_pitch")
+        val skipSilence = booleanPreferencesKey("skip_silence")
+        val autoRadio = booleanPreferencesKey("auto_radio")
+        val translationProvider = stringPreferencesKey("translation_provider")
+        val translationLanguage = stringPreferencesKey("translation_language")
+        val translationModel = stringPreferencesKey("translation_model")
+        val lastFmConnected = booleanPreferencesKey("lastfm_connected")
+        val lastFmUsername = stringPreferencesKey("lastfm_username")
+    }
+
+    val settings: Flow<AppSettings> = context.zenoraDataStore.data.map { prefs ->
+        AppSettings(
+            accent = runCatching {
+                AccentChoice.valueOf(prefs[Keys.accent] ?: AccentChoice.CYAN.name)
+            }.getOrDefault(AccentChoice.CYAN),
+            pureBlack = prefs[Keys.pureBlack] ?: false,
+            themeMode = runCatching {
+                ThemeMode.valueOf(prefs[Keys.themeMode] ?: ThemeMode.SYSTEM.name)
+            }.getOrDefault(ThemeMode.SYSTEM),
+            dynamicIslandEnabled = prefs[Keys.dynamicIsland] ?: true,
+            scanOnStart = prefs[Keys.scanOnStart] ?: true,
+            spotifyConnected = prefs[Keys.spotifyConnected] ?: false,
+            searchHistory = prefs[Keys.searchHistory]?.toList().orEmpty(),
+            playbackSpeed = (prefs[Keys.playbackSpeed] ?: 1f).coerceIn(0.5f, 2f),
+            playbackPitch = (prefs[Keys.playbackPitch] ?: 1f).coerceIn(0.85f, 1.15f),
+            skipSilence = prefs[Keys.skipSilence] ?: false,
+            autoRadio = prefs[Keys.autoRadio] ?: false,
+            translationProvider = runCatching {
+                TranslationProvider.valueOf(
+                    prefs[Keys.translationProvider] ?: TranslationProvider.OFF.name
+                )
+            }.getOrDefault(TranslationProvider.OFF),
+            translationTargetLanguage = prefs[Keys.translationLanguage].orEmpty(),
+            translationModel = prefs[Keys.translationModel] ?: "gpt-4o-mini",
+            lastFmConnected = prefs[Keys.lastFmConnected] ?: false,
+            lastFmUsername = prefs[Keys.lastFmUsername].orEmpty()
+        )
+    }
+
+    /** One-shot snapshot for non-UI consumers such as the scrobble manager. */
+    suspend fun settingsSnapshot(): AppSettings = settings.first()
+
+    suspend fun setAccent(value: AccentChoice) = edit { it[Keys.accent] = value.name }
+    suspend fun setPureBlack(value: Boolean) = edit { it[Keys.pureBlack] = value }
+    suspend fun setThemeMode(value: ThemeMode) = edit { it[Keys.themeMode] = value.name }
+    suspend fun setDynamicIsland(value: Boolean) = edit { it[Keys.dynamicIsland] = value }
+    suspend fun setScanOnStart(value: Boolean) = edit { it[Keys.scanOnStart] = value }
+    suspend fun setSpotifyConnected(value: Boolean) = edit { it[Keys.spotifyConnected] = value }
+
+    suspend fun setPlaybackSpeed(value: Float) =
+        edit { it[Keys.playbackSpeed] = value.coerceIn(0.5f, 2f) }
+
+    suspend fun setPlaybackPitch(value: Float) =
+        edit { it[Keys.playbackPitch] = value.coerceIn(0.85f, 1.15f) }
+
+    suspend fun setSkipSilence(value: Boolean) = edit { it[Keys.skipSilence] = value }
+    suspend fun setAutoRadio(value: Boolean) = edit { it[Keys.autoRadio] = value }
+
+    suspend fun setTranslationProvider(value: TranslationProvider) =
+        edit { it[Keys.translationProvider] = value.name }
+
+    suspend fun setTranslationTargetLanguage(value: String) =
+        edit { it[Keys.translationLanguage] = value.trim() }
+
+    suspend fun setTranslationModel(value: String) =
+        edit { it[Keys.translationModel] = value.trim().ifBlank { "gpt-4o-mini" } }
+
+    suspend fun setLastFmAccount(connected: Boolean, username: String) = edit {
+        it[Keys.lastFmConnected] = connected
+        it[Keys.lastFmUsername] = username
+    }
+
+    suspend fun addSearchTerm(term: String) {
+        val clean = term.trim()
+        if (clean.length < 2) return
+        edit { prefs ->
+            val current = prefs[Keys.searchHistory].orEmpty().toMutableList()
+            current.remove(clean)
+            current.add(0, clean)
+            while (current.size > 8) current.removeAt(current.lastIndex)
+            prefs[Keys.searchHistory] = current.toSet()
+        }
+    }
+
+    suspend fun clearSearchHistory() = edit { it.remove(Keys.searchHistory) }
+
+    private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+        context.zenoraDataStore.edit(block)
+    }
+}

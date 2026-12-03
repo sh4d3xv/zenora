@@ -1,0 +1,601 @@
+package com.zenora.music.ui.screens.player
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
+import com.zenora.music.playback.PlayerUiState
+import com.zenora.music.ui.components.AmbientBackground
+import com.zenora.music.ui.components.Artwork
+import com.zenora.music.ui.components.AudioWaveform
+import com.zenora.music.ui.components.EmptyState
+import com.zenora.music.ui.components.SourceBadge
+import com.zenora.music.ui.components.ZenoraButton
+import com.zenora.music.ui.components.glassSurface
+import com.zenora.music.ui.theme.TextPrimary
+import com.zenora.music.ui.theme.TextSecondary
+import com.zenora.music.ui.theme.TextTertiary
+import com.zenora.music.util.formatDuration
+import com.zenora.music.util.openExternal
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlayerScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: PlayerViewModel = hiltViewModel()
+) {
+    val context = LocalContext.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val isFavorite by viewModel.isFavorite.collectAsStateWithLifecycle()
+    val equalizer by viewModel.equalizer.collectAsStateWithLifecycle()
+    val waveform by viewModel.waveform.collectAsStateWithLifecycle()
+    val lyricsState by viewModel.lyrics.collectAsStateWithLifecycle()
+    val translationState by viewModel.translation.collectAsStateWithLifecycle()
+    val visualizerRunning by viewModel.visualizerRunning.collectAsStateWithLifecycle()
+
+    var showQueue by remember { mutableStateOf(false) }
+    var showLyrics by remember { mutableStateOf(false) }
+    var showEqualizer by remember { mutableStateOf(false) }
+    var showSleep by remember { mutableStateOf(false) }
+    var dragPosition by remember { mutableStateOf<Float?>(null) }
+
+    val recordPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) viewModel.startVisualizer()
+    }
+
+    val track = state.current
+
+    LaunchedEffect(state.message) {
+        if (state.message != null) {
+            kotlinx.coroutines.delay(3_000)
+            viewModel.clearMessage()
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        AmbientBackground(artwork = track?.artworkUri, modifier = Modifier.fillMaxSize())
+
+        if (track == null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                EmptyState(
+                    title = "Nothing playing",
+                    message = "Pick a track from Home, Search or your Library to start listening.",
+                    actionLabel = "Back",
+                    onAction = onBack
+                )
+            }
+            return@Box
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp)
+                .padding(top = 10.dp, bottom = 26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = "Close player",
+                        tint = TextPrimary
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "NOW PLAYING",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextTertiary
+                    )
+                    Text(
+                        text = if (state.isPlaying) "Playing" else "Paused",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                }
+                IconButton(onClick = { showQueue = true }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                        contentDescription = "Queue",
+                        tint = TextPrimary
+                    )
+                }
+            }
+
+            Spacer(Modifier.weight(0.7f))
+
+            Box(
+                modifier = Modifier
+                    .size(286.dp)
+                    .glassSurface(RoundedCornerShape(34.dp), strong = true)
+                    .padding(10.dp)
+            ) {
+                Artwork(model = track.artworkUri, size = 266.dp, corner = 28.dp)
+            }
+
+            Spacer(Modifier.height(22.dp))
+
+            Text(
+                text = track.title,
+                style = MaterialTheme.typography.headlineLarge,
+                color = TextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = track.artistOrUnknown,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.width(8.dp))
+                SourceBadge(track.source)
+            }
+
+            Spacer(Modifier.height(10.dp))
+            AudioWaveform(
+                levels = waveform,
+                active = state.isPlaying,
+                height = 42.dp
+            )
+
+            Spacer(Modifier.weight(0.4f))
+
+            Slider(
+                value = dragPosition ?: state.positionMs.toFloat(),
+                onValueChange = { dragPosition = it },
+                onValueChangeFinished = {
+                    dragPosition?.let { viewModel.seekTo(it.toLong()) }
+                    dragPosition = null
+                },
+                valueRange = 0f..(state.durationMs.coerceAtLeast(1L)).toFloat(),
+                colors = SliderDefaults.colors(
+                    thumbColor = MaterialTheme.colorScheme.primary,
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                    inactiveTrackColor = Color.White.copy(alpha = 0.12f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = formatDuration((dragPosition ?: state.positionMs.toFloat()).toLong()),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextTertiary
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = formatDuration(state.durationMs),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextTertiary
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = viewModel::toggleShuffle) {
+                    Icon(
+                        imageVector = Icons.Rounded.Shuffle,
+                        contentDescription = "Shuffle",
+                        tint = if (state.shuffle) MaterialTheme.colorScheme.primary else TextSecondary
+                    )
+                }
+                IconButton(onClick = viewModel::previous) {
+                    Icon(
+                        imageVector = Icons.Rounded.SkipPrevious,
+                        contentDescription = "Previous",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primary,
+                                    MaterialTheme.colorScheme.secondary
+                                )
+                            )
+                        )
+                        .clickable(onClick = viewModel::togglePlayPause),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = if (state.isPlaying) "Pause" else "Play",
+                        tint = Color(0xFF03121A),
+                        modifier = Modifier.size(38.dp)
+                    )
+                }
+                IconButton(onClick = viewModel::next) {
+                    Icon(
+                        imageVector = Icons.Rounded.SkipNext,
+                        contentDescription = "Next",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+                IconButton(onClick = viewModel::cycleRepeat) {
+                    Icon(
+                        imageVector = if (state.repeatMode == Player.REPEAT_MODE_ONE) {
+                            Icons.Rounded.RepeatOne
+                        } else {
+                            Icons.Rounded.Repeat
+                        },
+                        contentDescription = "Repeat",
+                        tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            TextSecondary
+                        }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                PlayerAction(
+                    icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    label = "Favorite",
+                    tint = if (isFavorite) MaterialTheme.colorScheme.primary else TextSecondary,
+                    onClick = viewModel::toggleFavorite
+                )
+                PlayerAction(
+                    icon = Icons.Rounded.Lyrics,
+                    label = "Lyrics",
+                    tint = TextSecondary,
+                    onClick = {
+                        showLyrics = true
+                        if (lyricsState is LyricsUiState.Idle) viewModel.loadLyrics()
+                    }
+                )
+                PlayerAction(
+                    icon = Icons.Rounded.Equalizer,
+                    label = "Equalizer",
+                    tint = if (equalizer.enabled) MaterialTheme.colorScheme.primary else TextSecondary,
+                    onClick = { showEqualizer = true }
+                )
+                PlayerAction(
+                    icon = Icons.Rounded.Timer,
+                    label = if (state.sleepTimerEndsAt != null) "Timer on" else "Sleep",
+                    tint = if (state.sleepTimerEndsAt != null) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        TextSecondary
+                    },
+                    onClick = { showSleep = true }
+                )
+            }
+
+            if (!visualizerRunning) {
+                TextButton(onClick = {
+                    val granted = ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (granted) viewModel.startVisualizer()
+                    else recordPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }) {
+                    Text(
+                        "Enable live visualizer",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextTertiary
+                    )
+                }
+            }
+
+            state.message?.let { message ->
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            if (!track.playable) {
+                Spacer(Modifier.height(6.dp))
+                ZenoraButton(
+                    label = "Open in source app",
+                    onClick = { openExternal(context, track.externalUrl) },
+                    filled = false
+                )
+            }
+        }
+    }
+
+    if (showQueue) {
+        ModalBottomSheet(onDismissRequest = { showQueue = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 28.dp)
+            ) {
+                Text(
+                    text = "Queue",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = TextPrimary
+                )
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
+                    itemsIndexed(state.queue) { index, item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable {
+                                    viewModel.playQueue(state.queue, index)
+                                    showQueue = false
+                                }
+                                .padding(vertical = 10.dp, horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (index == state.queueIndex) "▶" else "${index + 1}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (index == state.queueIndex) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    TextTertiary
+                                },
+                                modifier = Modifier.width(24.dp)
+                            )
+                            Artwork(model = item.artworkUri, size = 42.dp, corner = 10.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = item.artistOrUnknown,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showLyrics) {
+        ModalBottomSheet(onDismissRequest = { showLyrics = false }) {
+            LyricsSheet(
+                state = lyricsState,
+                positionMs = state.positionMs,
+                translation = translationState,
+                onOffsetChange = viewModel::shiftLyricsOffset,
+                onRetry = { viewModel.loadLyrics(refresh = true) },
+                onTranslate = viewModel::translateLyrics,
+                onClearTranslation = viewModel::clearTranslation
+            )
+        }
+    }
+
+    if (showEqualizer) {
+        ModalBottomSheet(onDismissRequest = { showEqualizer = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp)
+                    .padding(bottom = 36.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Equalizer",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = if (equalizer.available) {
+                                "${equalizer.levels.size}-band system equalizer"
+                            } else {
+                                "Unavailable for this audio session"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextTertiary
+                        )
+                    }
+                    Switch(
+                        checked = equalizer.enabled,
+                        onCheckedChange = viewModel::setEqualizerEnabled,
+                        enabled = equalizer.available
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                if (equalizer.available) {
+                    equalizer.levels.forEachIndexed { index, level ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = formatFrequency(equalizer.centerFrequenciesHz.getOrNull(index) ?: 0),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextTertiary,
+                                modifier = Modifier.width(52.dp)
+                            )
+                            Slider(
+                                value = level.toFloat(),
+                                onValueChange = { viewModel.setBandLevel(index, it.toInt().toShort()) },
+                                valueRange = equalizer.minLevel.toFloat()..equalizer.maxLevel.toFloat(),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showSleep) {
+        AlertDialog(
+            onDismissRequest = { showSleep = false },
+            title = { Text("Sleep timer") },
+            text = {
+                Column {
+                    listOf(15, 30, 45, 60).forEach { minutes ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.setSleepTimer(minutes)
+                                    showSleep = false
+                                }
+                                .padding(vertical = 12.dp)
+                        ) {
+                            Text(
+                                text = "$minutes minutes",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = TextPrimary
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                viewModel.setSleepTimer(0)
+                                showSleep = false
+                            }
+                            .padding(vertical = 12.dp)
+                    ) {
+                        Text(
+                            text = "Turn off timer",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSleep = false }) { Text("Close") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun PlayerAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+    ) {
+        Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(3.dp))
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = TextTertiary)
+    }
+}
+
+private fun formatFrequency(hz: Int): String =
+    if (hz >= 1000) "${hz / 1000} kHz" else "$hz Hz"

@@ -1,0 +1,153 @@
+package com.zenora.music.ui.screens.player
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.zenora.music.data.lyrics.LyricsRepository
+import com.zenora.music.data.lyrics.LyricsResult
+import com.zenora.music.data.lyrics.translation.LyricsTranslationRepository
+import com.zenora.music.data.prefs.SettingsRepository
+import com.zenora.music.data.repository.MusicRepository
+import com.zenora.music.playback.PlaybackBridge
+import com.zenora.music.playback.PlaybackConnection
+import com.zenora.music.playback.PlayerUiState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class PlayerViewModel @Inject constructor(
+    private val connection: PlaybackConnection,
+    private val musicRepository: MusicRepository,
+    private val lyricsRepository: LyricsRepository,
+    private val translationRepository: LyricsTranslationRepository,
+    private val settingsRepository: SettingsRepository
+) : ViewModel() {
+
+    val state: StateFlow<PlayerUiState> = connection.state
+
+    val isFavorite: StateFlow<Boolean> = state
+        .map { it.current?.id }
+        .distinctUntilChanged()
+        .flatMapLatest { id ->
+            if (id == null) flowOf(false) else musicRepository.isFavorite(id)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    val equalizer = PlaybackBridge.equalizerState
+    val waveform = PlaybackBridge.waveform
+    val visualizerRunning = PlaybackBridge.visualizerRunning
+
+    private val _lyrics = MutableStateFlow<LyricsUiState>(LyricsUiState.Idle)
+    val lyrics: StateFlow<LyricsUiState> = _lyrics.asStateFlow()
+
+    private val _translation = MutableStateFlow<LyricsTranslationUiState>(LyricsTranslationUiState.Idle)
+    val translation: StateFlow<LyricsTranslationUiState> = _translation.asStateFlow()
+
+    private var lyricsTrackId: String? = null
+
+    init {
+        viewModelScope.launch {
+            state.map { it.current?.id }.distinctUntilChanged().collect { id ->
+                if (id != lyricsTrackId) {
+                    lyricsTrackId = id
+                    _lyrics.value = LyricsUiState.Idle
+                    _translation.value = LyricsTranslationUiState.Idle
+                    if (id != null) loadLyrics()
+                }
+            }
+        }
+    }
+
+    fun loadLyrics(refresh: Boolean = false) {
+        val track = state.value.current ?: return
+        if (!refresh && _lyrics.value is LyricsUiState.Loading) return
+        viewModelScope.launch {
+            _lyrics.value = LyricsUiState.Loading
+            when (val result = lyricsRepository.load(track, refresh)) {
+                is LyricsResult.Ready -> _lyrics.value = LyricsUiState.Ready(result.document)
+                is LyricsResult.Unavailable ->
+                    _lyrics.value = LyricsUiState.Unavailable(result.reason)
+            }
+        }
+    }
+
+    fun translateLyrics() {
+        val current = _lyrics.value as? LyricsUiState.Ready ?: return
+        if (_translation.value is LyricsTranslationUiState.Loading) return
+        viewModelScope.launch {
+            _translation.value = LyricsTranslationUiState.Loading
+            val settings = settingsRepository.settingsSnapshot()
+            val result = translationRepository.translate(
+                document = current.document,
+                provider = settings.translationProvider,
+                targetLanguage = settings.translationTargetLanguage,
+                model = settings.translationModel
+            )
+            _translation.value = result.fold(
+                onSuccess = { translated ->
+                    LyricsTranslationUiState.Ready(
+                        byLine = translated.byLine,
+                        plain = translated.plain,
+                        providerLabel = translated.providerLabel,
+                        targetLanguage = translated.targetLanguage
+                    )
+                },
+                onFailure = { error ->
+                    LyricsTranslationUiState.Error(
+                        error.message ?: "Translation failed"
+                    )
+                }
+            )
+        }
+    }
+
+    fun clearTranslation() {
+        _translation.value = LyricsTranslationUiState.Idle
+    }
+
+    fun shiftLyricsOffset(deltaMs: Long) {
+        val current = _lyrics.value as? LyricsUiState.Ready ?: return
+        val updated = current.document.copy(
+            offsetMs = (current.document.offsetMs + deltaMs).coerceIn(-15_000L, 15_000L)
+        )
+        _lyrics.value = LyricsUiState.Ready(updated)
+        _translation.value = LyricsTranslationUiState.Idle
+        viewModelScope.launch {
+            lyricsRepository.setOffset(updated.trackKey, updated.offsetMs)
+        }
+    }
+
+    fun togglePlayPause() = connection.togglePlayPause()
+    fun next() = connection.next()
+    fun previous() = connection.previous()
+    fun seekTo(positionMs: Long) = connection.seekTo(positionMs)
+    fun toggleShuffle() = connection.toggleShuffle()
+    fun cycleRepeat() = connection.cycleRepeat()
+    fun stop() = connection.stop()
+    fun setSleepTimer(minutes: Int) = connection.setSleepTimer(minutes)
+    fun clearMessage() = connection.clearMessage()
+
+    fun playQueue(tracks: List<com.zenora.music.domain.model.Track>, startIndex: Int) =
+        connection.playQueue(tracks, startIndex)
+
+    fun toggleFavorite() {
+        val track = state.value.current ?: return
+        viewModelScope.launch { musicRepository.toggleFavorite(track) }
+    }
+
+    fun setEqualizerEnabled(enabled: Boolean) = PlaybackBridge.setEqualizerEnabled(enabled)
+    fun setBandLevel(band: Int, level: Short) = PlaybackBridge.setBandLevel(band, level)
+    fun startVisualizer() = PlaybackBridge.startVisualizer()
+    fun stopVisualizer() = PlaybackBridge.stopVisualizer()
+}

@@ -1,0 +1,144 @@
+name: Android CI & Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test, build, publish dashboard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Unit tests
+        id: tests
+        continue-on-error: true
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Assemble debug APK
+        id: build
+        continue-on-error: true
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Update dashboard status
+        if: always()
+        env:
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
+
+          path = "docs/data/status.json"
+          with open(path, encoding="utf-8") as handle:
+              data = json.load(handle)
+
+          tests = int(os.environ.get("TEST_OUTCOME") == "success")
+          count = 0
+          failures = 0
+          for report in glob.glob("app/build/test-results/testDebugUnitTest/*.xml"):
+              try:
+                  root = ET.parse(report).getroot()
+                  count += int(root.attrib.get("tests", 0))
+                  failures += int(root.attrib.get("failures", 0)) + int(root.attrib.get("errors", 0))
+              except Exception:
+                  pass
+
+          now = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+          short_sha = os.environ.get("COMMIT_SHA", "")[:7]
+          run_url = os.environ.get("RUN_URL", "")
+
+          data["updatedAt"] = now
+          data["build"] = {
+              "status": os.environ.get("BUILD_OUTCOME", "unknown"),
+              "detail": "APK debug berhasil dibangun" if os.environ.get("BUILD_OUTCOME") == "success"
+                        else "Build debug gagal — lihat log workflow",
+              "commit": short_sha,
+              "at": now,
+              "url": run_url,
+          }
+          data["tests"] = {
+              "status": os.environ.get("TEST_OUTCOME", "unknown"),
+              "detail": (f"{count} test, {failures} gagal" if count else
+                         ("Unit test selesai" if tests else "Unit test gagal — lihat log workflow")),
+              "count": count,
+              "at": now,
+              "url": run_url,
+          }
+
+          with open(path, "w", encoding="utf-8") as handle:
+              json.dump(data, handle, indent=2, ensure_ascii=False)
+              handle.write("\n")
+          print(json.dumps({"build": data["build"], "tests": data["tests"]}, indent=2))
+          PY
+
+      - name: Upload APK
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenora-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Pages artifact
+        if: always()
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Test summary
+        if: always()
+        run: |
+          {
+            echo "## ZENORA CI"
+            echo ""
+            echo "- Tests: **${{ steps.tests.outcome }}**"
+            echo "- Debug APK: **${{ steps.build.outcome }}**"
+            echo "- Commit: \`${{ github.sha }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy dashboard
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

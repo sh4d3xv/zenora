@@ -1,0 +1,301 @@
+# ZENORA
+
+**MUSIC WITHOUT LIMITS** — a local-first Android music player with optional
+Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
+
+[![Android CI & Pages](https://github.com/sh4d3xv/zenora/actions/workflows/deploy.yml/badge.svg)](https://github.com/sh4d3xv/zenora/actions/workflows/deploy.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+
+**Live progress dashboard:** https://sh4d3xv.github.io/zenora/
+
+- Package: `com.zenora.music`
+- Version: **1.3.0** (versionCode 4) — integration release of the verified 1.2.0
+- minSdk 26 · targetSdk 35 · compileSdk 35
+- Kotlin 2.0.21 · Jetpack Compose (Material 3) · Media3 1.5.0 · Room 2.6.1 ·
+  Hilt 2.52 · DataStore · OkHttp
+
+---
+
+## 1. What it does
+
+| Area | Implementation |
+| --- | --- |
+| Local library | MediaStore scan → Room (`tracks`, `favorites`, `history`, `playlists`, `playlist_tracks`) |
+| Playback | ExoPlayer inside a `MediaSessionService`; `MediaController` in the UI process |
+| Playback tuning | Speed 0.5–2×, pitch 0.85–1.15×, skip-silence, sleep timer |
+| Auto radio | When the queue ends, appends more local tracks by the same artist or genre |
+| Background playback | Foreground media service + media notification + lock-screen/Bluetooth transport controls |
+| Queue | `setMediaItems` with playlist, shuffle, repeat off/all/one |
+| Equalizer / visualizer | `android.media.audiofx` bound to the live audio session |
+| Stats | Play history → top tracks, top artists, total plays, listening time |
+| Search | Local Room search + live YouTube Music search + Spotify link import |
+| Theme | System / light / dark, four accent colors, OLED pure-black mode |
+| Now-playing island | In-app expandable pill synced to the MediaSession state |
+| Lyrics | Provider chain: YouTube Music timed lyrics → LRCLIB → lyrics.ovh, Room cache, line highlight, auto-scroll, ±0.5 s offset |
+| Lyrics translation | Optional DeepL or OpenAI-compatible translation, per-line aligned, keys encrypted on device |
+| Last.fm | Official API scrobbling with 50%/4-minute rule and "now playing" updates |
+| Playlist sharing | M3U export through the Android share sheet |
+| Spotify (account) | OAuth 2.0 PKCE; imports playlist and saved-track **metadata**; tokens refresh and can be disconnected |
+| Spotify (public) | Link resolution for track/album/playlist/artist via the public embed payload, 30 s preview URL, playlist import |
+| YouTube Music | Public catalogue search, charts, playlist browse; playback opens the official YouTube Music app |
+| Backend (optional) | Supabase Edge Functions for `/config` and a server-side YouTube Data API proxy |
+| Providers | `MusicProvider` abstraction + `ProviderRegistry`; local, Spotify and YouTube adapters |
+
+Spotify and YouTube items are stored with `playable = false`. ZENORA never
+streams, rips or decrypts third-party audio. Tapping one opens its official
+app or URL.
+
+---
+
+## 2. Architecture
+
+```
+app/src/main/java/com/zenora/music/
+├── MainActivity.kt              Compose host, deep links (Spotify + Last.fm)
+├── ZenoraApp.kt                 @HiltAndroidApp, starts the scrobble observer
+├── di/AppModule.kt              Room, OkHttp, Retrofit (Spotify), Gson, DAOs
+├── domain/
+│   ├── ScanState.kt
+│   ├── model/Models.kt          Track, Album, Artist, Playlist, stats rows
+│   └── provider/                MusicProvider, ProviderType, registry, adapters
+├── data/
+│   ├── local/                   Room entities/DAOs (schema v2), database, mappers
+│   ├── media/LocalMusicScanner.kt   MediaStore query → TrackEntity
+│   ├── prefs/SettingsRepository.kt  DataStore: theme, playback, translation, Last.fm
+│   ├── auth/                    Spotify PKCE + EncryptedSharedPreferences token store
+│   ├── export/PlaylistExport.kt M3U/CSV generation and CSV parsing
+│   ├── provider/                LyricsProvider interface, matcher, registry,
+│   │                            YouTube Music / LRCLIB / lyrics.ovh adapters
+│   ├── scrobble/                Last.fm client, auth repository, scrobble rules,
+│   │                            playback observer
+│   ├── remote/
+│   │   ├── IntegrationConfig.kt BuildConfig → backend `/config` client id
+│   │   ├── spotify/             Official Web API (Retrofit) for account data
+│   │   ├── spotifypublic/       Embed payload parser + client (no login)
+│   │   └── ytmusic/             YouTube Music public client, parser, models
+│   ├── lyrics/                  LRC parser, LRCLIB client, cache, translation
+│   └── repository/              Music, Playlist, Spotify, SpotifyPublic, YtMusic
+├── playback/
+│   ├── PlaybackService.kt       MediaSessionService; applies speed/pitch/skip-silence
+│   ├── PlaybackConnection.kt    MediaController wrapper → PlayerUiState, auto radio
+│   └── PlaybackBridge.kt        Equalizer/visualizer for the in-process session
+└── ui/
+    ├── ZenoraRoot.kt            Root NavHost, tab shell, mini player, island overlay
+    ├── theme/                   Color, Type, Theme (light + dark, accent-driven)
+    ├── components/              Surfaces, artwork, rows, mini player, island, waveform
+    └── screens/                 home, discover, search, library, player, profile,
+                                 settings, detail (playlist/album/artist/genre)
+```
+
+Pattern: MVVM with `StateFlow`, one repository per data source, Hilt
+throughout, lifecycle-aware collection (`collectAsStateWithLifecycle`).
+
+---
+
+## 3. Integrations
+
+### 3.1 Spotify — account features (official Web API)
+
+- Authorization Code + PKCE through Custom Tabs. No client secret is stored.
+- The **Client ID is owner-level**: `zenora.spotifyClientId` in
+  `local.properties`, or `BuildConfig.ZENORA_SPOTIFY_CLIENT_ID`, or the
+  backend `/config` document. Users never paste credentials.
+- Tokens live in `EncryptedSharedPreferences`; expired access tokens are
+  refreshed with the stored refresh token; "Disconnect" clears both.
+- Import writes playlist and saved-track metadata into Room. Tracks stay
+  `playable = false` and open in Spotify.
+- If no Client ID is available the UI shows "Spotify is not configured in this
+  build" and the connect action returns a clear error — it never pretends to
+  connect.
+
+### 3.2 Spotify — public catalogue (no login)
+
+Spotify's anonymous token endpoint rejects third-party use (HTTP 400,
+"usage of this endpoint is not permitted"), so ZENORA reads the same public
+metadata the official embed player serves:
+
+- `https://open.spotify.com/embed/{type}/{id}` → `__NEXT_DATA__` JSON.
+- Supports track, album, playlist and artist links (`open.spotify.com/...` and
+  `spotify:type:id`).
+- Track: title, artists, artwork, duration, 30-second preview URL.
+- Playlist/album: up to 50 public tracks (Spotify's embed limit).
+- Results are cached for 6 hours in Room (`catalog_cache`).
+- Imported items are metadata-only, exactly like the account path.
+
+### 3.3 YouTube Music — public catalogue (no API key)
+
+- `music.youtube.com/youtubei/v1` with the fixed public web-player key that
+  ships inside the site itself (not an owner secret).
+- Search (`search`), charts (`browse` with `FEmusic_charts`), playlist and album
+  browse (`browse`).
+- Playback is external: items open `music.youtube.com` or the installed
+  YouTube Music app. No media stream is extracted.
+- Responses are cached in Room (`catalog_cache`, 10–30 min TTL).
+
+### 3.4 Last.fm — official API
+
+- Application key/secret are owner-level (`zenora.lastfmApiKey`,
+  `zenora.lastfmSecret`); users never type them.
+- Authorisation uses Last.fm's own web page and returns to `zenora://lastfm`.
+  Only the resulting session key is stored, encrypted.
+- `track.updateNowPlaying` once per track; `track.scrobble` at most once per
+  play, after half the track or four minutes, whichever is shorter.
+- Network failures are silent: scrobbling never interrupts playback.
+
+### 3.5 Optional backend
+
+`backend/supabase/` contains deployable Edge Functions:
+
+- `GET /config` — publishes the Spotify client id (public by design).
+- `GET /youtube?mode=trending|search|artist` — server-side official Data API
+  proxy so an API key never ships in the APK. Rate limited and cached.
+
+See `backend/README.md`.
+
+---
+
+## 4. Lyrics
+
+Resolution order, all legitimate providers:
+
+1. Room cache (instant, offline, keeps the user's offset).
+2. YouTube Music timed lyrics (`next` → `MPLYt…` browse id → Android Music
+   client response with `timedLyricsData`).
+3. LRCLIB (`https://lrclib.net/api/search`), an open, key-less, community
+   database that serves synchronized LRC.
+4. lyrics.ovh plain text, used only when no timed source matched.
+
+Every provider implements `LyricsProvider` (`id`, `label`, `official`,
+`fetch`). `LyricsProviderRegistry` applies a 12-second per-provider timeout,
+deduplicates identical in-flight requests, and returns an outcome that records
+each attempt so the UI can explain failures. No lyric site is scraped.
+
+The fullscreen player shows the current line highlighted, auto-scrolls with
+`LazyListState`, supports a ±0.5 s manual offset (persisted per track), and
+shows an explicit unavailable state when nothing matches.
+
+Translation is opt-in. The user chooses DeepL or any OpenAI-compatible
+endpoint, a target language, and supplies their own key. Keys and the custom
+base URL are stored in `EncryptedSharedPreferences`; the translation request is
+made directly from the device. Timed lyrics are translated line by line and
+kept aligned with the original timeline; plain lyrics are translated as a
+block. Nothing is translated unless the user taps **Translate**.
+
+---
+
+## 5. UI
+
+- Apple Music-inspired editorial layout: compact ZENORA header, large artwork,
+  rounded cards, restrained typography (largest style 40 sp), minimal borders,
+  generous but not empty spacing.
+- Light and dark palettes, plus OLED pure black. No Apple assets, logos or
+  typefaces are used.
+- Home sections: Featured albums, Made for you (library-derived), Recently
+  played, Trending (YouTube Music), Recommended playlists, Popular artists.
+- One compact permission banner, shown only while the audio permission is
+  actually missing. No duplicate permission buttons.
+- Now-playing island: in-app pill under the status bar with artwork, title,
+  artist, animated waveform, play/pause, next, expand/collapse and progress.
+  It is not a system status-bar replacement.
+- Persistent mini player above the bottom navigation.
+- Playlist detail can share an M3U through any installed app.
+
+---
+
+## 6. Build
+
+```bash
+export ANDROID_HOME=$HOME/tools/android-sdk
+./gradlew :app:assembleDebug :app:testDebugUnitTest
+```
+
+Optional properties (`local.properties` or `-P`):
+
+```properties
+zenora.backendUrl=https://<project-ref>.supabase.co/functions/v1
+zenora.spotifyClientId=<spotify client id>
+zenora.lastfmApiKey=<last.fm api key>
+zenora.lastfmSecret=<last.fm shared secret>
+```
+
+Output: `app/build/outputs/apk/debug/app-debug.apk`.
+
+Room schema v2 adds `lyrics_cache` and `catalog_cache` with an explicit
+`1→2` migration; destructive fallback is not enabled.
+
+---
+
+## 7. Verification (1.2.0)
+
+| Check | Result |
+| --- | --- |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| `:app:testDebugUnitTest` | 41 tests, 0 failures |
+| APK | 27,332,406 bytes |
+| SHA-256 | `8b1d9a7292377184c21b9ad8137bdace2692f8b49628e5051809948805889b70` |
+| Badging | `com.zenora.music`, versionCode 3, versionName 1.2.0, minSdk 26, targetSdk 35 |
+| Signature | APK Signature Scheme v2, Android Debug certificate |
+
+Unit coverage includes the LRC parser, YouTube Music parser, Spotify embed
+parser, lyrics matching, scrobble rules, Last.fm request signing, translation
+JSON parsing, language-code mapping, playlist export/CSV round-trip and
+formatters.
+
+---
+
+## 8. Known limits (1.3.0)
+
+- No Supabase project, Spotify app, Last.fm application or YouTube key was
+  available while building, so the backend ships as deployable code and the
+  Spotify account, Last.fm and official YouTube Data API paths were **not**
+  verified against live credentials.
+- Spotify public metadata depends on the embed payload; Spotify can change it.
+  When that happens the UI reports the failure instead of inventing data.
+- YouTube Music endpoints are unofficial; they can change without notice. They
+  are isolated in `data/remote/ytmusic` so an official implementation can
+  replace them.
+- Spotify playlist import is capped at 50 tracks (embed limit).
+- Lyrics translation requires a user-supplied provider key; no translation is
+  bundled and none is enabled by default.
+- Auto radio is local-only: it extends the queue with matching local files. It
+  does not fabricate stream URLs.
+- YouTube Music playback uses NewPipeExtractor inside the YouTube provider. Some
+  videos require a `po_token` or are region-blocked; those tracks fail with a
+  playback message instead of playing. Stream URLs are never persisted.
+- Romanization of CJK lyrics is not implemented yet; translation is.
+- No device or emulator was attached to the build host: the APK compiles,
+  unit tests pass, and UI/runtime behaviour was reviewed in code only.
+- Podcasts, downloads, listening-together, widgets, music recognition and
+  alarms (present in the Auralis reference) are not implemented in 1.2.0.
+
+---
+
+## 9. Integration roadmap (1.3.0)
+
+| Step | Scope | Status |
+| --- | --- | --- |
+| 1 | `MusicProvider` abstraction, provider columns, Room v3 additive migration | Done |
+| 2 | Word-level lyrics model + Enhanced LRC / TTML parsers | Done |
+| 3 | SimpMusic + BetterLyrics providers, parallel priority registry | Done |
+| 4 | Translation cache + word highlight UI (romanization pending) | Done |
+| 5 | Idempotent playlist sync + pagination | Done |
+| 6 | Playback state persistence + provider-aware MediaItem | Done |
+| 7 | YouTube Music stream resolver (provider-isolated) | Done |
+| 8 | Dynamic artwork color + translucent glass dock | Done |
+
+Progress is tracked in `ZENORA_INTEGRATION_PROGRESS.md` and the GitHub Pages
+dashboard, which is regenerated by CI on every push.
+
+---
+
+## 10. License
+
+ZENORA is free software under the **GNU General Public License v3.0**
+(`LICENSE`). Parts of the lyrics parsing and provider layer are adapted from
+BitChord and Metrolist (both GPL-3.0); every adapted file and change is listed
+in `NOTICE.md`. No credential, signing key or API secret from those projects
+was copied. The complete corresponding source is this repository.
+
+---
+
+**ZENORA — MUSIC WITHOUT LIMITS · CREATED BY AK0NG**

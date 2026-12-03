@@ -1,0 +1,162 @@
+{
+  "project": "ZENORA",
+  "tagline": "MUSIC WITHOUT LIMITS",
+  "version": "1.3.0",
+  "updatedAt": "2026-12-03T17:45:00Z",
+  "overallPercent": 88,
+  "phases": [
+    {
+      "id": 1,
+      "name": "Project Audit",
+      "status": "done",
+      "detail": "82 file main, 41 test hijau, Room v2, playback Media3"
+    },
+    {
+      "id": 2,
+      "name": "Source Audit",
+      "status": "done",
+      "detail": "BitChord + Metrolist, commit & lisensi tercatat"
+    },
+    {
+      "id": 3,
+      "name": "Integration Plan",
+      "status": "done",
+      "detail": "Provider, Room v3, lyrics v2, 8 langkah"
+    },
+    {
+      "id": 4,
+      "name": "Implementation",
+      "status": "done",
+      "detail": "7 langkah selesai: provider, lyrics, sync, playback, resolver"
+    },
+    {
+      "id": 5,
+      "name": "Testing",
+      "status": "active",
+      "detail": "59 unit test hijau; verifikasi runtime menunggu device"
+    },
+    {
+      "id": 6,
+      "name": "Final Report",
+      "status": "pending",
+      "detail": "APK, hash, lisensi, sisa isu"
+    }
+  ],
+  "features": [
+    {
+      "name": "Local library scan",
+      "status": "done"
+    },
+    {
+      "name": "Media3 background playback",
+      "status": "done"
+    },
+    {
+      "name": "Notification & lock-screen",
+      "status": "done"
+    },
+    {
+      "name": "Line-synced lyrics",
+      "status": "done"
+    },
+    {
+      "name": "Enhanced LRC + TTML parsers",
+      "status": "done"
+    },
+    {
+      "name": "SimpMusic + BetterLyrics sources",
+      "status": "done"
+    },
+    {
+      "name": "Lyrics translation",
+      "status": "done"
+    },
+    {
+      "name": "Spotify OAuth PKCE",
+      "status": "done"
+    },
+    {
+      "name": "Spotify metadata import",
+      "status": "done"
+    },
+    {
+      "name": "YouTube Music catalogue",
+      "status": "done"
+    },
+    {
+      "name": "Provider abstraction",
+      "status": "done"
+    },
+    {
+      "name": "Room v3 provider IDs",
+      "status": "done"
+    },
+    {
+      "name": "Word-level lyrics",
+      "status": "done"
+    },
+    {
+      "name": "Romanization",
+      "status": "pending"
+    },
+    {
+      "name": "YouTube stream playback",
+      "status": "done"
+    },
+    {
+      "name": "Idempotent playlist sync",
+      "status": "done"
+    },
+    {
+      "name": "Playback state restore",
+      "status": "done"
+    },
+    {
+      "name": "Dynamic artwork color",
+      "status": "done"
+    },
+    {
+      "name": "Translucent glass dock",
+      "status": "done"
+    }
+  ],
+  "activity": [
+    {
+      "at": "2026-12-03",
+      "text": "Build 1.3.0 sukses: 59 test hijau, APK 28.988.117 byte, Room schema v3."
+    },
+    {
+      "at": "2026-12-03",
+      "text": "Playback: queue persisten, MediaItem provider-aware, resolver YouTube via NewPipeExtractor."
+    },
+    {
+      "at": "2026-12-03",
+      "text": "Lyrics: parser Enhanced LRC + TTML, provider SimpMusic & BetterLyrics, word highlight."
+    },
+    {
+      "at": "2026-12-03",
+      "text": "Sync Spotify/YouTube Music menjadi idempotent dengan pagination."
+    },
+    {
+      "at": "2026-12-03",
+      "text": "Langkah 1 selesai: MusicProvider, ProviderRegistry, adapter, Room v3 additive."
+    },
+    {
+      "at": "2026-12-02",
+      "text": "Phase 3 selesai: rencana integrasi, risiko, kewajiban GPL."
+    }
+  ],
+  "build": {
+    "status": "success",
+    "detail": "APK debug 1.3.0 berhasil dibangun lokal",
+    "commit": "",
+    "at": "2026-12-03T17:45:00Z"
+  },
+  "tests": {
+    "status": "success",
+    "detail": "59 test, 0 gagal",
+    "count": 59,
+    "at": "2026-12-03T17:45:00Z"
+  },
+  "license": "GPL-3.0"
+}

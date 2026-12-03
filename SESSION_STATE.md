@@ -1,0 +1,115 @@
+# ZENORA — SESSION STATE
+
+Updated: 2026-11-30
+Current version: **1.2.0** (versionCode 3), upgraded incrementally from verified 1.1.0.
+
+## Verified build (2026-11-30)
+
+| Check | Result |
+| --- | --- |
+| `:app:assembleDebug` | BUILD SUCCESSFUL (7m 58s, incremental) |
+| `:app:testDebugUnitTest` | 41 tests, 0 failures |
+| APK | `app/build/outputs/apk/debug/app-debug.apk`, 27,332,406 bytes |
+| SHA-256 | `8b1d9a7292377184c21b9ad8137bdace2692f8b49628e5051809948805889b70` |
+| aapt2 badging | `com.zenora.music`, versionCode 3, versionName 1.2.0, minSdk 26, targetSdk 35, label ZENORA |
+| Signature | V2, Android Debug cert, SHA-256 `538af607…a176d` |
+
+Source size: 82 `.kt` files in `app/src/main`, 10 in `app/src/test`.
+
+## Baseline (1.1.0) — previously verified
+
+- APK 27,211,210 B, SHA-256 `83cef492…fd683`, 17 tests.
+- Room v2, Media3 1.5.0, Hilt 2.52, AGP 8.7.3, Kotlin 2.0.21.
+
+## What changed in 1.2.0
+
+### New provider layer
+
+- `data/provider/LyricsProvider.kt` — common interface + query/attempt models.
+- `data/provider/LyricsMatcher.kt` — pure metadata scoring for YouTube and
+  LRCLIB candidates.
+- `data/provider/YtMusicLyricsProvider.kt`, `LrclibLyricsProvider.kt`,
+  `LyricsOvhProvider.kt` — isolated adapters.
+- `data/provider/LyricsProviderRegistry.kt` — ordered chain, 12 s per-provider
+  timeout, in-flight deduplication, per-attempt diagnostics.
+- `data/lyrics/LyricsOvhClient.kt` — key-less plain-text last resort.
+- `data/lyrics/LyricsRepository.kt` — cache-first resolution through the chain.
+
+### Lyrics translation
+
+- `data/lyrics/translation/LyricsTranslator.kt` — provider contract,
+  `TranslatedLyrics`, `LanguageCodes`.
+- `DeepLTranslator.kt` — official DeepL API, free/paid endpoint detection.
+- `OpenAiTranslator.kt` — any OpenAI-compatible chat endpoint; JSON-array
+  response validation.
+- `TranslationJson.kt` — tolerant array parser (prose / code fences).
+- `LyricsTranslationRepository.kt` — per-line alignment for timed lyrics,
+  block translation for plain lyrics.
+- Keys and base URL stored in `EncryptedSharedPreferences` via `TokenStore`.
+- UI: translate/original toggle in the lyrics sheet, translated line rendered
+  under the original.
+
+### Last.fm
+
+- `data/scrobble/LastFmClient.kt` — official API 2.0, MD5 request signing
+  (excluding `api_sig`, `format`, `callback`).
+- `LastFmRepository.kt` — token → session flow, `zenora://lastfm` callback.
+- `ScrobbleRules.kt` — 30 s minimum, half-track/4-minute threshold.
+- `ScrobbleManager.kt` — observes playback, one now-playing and one scrobble
+  per play, silent failures.
+- `ZenoraApp` starts the observer; `MainActivity` completes the callback.
+
+### Playback and library
+
+- `PlaybackService` applies playback speed, pitch and skip-silence from
+  DataStore reactively.
+- `PlaybackConnection` auto-radio: on queue end, appends local tracks by the
+  same artist/genre (`TrackDao.radioCandidates`).
+- `data/export/PlaylistExport.kt` — M3U/CSV output, CSV parser.
+- Playlist detail screen shares an M3U through `ACTION_SEND`.
+
+### Settings
+
+- Playback section: speed, pitch, skip silence, auto radio.
+- Connections: Last.fm connect/disconnect with live status.
+- Lyrics translation: provider, target language, model, base URL, key.
+
+### Tests added
+
+- `LyricsMatcherTest`, `ScrobbleRulesTest`, `LastFmSignatureTest`,
+  `TranslationJsonTest`, `LanguageCodesTest`, `PlaylistExportTest`.
+
+## Reference analysis (Auralis 4.1.0)
+
+Static analysis only (JADX 1.5.7 + APKTool + aapt2). Package
+`com.auralyst.app`, versionCode 410, minSdk 26, targetSdk 36. The APK is a
+Metrolist-derived YouTube Music client with an embedded QuickJS solver
+(`assets/solver/yt.solver.core.js`) and `libquickjs.so`. Notable components:
+`MusicService`, `ExoDownloadService`, recognition service, widgets, alarm
+receivers, Discord OAuth activity, listen-together receiver. Observed endpoints
+include YouTube Music, LRCLIB, Kugou lyrics, Apple Music catalogue, Last.fm,
+OpenRouter/OpenAI-compatible translation and several community lyrics mirrors.
+
+ZENORA implements the useful, independently reproducible parts: lyrics
+provider chain, translation, Last.fm, playback tuning, auto radio, playlist
+export. It does not copy Auralis layouts, icons, artwork, code, credentials or
+DRM/stream-extraction logic. Features that require an audio stream, a
+third-party account, or a proprietary solver are deliberately out of scope.
+
+## Not verified
+
+- Live Spotify account OAuth/import: no Client ID.
+- Live Last.fm scrobbling: no API key/secret and no authorised session.
+- Live DeepL/OpenAI translation: no user keys.
+- Supabase backend: no project.
+- Runtime UI, background playback and notification behaviour: no emulator or
+  physical device on the build host.
+
+## Next steps
+
+1. Supply owner credentials (`zenora.spotifyClientId`, `zenora.lastfmApiKey`,
+   `zenora.lastfmSecret`) and verify live flows.
+2. Attach a device/emulator and run the app for playback, notification,
+   scrobbling and translation smoke tests.
+3. Consider podcast/download support only if a legitimate, licensed source is
+   available.

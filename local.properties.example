@@ -1,0 +1,7 @@
+# Copy to local.properties and fill in for your machine.
+# Android SDK location is required.
+sdk.dir=/path/to/Android/Sdk
+
+# Optional integrations (never commit real values).
+# zenora.backendUrl=https://<project-ref>.supabase.co/functions/v1
+# zenora.spotifyClientId=<spotify oauth client id>

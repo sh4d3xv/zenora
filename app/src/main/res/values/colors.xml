@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zenora_background">#05070D</color>
+    <color name="zenora_surface">#0B1020</color>
+    <color name="zenora_cyan">#22D3EE</color>
+    <color name="zenora_violet">#8B5CF6</color>
+</resources>

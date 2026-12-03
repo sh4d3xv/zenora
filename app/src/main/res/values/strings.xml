@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ZENORA</string>
+    <string name="app_tagline">Music without limits</string>
+    <string name="playback_channel_name">Playback</string>
+    <string name="playback_channel_description">Now playing controls</string>
+</resources>

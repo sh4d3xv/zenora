@@ -1,0 +1,344 @@
+================================================================================
+ZENORA — FINAL BUILD REPORT
+================================================================================
+App          : ZENORA — "MUSIC WITHOUT LIMITS"
+Package      : com.zenora.music
+Version      : 1.2.0 (versionCode 3)
+Author       : AK0NG
+Report date  : 2026-11-30
+Build host   : Android / Termux (aarch64), JDK 21, Gradle 8.10.2
+
+--------------------------------------------------------------------------------
+1. DELIVERABLES
+--------------------------------------------------------------------------------
+ZENORA/
+├── ZENORA-1.2.0-debug.apk      Installable debug-signed APK (27,332,406 bytes)
+├── ZENORA-source/              Complete Gradle project (buildable)
+├── README.md                   Architecture, integrations, build, limits
+└── ZENORA_FINAL_REPORT.txt     This file
+
+The 1.1.0 APK and its documentation remain in the same folder and were not
+overwritten.
+
+Backend (inside the source tree):
+  backend/supabase/functions/config   Spotify client id bootstrap
+  backend/supabase/functions/youtube  Official YouTube Data API proxy
+  backend/supabase/functions/_shared  CORS, rate limit, cache helpers
+  backend/supabase/migrations/0001    rate_limit + cache tables
+  backend/README.md                   Deploy, secrets, endpoint contracts
+
+--------------------------------------------------------------------------------
+2. VERIFICATION (performed on this build host)
+--------------------------------------------------------------------------------
+BUILD
+  :app:assembleDebug         BUILD SUCCESSFUL (7m 58s, incremental)
+  :app:testDebugUnitTest     41 tests, 0 failures, 0 skipped
+
+APK
+  path      app/build/outputs/apk/debug/app-debug.apk
+  size      27,332,406 bytes
+  sha256    8b1d9a7292377184c21b9ad8137bdace2692f8b49628e5051809948805889b70
+  package   com.zenora.music  versionCode 3  versionName 1.2.0
+  minSdk    26   targetSdk 35   compileSdk 35   label "ZENORA"
+  signing   APK Signature Scheme v2, Android Debug certificate
+            cert SHA-256 538af6078d883e7ac43483d0204d6d09c91bcaa64e1df69c2667abddcd1a176d
+
+TEST FILES (10 suites)
+  LrcParserTest, YtMusicParserTest, SpotifyEmbedParserTest, FormattersTest,
+  LyricsMatcherTest, ScrobbleRulesTest, LastFmSignatureTest,
+  TranslationJsonTest, LanguageCodesTest, PlaylistExportTest
+
+NOT PERFORMED
+  No emulator or physical device was attached, so runtime UI, background
+  playback, notification, scrobbling and translation were not exercised on a
+  device. No live Spotify, Last.fm, DeepL, OpenAI or Supabase credentials were
+  available, so those network paths were reviewed in code only.
+
+--------------------------------------------------------------------------------
+3. AURALIS 4.1.0 — STATIC INVENTORY
+--------------------------------------------------------------------------------
+Reference : /storage/emulated/0/RUANG KERJA/auralys.4.1.0.final.apk
+Package   : com.auralyst.app   versionCode 410   versionName 4.1.0
+SDK       : minSdk 26, targetSdk 36, compileSdk 37
+Size      : 36,015,514 bytes
+Tools     : aapt2 badging, APKTool 2.x decode, JADX 1.5.7, dex strings
+
+CONFIRMED (directly observable)
+  - Permissions: INTERNET, ACCESS_NETWORK_STATE, POST_NOTIFICATIONS,
+    FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK,
+    FOREGROUND_SERVICE_DATA_SYNC, FOREGROUND_SERVICE_MICROPHONE,
+    RECORD_AUDIO, RECEIVE_BOOT_COMPLETED, SCHEDULE_EXACT_ALARM, WAKE_LOCK.
+  - Components: MainActivity (+ alias/static variants), MusicService,
+    ExoDownloadService, RecognitionForegroundService, RecognitionLaunchActivity,
+    MusicRecognizerTileService, MusicRecognizerWidgetReceiver, MusicWidgetReceiver,
+    PlaylistWidgetReceiver, TurntableWidgetReceiver, MusicAlarmReceiver,
+    MusicAlarmRescheduleReceiver, ListenTogetherActionReceiver,
+    DiscordOAuthActivity, CrashActivity, MediaButtonReceiver,
+    Room MultiInstanceInvalidationService, Startup provider.
+  - Native/asset payload: libquickjs.so (4 ABIs) and assets/solver/
+    {yt.solver.core.js, meriyah.js, astring.js}, assets/po_token.html.
+  - Endpoint hosts in dex strings: music.youtube.com, www.youtube.com,
+    m.youtube.com, youtubei (implied), lrclib.net, lyrics.kugou.com,
+    mobileservice.kugou.com, amp-api.music.apple.com, ws.audioscrobbler.com,
+    api-free.deepl.com, openrouter.ai, returnyoutubedislikeapi.com,
+    search.zemer.io, metrolist.cc, several lyricsplus mirrors.
+
+STRONG EVIDENCE (strings/resources/components together)
+  - YouTube Music client lineage: package namespace com.metrolist.music
+    appears in component names and strings; this APK is a Metrolist-derived
+    client.
+  - Download pipeline (ExoDownloadService, download strings, action_download).
+  - Music recognition (Shazam-style request/response model classes,
+    RECORD_AUDIO, tile + widget + foreground service).
+  - Listen-together feature with a WebSocket server
+    (wss://metroserverx.meowery.eu/ws), room join/approval strings.
+  - Last.fm scrobbling, Discord OAuth, alarms, home-screen widgets.
+  - Lyrics translation through multiple AI providers (OpenAI, Gemini, Claude,
+    Mistral, Perplexity, xAI, OpenRouter, DeepL) with configurable base URL,
+    model and system prompt.
+  - Lyrics provider priority with community mirrors (lyricsplus, Paxsenix,
+    Kugou, Apple Music catalogue search).
+
+INFERRED (consistent with evidence, not proven at runtime)
+  - The QuickJS solver and po_token.html are used to generate YouTube
+    `po_token`/visitor data for playback requests.
+  - The app may proxy some requests through configurable servers; exact
+    contracts are not established.
+  - AI translation is called directly from the client with user-supplied keys.
+
+UNKNOWN
+  - Exact request/response contracts for private endpoints.
+  - Server-side authentication, rate limits and availability.
+  - Whether every advertised provider is enabled in the shipped build.
+
+--------------------------------------------------------------------------------
+4. FEATURE COMPARISON — AURALIS 4.1.0 vs ZENORA 1.2.0
+--------------------------------------------------------------------------------
+Capability                     Auralis 4.1.0        ZENORA 1.2.0
+--------------------------------------------------------------------------------
+Local playback                 Yes                  Yes (ExoPlayer/Media3)
+YouTube Music catalogue        Yes (client)         Yes (public read-only)
+Spotify catalogue              Apple/other links    Public embed metadata
+Spotify account import         Not evidenced        Yes (OAuth PKCE, metadata)
+Timed lyrics                   Yes, multi-provider  Yes, 3-provider chain
+Lyrics cache + offset          Yes                  Yes (Room, per track)
+Lyrics translation             Yes (many AI)        Yes (DeepL + OpenAI-compat)
+Last.fm scrobbling             Yes                  Yes (official API)
+Playback speed/pitch           Yes                  Yes
+Skip silence                   Yes                  Yes
+Sleep timer                    Yes                  Yes
+Auto radio                     Yes (stream-based)   Yes (local-only queue)
+Equalizer/visualizer           Yes                  Yes
+Downloads                      Yes                  No (no licensed source)
+Music recognition              Yes                  No
+Listen together                Yes                  No
+Widgets                        Yes                  No
+Alarms                         Yes                  No
+Discord presence               Yes                  No
+Podcasts                       Yes                  No
+Playlist export/share          Yes                  Yes (M3U)
+Backend proxy                  Optional             Optional (Supabase)
+--------------------------------------------------------------------------------
+Decision: ZENORA implements functional parity only where the function can be
+reproduced without copying Auralis code, assets, credentials or stream
+extraction. Features that require an audio stream, a proprietary solver, a
+third-party account or a hosted service are documented as out of scope rather
+than faked.
+
+--------------------------------------------------------------------------------
+5. PROVIDER ANALYSIS
+--------------------------------------------------------------------------------
+SpotAPI 2.1.4 (Python)
+  - Typed async client for Spotify's public web catalogue plus optional
+    account/player control.
+  - Public search, artist, album, playlist and credits need no developer key;
+    account operations require a Spotify session/cookie.
+  - Playlist audits page through large playlists and export CSV.
+  - Timed lyrics are a Studio/desktop feature and depend on account
+    entitlements.
+  - Not embedded: Python runtime, cookie session handling and account
+    entitlements are unsuitable for an offline-first APK. ZENORA keeps the
+    official Web API for account import and the public embed payload for
+    catalogue reads, matching the no-key public surface.
+
+ytmusicapi 1.12.4 (Python)
+  - Emulates YouTube Music web-client requests; supports search and filters,
+    suggestions, artists/releases, albums, playlists, watch playlists/radio,
+    lyrics, moods/genres, library read/write, uploads and podcasts.
+  - Authentication uses browser cookie data or OAuth device flow.
+  - ZENORA reimplements the key public read paths in Kotlin
+    (`search`, `browse`, charts, timed lyrics) against `youtubei/v1` with the
+    public web-player key. Library writes, uploads and podcasts are out of
+    scope.
+
+--------------------------------------------------------------------------------
+6. IMPLEMENTED IN 1.2.0
+--------------------------------------------------------------------------------
+6.1 Modular lyrics provider layer
+  - `LyricsProvider` interface: id, label, official flag, suspend fetch.
+  - Adapters: YouTube Music timed lyrics, LRCLIB, lyrics.ovh.
+  - `LyricsMatcher`: pure title/artist/duration scoring, synced preference.
+  - `LyricsProviderRegistry`: ordered chain, 12 s timeout per provider,
+    in-flight deduplication, per-attempt diagnostics.
+  - `LyricsRepository`: Room cache first, then chain, persists provider,
+    source label and user offset.
+
+6.2 Lyrics translation
+  - `LyricsTranslator` contract + `TranslatedLyrics` model.
+  - DeepL official API (free/paid endpoint detection).
+  - OpenAI-compatible chat endpoint (OpenAI, OpenRouter, Groq, Gemini-compatible
+    gateways), configurable base URL and model.
+  - Per-line translation for timed lyrics; block translation for plain text.
+  - Tolerant JSON-array parser; count validation.
+  - Keys and base URL in EncryptedSharedPreferences; nothing enabled by default.
+  - Lyrics sheet: Translate / Original toggle, translated line under original,
+    inline error text.
+
+6.3 Last.fm
+  - Official API 2.0 client with correct MD5 signing (format/callback excluded).
+  - Web authorisation through `zenora://lastfm`; session key encrypted.
+  - Scrobble rules: minimum 30 s, threshold = min(duration/2, 4 min).
+  - Playback observer: one now-playing, one scrobble per play, silent failures.
+  - Settings: connect, disconnect, live username/status.
+
+6.4 Playback and library
+  - Reactive speed (0.5–2×), pitch (0.85–1.15×), skip-silence.
+  - Local auto-radio at queue end (same artist or genre, no duplicates).
+  - Playlist M3U share through Android's share sheet.
+  - M3U/CSV generation and CSV parsing utilities.
+
+6.5 Settings
+  - Playback section with speed/pitch chips and toggles.
+  - Last.fm connection card.
+  - Lyrics translation card: provider, language, model, base URL, key.
+
+--------------------------------------------------------------------------------
+7. FILES ADDED / MODIFIED
+--------------------------------------------------------------------------------
+ADDED (main)
+  data/provider/LyricsProvider.kt
+  data/provider/LyricsMatcher.kt
+  data/provider/YtMusicLyricsProvider.kt
+  data/provider/LrclibLyricsProvider.kt
+  data/provider/LyricsOvhProvider.kt
+  data/provider/LyricsProviderRegistry.kt
+  data/lyrics/LyricsOvhClient.kt
+  data/lyrics/translation/LyricsTranslator.kt
+  data/lyrics/translation/DeepLTranslator.kt
+  data/lyrics/translation/OpenAiTranslator.kt
+  data/lyrics/translation/TranslationJson.kt
+  data/lyrics/translation/LyricsTranslationRepository.kt
+  data/scrobble/ScrobbleRules.kt
+  data/scrobble/LastFmClient.kt
+  data/scrobble/LastFmRepository.kt
+  data/scrobble/ScrobbleManager.kt
+  data/export/PlaylistExport.kt
+
+MODIFIED (main)
+  app/build.gradle.kts                 version 1.2.0, Last.fm BuildConfig fields
+  AndroidManifest.xml                  zenora://lastfm callback filter
+  MainActivity.kt                      Last.fm callback handling
+  ZenoraApp.kt                         starts scrobble observer
+  di/AppModule.kt                      unchanged wiring (Gson/OkHttp already present)
+  data/auth/TokenStore.kt              Last.fm + translation key storage
+  data/prefs/SettingsRepository.kt     playback, translation, Last.fm preferences
+  data/remote/IntegrationConfig.kt     Last.fm credential resolution
+  data/local/dao/Daos.kt               radioCandidates query
+  data/local/dao/ProviderDaos.kt       unchanged
+  data/lyrics/LyricsModels.kt          Unavailable carries provider attempts
+  data/lyrics/LyricsRepository.kt      chain-based resolution + persistence
+  data/repository/MusicRepository.kt   radioCandidates
+  playback/PlaybackService.kt          speed/pitch/skip-silence
+  playback/PlaybackConnection.kt       auto radio
+  ui/screens/player/PlayerViewModel.kt translation state and actions
+  ui/screens/player/LyricsSheet.kt     translation UI, translated lines
+  ui/screens/player/PlayerScreen.kt    passes translation state
+  ui/screens/settings/SettingsViewModel.kt  playback/Last.fm/translation actions
+  ui/screens/settings/SettingsScreen.kt     new sections
+  ui/screens/detail/DetailScreens.kt        playlist share
+
+ADDED (test)
+  data/provider/LyricsMatcherTest.kt
+  data/scrobble/ScrobbleRulesTest.kt
+  data/scrobble/LastFmSignatureTest.kt
+  data/lyrics/translation/TranslationJsonTest.kt
+  data/lyrics/translation/LanguageCodesTest.kt
+  data/export/PlaylistExportTest.kt
+
+DOCS
+  README.md, SESSION_STATE.md, ZENORA_FINAL_REPORT.txt
+
+--------------------------------------------------------------------------------
+8. DEPENDENCIES
+--------------------------------------------------------------------------------
+No new Gradle dependencies were added. The feature set uses existing libraries:
+Media3 1.5.0, Room 2.6.1, Hilt 2.52, OkHttp, Gson, DataStore,
+androidx.security-crypto, Compose Material 3, JUnit 4 + coroutines-test.
+
+No Python runtime, WebView bridge or embedded interpreter is shipped. The
+provider logic is native Kotlin.
+
+--------------------------------------------------------------------------------
+9. API LIMITS AND BEHAVIOUR
+--------------------------------------------------------------------------------
+Spotify
+  - Anonymous token endpoint returns HTTP 400 ("not permitted"); public data
+    comes from the embed payload.
+  - Embed playlists/albums are capped at 50 tracks; cache TTL 6 hours.
+  - Account import is metadata-only; no audio is streamed.
+
+YouTube Music
+  - Unofficial `youtubei/v1` endpoints with the public web-player key.
+  - Catalogue cache TTL 10–30 minutes.
+  - Timed lyrics require the `next` endpoint to expose an `MPLYt…` browse id.
+  - No media stream is requested, extracted or proxied.
+
+LRCLIB / lyrics.ovh
+  - LRCLIB requires an identifying User-Agent and returns community LRC.
+  - lyrics.ovh is plain text only and is the last resort.
+
+Last.fm
+  - Official API, signed requests. The client sends at most one now-playing
+    and one scrobble per play, well below Last.fm's guidance of ~5 req/s.
+  - Scrobbles require a connected session and the 30 s / half-track rule.
+
+Translation
+  - Requires a user-supplied key. DeepL keys ending in `:fx` use the free
+    endpoint; all others use the paid endpoint.
+  - OpenAI-compatible requests send the whole lyric set in one message; very
+    long lyrics may hit the provider's token limit and surface an error.
+  - No translation is performed without an explicit tap.
+
+Auto radio
+  - Local-only. Extends the queue with matching local files; catalogue tracks
+    remain external because no stream URL is fabricated.
+
+--------------------------------------------------------------------------------
+10. REMAINING WORK
+--------------------------------------------------------------------------------
+  - Verify live Spotify OAuth/import with an owner Client ID.
+  - Verify Last.fm authorisation and scrobbling with an owner API key/secret.
+  - Verify DeepL/OpenAI translation with user keys.
+  - Deploy and verify the optional Supabase functions.
+  - Run on a device/emulator: playback, notification, lock screen, equalizer,
+    speed/pitch, auto radio, scrobbling and translation.
+  - Optional future work: podcast support, downloads (only with a licensed
+    source), widgets, recognition and listening-together. These are not
+    implemented and are not claimed.
+
+--------------------------------------------------------------------------------
+11. INTEGRITY NOTES
+--------------------------------------------------------------------------------
+  - No Auralis layouts, icons, artwork, code, credentials or assets were copied.
+  - No DRM, authentication or access control was bypassed.
+  - No credentials are hardcoded; owner values come from local.properties or
+    BuildConfig and are empty by default.
+  - No fake catalogue data, placeholder results or simulated successes exist in
+    the provider paths; failures surface as explicit unavailable states.
+  - Existing working modules were preserved; changes are additive except for
+    the lyrics repository internals, which now route through the provider
+    layer.
+
+================================================================================
+ZENORA — MUSIC WITHOUT LIMITS · CREATED BY AK0NG
+================================================================================

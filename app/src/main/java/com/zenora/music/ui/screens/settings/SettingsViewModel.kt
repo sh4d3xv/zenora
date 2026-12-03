@@ -1,0 +1,204 @@
+package com.zenora.music.ui.screens.settings
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.zenora.music.data.prefs.AccentChoice
+import com.zenora.music.data.prefs.AppSettings
+import com.zenora.music.data.prefs.SettingsRepository
+import com.zenora.music.data.prefs.ThemeMode
+import com.zenora.music.data.prefs.TranslationProvider
+import com.zenora.music.data.auth.TokenStore
+import com.zenora.music.data.scrobble.LastFmRepository
+import com.zenora.music.data.remote.IntegrationConfig
+import com.zenora.music.data.repository.MusicRepository
+import com.zenora.music.data.repository.SpotifyRepository
+import com.zenora.music.domain.ScanState
+import com.zenora.music.util.hasAudioPermission
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val settingsRepository: SettingsRepository,
+    private val musicRepository: MusicRepository,
+    private val spotifyRepository: SpotifyRepository,
+    private val lastFmRepository: LastFmRepository,
+    private val tokenStore: TokenStore,
+    private val integrationConfig: IntegrationConfig,
+    @ApplicationContext private val context: Context
+) : ViewModel() {
+
+    val settings: StateFlow<AppSettings> = settingsRepository.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
+
+    val backendConfigured: Boolean = integrationConfig.isBackendConfigured
+
+    private val _spotifyConfigured = MutableStateFlow(false)
+    val spotifyConfigured: StateFlow<Boolean> = _spotifyConfigured.asStateFlow()
+
+    private val _spotifyConnected = MutableStateFlow(spotifyRepository.isConnected())
+    val spotifyConnected: StateFlow<Boolean> = _spotifyConnected.asStateFlow()
+
+    private val _scanState = MutableStateFlow<ScanState>(ScanState.Idle)
+    val scanState: StateFlow<ScanState> = _scanState.asStateFlow()
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    val lastFmConfigured: Boolean = lastFmRepository.isConfigured()
+
+    private val _lastFmConnected = MutableStateFlow(lastFmRepository.isConnected())
+    val lastFmConnected: StateFlow<Boolean> = _lastFmConnected.asStateFlow()
+
+    private val _lastFmUsername = MutableStateFlow(lastFmRepository.username())
+    val lastFmUsername: StateFlow<String> = _lastFmUsername.asStateFlow()
+
+    private val _authUrl = MutableStateFlow<String?>(null)
+    val authUrl: StateFlow<String?> = _authUrl.asStateFlow()
+
+    private val _translationKeySet = MutableStateFlow(false)
+    val translationKeySet: StateFlow<Boolean> = _translationKeySet.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            _spotifyConfigured.value = integrationConfig.spotifyClientId().isNotBlank()
+            _translationKeySet.value = hasTranslationKey(settings.value.translationProvider)
+        }
+    }
+
+    private fun hasTranslationKey(provider: TranslationProvider): Boolean = when (provider) {
+        TranslationProvider.OFF -> false
+        TranslationProvider.DEEPL -> !tokenStore.readTranslationKey("DEEPL").isNullOrBlank()
+        TranslationProvider.OPENAI -> !tokenStore.readTranslationKey("OPENAI").isNullOrBlank()
+    }
+
+    fun setAccent(value: AccentChoice) = launchSetting { settingsRepository.setAccent(value) }
+    fun setPureBlack(value: Boolean) = launchSetting { settingsRepository.setPureBlack(value) }
+    fun setThemeMode(value: ThemeMode) = launchSetting { settingsRepository.setThemeMode(value) }
+    fun setDynamicIsland(value: Boolean) = launchSetting { settingsRepository.setDynamicIsland(value) }
+    fun setScanOnStart(value: Boolean) = launchSetting { settingsRepository.setScanOnStart(value) }
+
+    fun scanLibrary() {
+        if (!context.hasAudioPermission()) {
+            _message.value = "Storage permission is required to scan music."
+            return
+        }
+        viewModelScope.launch {
+            _scanState.value = ScanState.Scanning
+            musicRepository.refreshLibrary()
+                .onSuccess { _scanState.value = ScanState.Done(it) }
+                .onFailure { _scanState.value = ScanState.Failed(it.message ?: "Scan failed") }
+        }
+    }
+
+    fun connectSpotify() {
+        viewModelScope.launch {
+            spotifyRepository.connect()
+                .onSuccess { _message.value = "Authorization opened in your browser." }
+                .onFailure { _message.value = it.message ?: "Spotify connection failed" }
+        }
+    }
+
+    fun importSpotify() {
+        viewModelScope.launch {
+            _message.value = "Importing Spotify library…"
+            spotifyRepository.importLibrary()
+                .onSuccess {
+                    _spotifyConnected.value = true
+                    _message.value = "Imported ${it.tracks} tracks from Spotify."
+                }
+                .onFailure { _message.value = it.message ?: "Spotify import failed" }
+        }
+    }
+
+    fun disconnectSpotify() {
+        viewModelScope.launch {
+            spotifyRepository.disconnect()
+            _spotifyConnected.value = false
+            _message.value = "Spotify disconnected."
+        }
+    }
+
+    fun setPlaybackSpeed(value: Float) = launchSetting { settingsRepository.setPlaybackSpeed(value) }
+    fun setPlaybackPitch(value: Float) = launchSetting { settingsRepository.setPlaybackPitch(value) }
+    fun setSkipSilence(value: Boolean) = launchSetting { settingsRepository.setSkipSilence(value) }
+    fun setAutoRadio(value: Boolean) = launchSetting { settingsRepository.setAutoRadio(value) }
+
+    fun setTranslationProvider(value: TranslationProvider) {
+        viewModelScope.launch {
+            settingsRepository.setTranslationProvider(value)
+            _translationKeySet.value = hasTranslationKey(value)
+        }
+    }
+
+    fun setTranslationLanguage(value: String) =
+        launchSetting { settingsRepository.setTranslationTargetLanguage(value) }
+
+    fun setTranslationModel(value: String) =
+        launchSetting { settingsRepository.setTranslationModel(value) }
+
+    fun saveTranslationKey(value: String) {
+        val provider = settings.value.translationProvider
+        if (provider == TranslationProvider.OFF) {
+            _message.value = "Choose a translation provider first."
+            return
+        }
+        tokenStore.saveTranslationKey(provider.name, value)
+        _translationKeySet.value = value.isNotBlank()
+        _message.value = "Translation key saved on this device."
+    }
+
+    fun saveTranslationBaseUrl(value: String) {
+        tokenStore.saveTranslationBaseUrl(value)
+        _message.value = "Translation endpoint saved."
+    }
+
+    fun connectLastFm() {
+        viewModelScope.launch {
+            lastFmRepository.beginAuth()
+                .onSuccess { _authUrl.value = it }
+                .onFailure { _message.value = it.message ?: "Last.fm connection failed" }
+        }
+    }
+
+    fun consumeAuthUrl() {
+        _authUrl.value = null
+    }
+
+    fun disconnectLastFm() {
+        viewModelScope.launch {
+            lastFmRepository.disconnect()
+            _lastFmConnected.value = false
+            _lastFmUsername.value = ""
+            _message.value = "Last.fm disconnected."
+        }
+    }
+
+    fun refreshLastFm() {
+        _lastFmConnected.value = lastFmRepository.isConnected()
+        _lastFmUsername.value = lastFmRepository.username()
+    }
+
+    fun clearSearchHistory() {
+        viewModelScope.launch {
+            settingsRepository.clearSearchHistory()
+            _message.value = "Search history cleared."
+        }
+    }
+
+    fun clearMessage() {
+        _message.value = null
+    }
+
+    private fun launchSetting(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
+    }
+}

@@ -1,0 +1,73 @@
+# NOTICE — third-party code and licenses
+
+ZENORA is licensed under the **GNU General Public License, version 3**
+(`LICENSE`). This file records every project whose code was adapted, as
+required by GPL-3.0 §5, and the changes ZENORA made.
+
+## Reference projects
+
+### BitChord
+
+- Repository: https://github.com/kushagrasinghx/BitChord
+- License: GPL-3.0
+- Audited commit: `a085ac6fa7690f017f10ad49a22992c68061cd5f` (2026-11-29)
+
+Adapted in ZENORA:
+
+| ZENORA file | Origin | Changes |
+| --- | --- | --- |
+| `data/lyrics/format/EnhancedLrcParser.kt` | `shared/.../lyrics/EnhancedLrc.kt` | Rewritten for ZENORA's `LyricLine`/`LyricWord` model; added multi-timestamp handling and HTML entity decoding; no Android/JVM-specific dependencies. |
+| `data/lyrics/format/TtmlParser.kt` | `shared/.../lyrics/TtmlLyrics.kt` | Reimplemented as a small, hardened TTML reader for `<p>`/`<span>` timing; entity decoding and role filtering preserved. |
+| `data/provider/BetterLyricsProvider.kt` | `shared/.../lyrics/BetterLyrics.kt` | Ported to OkHttp/Gson; endpoint and TTML response handling preserved; integrated with ZENORA provider contract and cache. |
+| `data/provider/SimpMusicLyricsProvider.kt` | `shared/.../lyrics/SimpMusicLyrics.kt` | Ported to OkHttp/Gson; video-id keyed lookup and enhanced-LRC response parsing preserved; adds region/403 graceful fallback. |
+
+### Metrolist
+
+- Repository: https://github.com/MetrolistGroup/Metrolist
+- License: GPL-3.0
+- Audited commit: `c7924a6ee3036f4a17797e0b64d665aa09c41691` (2026-12-01)
+
+Adapted in ZENORA:
+
+| ZENORA file | Origin | Changes |
+| --- | --- | --- |
+| `data/lyrics/model/WordTimestamp.kt` | `shared/.../model/Lyrics.kt` | Reduced to the fields ZENORA needs (text, start, end, background, line-timed). |
+| `data/lyrics/romanize/LyricsRomanizer.kt` | `shared/.../api/lyrics/romanizer/LyricsRomanizer.kt` | Implemented with Android ICU `Transliterator` instead of the `glyphmind` dictionary engine, to avoid a large native dependency. Provider-supplied romanization takes priority. |
+| `data/provider/PaxsenixLyricsProvider.kt` | `shared/.../api/lyrics/PaxsenixLyricsProvider.kt` | Optional Apple Music TTML source, reduced to the lyric lookup path; no Apple credentials are shipped. |
+
+## NewPipeExtractor
+
+- Repository: https://github.com/TeamNewPipe/NewPipeExtractor
+- License: GPL-3.0
+- Version: `v0.25.2` (JitPack)
+
+Used as a library, not copied into the source tree:
+
+| ZENORA file | Purpose |
+| --- | --- |
+| `data/remote/ytmusic/YouTubeStreamResolver.kt` | Turns a YouTube video id into a short-lived audio URL for the YouTube Music provider. |
+| `playback/YouTubeDataSourceFactory.kt` | Resolves `zenora-yt://` placeholders at playback time; URLs are never persisted. |
+
+No extractor configuration, `po_token` solver or Google API key from BitChord or
+Metrolist is used.
+
+## Explicitly not copied
+
+- Spotify cookie/session harvesting (`sp_dc`), partner GraphQL endpoints and
+  client tokens.
+- YouTube stream extractors, `po_token`/BotGuard solvers and hard-coded Google
+  API keys from the reference repositories.
+- The BitChord/Metrolist Compose UI, iconography, themes and assets.
+- Any signing key, keystore, API secret or owner credential.
+
+## Third-party libraries
+
+Runtime dependencies and their licenses are declared in
+`app/build.gradle.kts`; all are Apache-2.0, MIT, BSD or GPL-compatible. The
+GPL-3.0 text is included verbatim in `LICENSE`.
+
+## Source availability
+
+ZENORA is distributed as source together with its APK. The complete
+corresponding source for any distributed build is this repository at the
+matching tag.
