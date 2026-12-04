@@ -108,10 +108,14 @@ class PlaybackConnection @Inject constructor(
 
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
             _state.update { it.copy(shuffle = shuffleModeEnabled) }
+            // Shuffle and repeat are part of the restored session even when
+            // the playhead itself did not move.
+            persistThrottled(force = true)
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) {
             _state.update { it.copy(repeatMode = repeatMode) }
+            persistThrottled(force = true)
         }
     }
 
@@ -159,11 +163,15 @@ class PlaybackConnection @Inject constructor(
     }
 
     fun playQueue(tracks: List<Track>, startIndex: Int) {
+        // Never silently start a different song because the tapped row is
+        // metadata-only. Its own message is clearer than a surprise queue jump.
+        val selected = tracks.getOrNull(startIndex)
+        if (selected != null && !selected.isPlayableInZenora()) {
+            _state.update { it.copy(message = "This track is unavailable in ZENORA.") }
+            return
+        }
         val indexed = tracks.mapIndexedNotNull { index, track ->
-            val playableNow = (track.playable && !track.uri.isNullOrBlank()) ||
-                (track.resolvedProviderType == ProviderType.YOUTUBE &&
-                    !track.resolvedProviderId.isNullOrBlank())
-            if (playableNow) index to track else null
+            if (track.isPlayableInZenora()) index to track else null
         }
         if (indexed.isEmpty()) {
             _state.update { it.copy(message = "This track is unavailable in ZENORA.") }
@@ -316,16 +324,19 @@ class PlaybackConnection @Inject constructor(
             val entity = runCatching { playbackStateDao.get() }.getOrNull() ?: return@launch
             if (entity.queueJson.isBlank()) return@launch
             val type = object : TypeToken<List<Track>>() {}.type
-            val tracks = runCatching { gson.fromJson<List<Track>>(entity.queueJson, type) }
+            val stored = runCatching { gson.fromJson<List<Track>>(entity.queueJson, type) }
                 .getOrNull()
                 .orEmpty()
-                .filter { track ->
-                    (track.playable && !track.uri.isNullOrBlank()) ||
-                        !track.resolvedProviderId.isNullOrBlank()
-                }
-            if (tracks.isEmpty()) return@launch
+            val kept = stored.mapIndexedNotNull { index, track ->
+                if (track.isPlayableInZenora()) index to track else null
+            }
+            if (kept.isEmpty()) return@launch
+            val tracks = kept.map { it.second }
 
-            val index = entity.queueIndex.coerceIn(0, tracks.lastIndex)
+            // The stored index pointed into the unfiltered queue. Map it onto
+            // the surviving rows so a removed local file cannot shift playback
+            // to the wrong song after a restart.
+            val index = remapRestoredIndex(entity.queueIndex, kept.map { it.first })
             val position = entity.positionMs.coerceAtLeast(0L)
             mediaController.setMediaItems(tracks.map { it.toMediaItem() }, index, position)
             mediaController.shuffleModeEnabled = entity.shuffle
@@ -346,13 +357,17 @@ class PlaybackConnection @Inject constructor(
         }
     }
 
-    /** Saves at most once every five seconds, and only when the position moved. */
-    private fun persistThrottled() {
+    /**
+     * Saves at most once every five seconds, and only when the position moved.
+     * [force] is used for queue-shape changes (shuffle, repeat) so they are not
+     * lost just because the playhead has not advanced yet.
+     */
+    private fun persistThrottled(force: Boolean = false) {
         val current = _state.value
         if (current.queue.isEmpty()) return
         val now = System.currentTimeMillis()
-        if (now - lastSavedAt < SAVE_INTERVAL_MS) return
-        if (current.positionMs == lastSavedPosition) return
+        if (!force && now - lastSavedAt < SAVE_INTERVAL_MS) return
+        if (!force && current.positionMs == lastSavedPosition) return
         lastSavedAt = now
         lastSavedPosition = current.positionMs
         persistState(current)
@@ -409,9 +424,19 @@ class PlaybackConnection @Inject constructor(
             )
         }
         if (recordPlay && track != null) {
-            scope.launch { musicRepository.recordPlay(track.id) }
+            scope.launch { musicRepository.recordPlay(track) }
         }
     }
+
+    /**
+     * A local track needs a real content URI; a YouTube track only needs its
+     * upstream id, because the stream URL is minted on demand. Metadata-only
+     * rows (for example Spotify imports) are never queued.
+     */
+    private fun Track.isPlayableInZenora(): Boolean =
+        (playable && !uri.isNullOrBlank()) ||
+            (resolvedProviderType == ProviderType.YOUTUBE &&
+                !resolvedProviderId.isNullOrBlank())
 
     private fun Track.toMediaItem(): MediaItem = toPlaybackMediaItem()
 

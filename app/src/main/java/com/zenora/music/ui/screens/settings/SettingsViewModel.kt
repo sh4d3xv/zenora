@@ -87,7 +87,13 @@ class SettingsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             _spotifyConfigured.value = integrationConfig.spotifyClientId().isNotBlank()
-            _translationKeySet.value = hasTranslationKey(settings.value.translationProvider)
+        }
+        // Follow the persisted provider instead of reading the initial default;
+        // DataStore may not have emitted yet when the screen is first created.
+        viewModelScope.launch {
+            settingsRepository.settings.collect { current ->
+                _translationKeySet.value = hasTranslationKey(current.translationProvider)
+            }
         }
     }
 

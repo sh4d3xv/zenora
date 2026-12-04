@@ -9,7 +9,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 **Live progress dashboard:** https://sh4d3xv.github.io/zenora/
 
 - Package: `com.zenora.music`
-- Version: **1.5.1** (versionCode 10) — direct in-app YouTube playback, chunked media fetch, buffering/error feedback
+- Version: **1.5.2** (versionCode 11) — P1–P4 audit fixes: favorites/history for streamed tracks, ordered search history, atomic backup restore, queue-restore index remap
 - minSdk 26 · targetSdk 35 · compileSdk 35
 - Kotlin 2.0.21 · Jetpack Compose (Material 3) · Media3 1.5.0 · Room 2.6.1 ·
   Hilt 2.52 · DataStore · OkHttp
@@ -235,28 +235,33 @@ fallback is not enabled.
 
 ---
 
-## 7. Verification (1.5.1)
+## 7. Verification (1.5.2)
 
 | Check | Result |
 | --- | --- |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
-| `:app:testDebugUnitTest` | 86 tests, 0 failures |
+| `:app:testDebugUnitTest` | 99 tests, 0 failures |
+| Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3 matches exported schema, sample rows preserved |
 | APK | 29,152,841 bytes |
-| SHA-256 | `e276dda68e7e14e70c50099f844941386abb63ba7ad917aec1cc0b3bad2b6afb` |
-| Badging | `com.zenora.music`, versionCode 10, versionName 1.5.1, minSdk 26, targetSdk 35 |
+| SHA-256 | `0438fbef37cb9990bcc009b6b8136026032992bff52ba9ce4fe01183f24a794a` |
+| Badging | `com.zenora.music`, versionCode 11, versionName 1.5.2, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 
 Unit coverage includes the LRC/Enhanced-LRC/TTML parsers, YouTube Music
 parser, Spotify embed parser, lyric matching and provider helpers (KuGou
-credits, lrc.red matching, LyricsPlus syllable merge), backup round-trip,
-playlist M3U/CSV parsing, equalizer preset interpolation/clamping, AutoEQ
-profile parsing and biquad response, scrobble rules, Last.fm request signing,
-translation JSON parsing, language-code mapping, playlist export/CSV
-round-trip and formatters.
+credits, lrc.red matching, LyricsPlus syllable merge), backup round-trip
+(now including the AutoEQ profile), playlist M3U/CSV parsing, equalizer
+preset interpolation/clamping, AutoEQ profile parsing and biquad response,
+scrobble rules, Last.fm request signing, translation JSON parsing,
+language-code mapping, playlist export/CSV round-trip, formatters,
+restored-queue index remapping and ordered search history.
+
+The Room migration check is also part of CI (`.github/workflows/deploy.yml`),
+so an entity change without a matching migration fails the build.
 
 ---
 
-## 8. Known limits (1.5.1)
+## 8. Known limits (1.5.2)
 
 - No Supabase project, Spotify app, Last.fm application or YouTube key was
   available while building, so the backend ships as deployable code and the
@@ -287,10 +292,13 @@ round-trip and formatters.
 - The Android Auto / Assistant browse tree compiles and uses Media3
   `MediaLibraryService`, but it was not tested on a head unit, Automotive
   emulator or with Google Assistant.
-- No device or emulator was attached to the build host: the APK compiles,
-  unit tests pass, and UI/runtime behaviour was reviewed in code only.
+- Runtime playback (online YouTube >1 min, seek, pause/resume, next, queue,
+  offline error, recovery) and local playback were verified on a physical
+  device for 1.5.1. The 1.5.2 changes are covered by unit tests and the Room
+  migration check; the new P1–P4 fixes were not re-run on device in this build
+  because the device was locked at validation time.
 - Podcasts, downloads, listening-together, widgets, music recognition and
-  alarms are not implemented in 1.4.3.
+  alarms are not implemented in 1.5.2.
 
 ---
 

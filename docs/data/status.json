@@ -1,8 +1,8 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "1.5.1",
-  "updatedAt": "2026-12-04T14:30:00Z",
+  "version": "1.5.2",
+  "updatedAt": "2026-12-04T18:07:56Z",
   "overallPercent": 98,
   "phases": [
     {
@@ -33,13 +33,13 @@
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "86 unit test hijau; URL full-track + chunked fetch tervalidasi di host, runtime device menunggu"
+      "detail": "99 unit test hijau; migrasi Room v1→v2→v3 divalidasi terhadap schema; playback 1.5.1 lolos di device, fix P1–P4 1.5.2 menunggu validasi device"
     },
     {
       "id": 6,
       "name": "Final Report",
       "status": "pending",
-      "detail": "APK 1.5.1, hash, lisensi, sisa isu"
+      "detail": "APK 1.5.2 (versionCode 11), hash, lisensi, sisa isu"
     }
   ],
   "features": [
@@ -142,9 +142,25 @@
     {
       "name": "Android Auto media library",
       "status": "done"
+    },
+    {
+      "name": "Room migration check (CI + tools script)",
+      "status": "done"
+    },
+    {
+      "name": "Ordered search history",
+      "status": "done"
+    },
+    {
+      "name": "Atomic backup restore",
+      "status": "done"
     }
   ],
   "activity": [
+    {
+      "at": "2026-12-04",
+      "text": "Build 1.5.2: audit P1–P4 + perbaikan. Favorit/history track YouTube kini membuat baris tracks lebih dulu; search history berurutan (migrasi dari set lama); restore backup atomik + menyaring baris tanpa track; index queue yang dipulihkan dipetakan ulang; equalizer/AutoEQ ikut di-backup. 99 test hijau, migrasi Room v1→v2→v3 divalidasi."
+    },
     {
       "at": "2026-12-04",
       "text": "Build 1.5.1: indikator buffering di mini player dan tombol play, pesan error playback berbatas waktu (log ZenoraPlayback). 86 test hijau, APK 29.152.841 byte."
@@ -204,15 +220,15 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 1.5.1 berhasil dibangun lokal (29.152.841 byte)",
+    "detail": "APK debug 1.5.2 berhasil dibangun lokal (29.152.841 byte)",
     "commit": "",
-    "at": "2026-12-04T14:30:00Z"
+    "at": "2026-12-04T18:07:56Z"
   },
   "tests": {
     "status": "success",
-    "detail": "86 test, 0 gagal",
-    "count": 86,
-    "at": "2026-12-04T14:30:00Z"
+    "detail": "99 test, 0 gagal",
+    "count": 99,
+    "at": "2026-12-04T18:07:56Z"
   },
   "license": "GPL-3.0"
 }

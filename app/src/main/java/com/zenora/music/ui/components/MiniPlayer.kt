@@ -73,7 +73,9 @@ fun MiniPlayer(
                         state.buffering -> MaterialTheme.colorScheme.primary
                         else -> TextSecondary
                     },
-                    maxLines = 1,
+                    // Errors are usually longer than a title; two lines keep
+                    // the reason readable instead of cutting it at the edge.
+                    maxLines = if (state.message != null) 2 else 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }

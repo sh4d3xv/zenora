@@ -77,6 +77,7 @@ class HomeViewModel @Inject constructor(
     val trending: StateFlow<TrendingState> = _trending.asStateFlow()
 
     private var trendingLoaded = false
+    private var trendingInFlight = false
 
     init {
         viewModelScope.launch {
@@ -91,10 +92,9 @@ class HomeViewModel @Inject constructor(
 
     fun loadTrending(force: Boolean = false) {
         if (!force && trendingLoaded) return
-        if (_trending.value is TrendingState.Loading && !force) {
-            // Already in flight from init; avoid a duplicate request.
-            if (trendingLoaded) return
-        }
+        // Already in flight from init: never issue the same charts request twice.
+        if (!force && trendingInFlight) return
+        trendingInFlight = true
         viewModelScope.launch {
             _trending.value = TrendingState.Loading
             ytMusicRepository.charts()
@@ -111,6 +111,7 @@ class HomeViewModel @Inject constructor(
                         it.message ?: "YouTube Music is unavailable right now"
                     )
                 }
+            trendingInFlight = false
         }
     }
 

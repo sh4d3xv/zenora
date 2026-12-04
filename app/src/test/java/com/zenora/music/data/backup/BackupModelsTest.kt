@@ -50,7 +50,12 @@ class BackupModelsTest {
                 )
             ),
             playlistTracks = listOf(PlaylistTrackEntity(7L, "local:1", 0, 3L)),
-            settings = SettingsBackup(accent = "CYAN", pureBlack = true)
+            settings = SettingsBackup(
+                accent = "CYAN",
+                pureBlack = true,
+                autoEqProfileName = "HD 600",
+                autoEqProfileText = "Preamp: -6.0 dB\nFilter 1: ON PK Fc 100 Hz Gain 3.0 dB Q 1.0"
+            )
         )
 
         val decoded = gson.fromJson(gson.toJson(backup), ZenoraBackup::class.java)
@@ -63,6 +68,8 @@ class BackupModelsTest {
         assertEquals(1, decoded.playlistTracks.size)
         assertEquals("CYAN", decoded.settings?.accent)
         assertTrue(decoded.settings?.pureBlack == true)
+        assertEquals("HD 600", decoded.settings?.autoEqProfileName)
+        assertTrue(decoded.settings?.autoEqProfileText?.contains("Preamp") == true)
     }
 
     @Test

@@ -1,7 +1,9 @@
 package com.zenora.music.data.backup
 
+import androidx.room.withTransaction
 import com.google.gson.Gson
 import com.zenora.music.BuildConfig
+import com.zenora.music.data.local.ZenoraDatabase
 import com.zenora.music.data.local.dao.FavoriteDao
 import com.zenora.music.data.local.dao.HistoryDao
 import com.zenora.music.data.local.dao.PlaylistDao
@@ -25,6 +27,7 @@ import kotlinx.coroutines.withContext
  */
 @Singleton
 class BackupRepository @Inject constructor(
+    private val database: ZenoraDatabase,
     private val trackDao: TrackDao,
     private val favoriteDao: FavoriteDao,
     private val historyDao: HistoryDao,
@@ -55,7 +58,9 @@ class BackupRepository @Inject constructor(
                 autoRadio = settings.autoRadio,
                 translationProvider = settings.translationProvider.name,
                 translationTargetLanguage = settings.translationTargetLanguage,
-                translationModel = settings.translationModel
+                translationModel = settings.translationModel,
+                autoEqProfileName = settings.autoEqProfileName.ifBlank { null },
+                autoEqProfileText = settings.autoEqProfileText.ifBlank { null }
             )
         )
         gson.toJson(backup)
@@ -75,45 +80,69 @@ class BackupRepository @Inject constructor(
                 )
             }
 
-            if (backup.tracks.isNotEmpty()) trackDao.upsertAll(backup.tracks)
-            backup.favorites.forEach { favoriteDao.add(it) }
-            if (backup.history.isNotEmpty()) {
-                // Appending with fresh ids keeps existing history intact.
-                historyDao.insertAll(backup.history.map { it.copy(id = 0L) })
-            }
+            // One transaction: an invalid row must not leave a half-restored
+            // library behind. Rows that reference a missing track are skipped
+            // instead of aborting the whole restore on a foreign-key error.
+            val report = database.withTransaction {
+                if (backup.tracks.isNotEmpty()) trackDao.upsertAll(backup.tracks)
+                val knownTrackIds = trackDao.allOnce().mapTo(mutableSetOf()) { it.id }
 
-            val existing = playlistDao.allOnce().associateBy {
-                PlaylistKey(it.name, it.source, it.providerId)
-            }
-            val idMap = mutableMapOf<Long, Long>()
-            var created = 0
-            var reused = 0
-            backup.playlists.forEach { playlist ->
-                val key = PlaylistKey(playlist.name, playlist.source, playlist.providerId)
-                val match = existing[key]
-                if (match != null) {
-                    idMap[playlist.id] = match.id
-                    reused++
-                } else {
-                    val newId = playlistDao.insertPlaylist(playlist.copy(id = 0L))
-                    idMap[playlist.id] = newId
-                    created++
+                var restoredFavorites = 0
+                backup.favorites.forEach { favorite ->
+                    if (favorite.trackId in knownTrackIds) {
+                        favoriteDao.add(favorite)
+                        restoredFavorites++
+                    }
                 }
-            }
-            val memberships = backup.playlistTracks.mapNotNull { entry ->
-                idMap[entry.playlistId]?.let { entry.copy(playlistId = it) }
-            }
-            if (memberships.isNotEmpty()) playlistDao.addTracks(memberships)
 
+                // Appending with fresh ids keeps existing history intact, while
+                // the playedAt key stops a second restore from inflating stats.
+                val seenHistory = historyDao.all()
+                    .mapTo(mutableSetOf()) { it.trackId to it.playedAt }
+                val newHistory = backup.history
+                    .filter { it.trackId in knownTrackIds }
+                    .map { it.copy(id = 0L) }
+                    .filter { seenHistory.add(it.trackId to it.playedAt) }
+                if (newHistory.isNotEmpty()) historyDao.insertAll(newHistory)
+
+                val existing = playlistDao.allOnce()
+                    .associateBy { PlaylistKey(it.name, it.source, it.providerId) }
+                    .toMutableMap()
+                val idMap = mutableMapOf<Long, Long>()
+                var created = 0
+                var reused = 0
+                backup.playlists.forEach { playlist ->
+                    val key = PlaylistKey(playlist.name, playlist.source, playlist.providerId)
+                    val match = existing[key]
+                    if (match != null) {
+                        idMap[playlist.id] = match.id
+                        reused++
+                    } else {
+                        val newId = playlistDao.insertPlaylist(playlist.copy(id = 0L))
+                        idMap[playlist.id] = newId
+                        existing[key] = playlist.copy(id = newId)
+                        created++
+                    }
+                }
+                val memberships = backup.playlistTracks.mapNotNull { entry ->
+                    val playlistId = idMap[entry.playlistId] ?: return@mapNotNull null
+                    if (entry.trackId !in knownTrackIds) return@mapNotNull null
+                    entry.copy(playlistId = playlistId)
+                }
+                if (memberships.isNotEmpty()) playlistDao.addTracks(memberships)
+
+                RestoreReport(
+                    tracks = backup.tracks.count { it.id in knownTrackIds },
+                    favorites = restoredFavorites,
+                    history = newHistory.size,
+                    playlists = created,
+                    existingPlaylists = reused
+                )
+            }
+
+            // DataStore writes stay outside the SQLite transaction.
             backup.settings?.let { restoreSettings(it) }
-
-            RestoreReport(
-                tracks = backup.tracks.size,
-                favorites = backup.favorites.size,
-                history = backup.history.size,
-                playlists = created,
-                existingPlaylists = reused
-            )
+            report
         }
     }
 
@@ -145,6 +174,13 @@ class BackupRepository @Inject constructor(
             settingsRepository.setTranslationTargetLanguage(it)
         }
         settings.translationModel?.let { settingsRepository.setTranslationModel(it) }
+        val autoEqText = settings.autoEqProfileText
+        if (!autoEqText.isNullOrBlank()) {
+            settingsRepository.setAutoEqProfile(
+                settings.autoEqProfileName ?: "AutoEQ profile",
+                autoEqText
+            )
+        }
     }
 
     private data class PlaylistKey(

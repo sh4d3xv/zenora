@@ -45,6 +45,12 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      # Fails fast if a Room entity changes without a matching migration, or if
+      # the SQL in ZenoraDatabase.kt stops matching the exported schema.
+      - name: Validate Room migrations
+        id: migrations
+        run: python3 tools/validate_room_migrations.py
+
       - name: Unit tests
         id: tests
         continue-on-error: true
@@ -131,6 +137,7 @@ jobs:
           {
             echo "## ZENORA CI"
             echo ""
+            echo "- Room migrations: **${{ steps.migrations.outcome }}**"
             echo "- Tests: **${{ steps.tests.outcome }}**"
             echo "- Debug APK: **${{ steps.build.outcome }}**"
             echo "- Commit: \`${{ github.sha }}\`"

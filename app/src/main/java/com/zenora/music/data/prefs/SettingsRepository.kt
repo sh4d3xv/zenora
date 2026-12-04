@@ -57,7 +57,9 @@ class SettingsRepository @Inject constructor(
         val dynamicIsland = booleanPreferencesKey("dynamic_island")
         val scanOnStart = booleanPreferencesKey("scan_on_start")
         val spotifyConnected = booleanPreferencesKey("spotify_connected")
-        val searchHistory = stringSetPreferencesKey("search_history")
+        /** Ordered history. The old set key is read once and then removed. */
+        val searchHistoryEncoded = stringPreferencesKey("search_history_encoded")
+        val searchHistoryLegacy = stringSetPreferencesKey("search_history")
         val playbackSpeed = floatPreferencesKey("playback_speed")
         val playbackPitch = floatPreferencesKey("playback_pitch")
         val skipSilence = booleanPreferencesKey("skip_silence")
@@ -83,7 +85,10 @@ class SettingsRepository @Inject constructor(
             dynamicIslandEnabled = prefs[Keys.dynamicIsland] ?: true,
             scanOnStart = prefs[Keys.scanOnStart] ?: true,
             spotifyConnected = prefs[Keys.spotifyConnected] ?: false,
-            searchHistory = prefs[Keys.searchHistory]?.toList().orEmpty(),
+            searchHistory = SearchHistory.decode(
+                prefs[Keys.searchHistoryEncoded],
+                prefs[Keys.searchHistoryLegacy]
+            ),
             playbackSpeed = (prefs[Keys.playbackSpeed] ?: 1f).coerceIn(0.5f, 2f),
             playbackPitch = (prefs[Keys.playbackPitch] ?: 1f).coerceIn(0.85f, 1.15f),
             skipSilence = prefs[Keys.skipSilence] ?: false,
@@ -146,18 +151,22 @@ class SettingsRepository @Inject constructor(
     }
 
     suspend fun addSearchTerm(term: String) {
-        val clean = term.trim()
-        if (clean.length < 2) return
+        if (SearchHistory.add(emptyList(), term).isEmpty()) return
         edit { prefs ->
-            val current = prefs[Keys.searchHistory].orEmpty().toMutableList()
-            current.remove(clean)
-            current.add(0, clean)
-            while (current.size > 8) current.removeAt(current.lastIndex)
-            prefs[Keys.searchHistory] = current.toSet()
+            val current = SearchHistory.decode(
+                prefs[Keys.searchHistoryEncoded],
+                prefs[Keys.searchHistoryLegacy]
+            )
+            prefs[Keys.searchHistoryEncoded] =
+                SearchHistory.encode(SearchHistory.add(current, term))
+            prefs.remove(Keys.searchHistoryLegacy)
         }
     }
 
-    suspend fun clearSearchHistory() = edit { it.remove(Keys.searchHistory) }
+    suspend fun clearSearchHistory() = edit {
+        it.remove(Keys.searchHistoryEncoded)
+        it.remove(Keys.searchHistoryLegacy)
+    }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.zenoraDataStore.edit(block)

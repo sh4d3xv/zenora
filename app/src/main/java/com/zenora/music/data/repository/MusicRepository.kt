@@ -7,6 +7,7 @@ import com.zenora.music.data.local.dao.TrackDao
 import com.zenora.music.data.local.entity.FavoriteEntity
 import com.zenora.music.data.local.entity.HistoryEntity
 import com.zenora.music.data.local.toDomain
+import com.zenora.music.data.local.toEntity
 import com.zenora.music.data.media.LocalMusicScanner
 import com.zenora.music.domain.model.Album
 import com.zenora.music.domain.model.Artist
@@ -99,6 +100,9 @@ class MusicRepository @Inject constructor(
     }
 
     suspend fun toggleFavorite(track: Track) {
+        // Favorites and history join the tracks table. A catalogue or streamed
+        // track has to exist there first, otherwise it is saved but never shown.
+        ensureTrackRow(track)
         if (favoriteDao.isFavorite(track.id)) {
             favoriteDao.remove(track.id)
         } else {
@@ -114,8 +118,20 @@ class MusicRepository @Inject constructor(
         favoriteDao.remove(trackId)
     }
 
-    suspend fun recordPlay(trackId: String) {
-        historyDao.insert(HistoryEntity(trackId = trackId, playedAt = System.currentTimeMillis()))
+    suspend fun recordPlay(track: Track) {
+        ensureTrackRow(track)
+        historyDao.insert(HistoryEntity(trackId = track.id, playedAt = System.currentTimeMillis()))
+    }
+
+    /**
+     * Inserts a row only when the track is not in the library yet, so a play or
+     * a favorite of a streamed track does not overwrite richer local metadata
+     * (dateAdded, artwork, album) with the copy that came from a MediaItem.
+     */
+    private suspend fun ensureTrackRow(track: Track) {
+        if (trackDao.getById(track.id) == null) {
+            trackDao.upsertAll(listOf(track.toEntity()))
+        }
     }
 
     suspend fun getTrack(id: String): Track? = trackDao.getById(id)?.toDomain()

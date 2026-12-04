@@ -293,14 +293,14 @@ fun LibraryScreen(
                     item {
                         EmptyState(
                             title = "Nothing imported",
-                            message = "Connect Spotify in Settings to import playlist metadata. Imported items stay metadata-only and open in their source app."
+                            message = "Saved YouTube Music tracks and Spotify metadata imports appear here. YouTube tracks play inside ZENORA; metadata-only rows report that they are unavailable."
                         )
                     }
                 } else {
                     items(imported, key = { it.id }) { track ->
                         TrackRow(
                             track = track,
-                            onClick = { onOpenPlayer() },
+                            onClick = { onPlay(imported, imported.indexOf(track)) },
                             modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
                         )
                     }

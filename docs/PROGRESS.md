@@ -6,14 +6,14 @@ selesai.
 
 | Field | Nilai |
 | --- | --- |
-| Update terakhir | 2026-12-04 (1.5.1) |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–19 + build 1.5.1 |
+| Update terakhir | 2026-12-05 (1.5.2) |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–20 + build 1.5.2 |
 | Fase aktif | PHASE 5 — verifikasi runtime di device |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (1.5.1) + GitHub Actions 1.5.0 |
+| Build status terakhir | Lokal **SUCCESS** (1.5.2) + GitHub Actions |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
-| Unit test | **86 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.152.841 byte, SHA-256 `e276dda6…b6afb` |
+| Unit test | **99 test, 0 failure** |
+| APK terakhir | `app-debug.apk` 29.152.841 byte, SHA-256 `0438fbef…794a` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -25,8 +25,8 @@ selesai.
 | PHASE 1 — Project Audit | SELESAI | `ZENORA_PHASE1_AUDIT.md` |
 | PHASE 2 — Source Audit | SELESAI | `ZENORA_INTEGRATION_PLAN.md` §2 |
 | PHASE 3 — Integration Plan | SELESAI | `ZENORA_INTEGRATION_PLAN.md` |
-| PHASE 4 — Implementation | SELESAI (1–10) | dokumen ini §5 |
-| PHASE 5 — Testing | SEBAGIAN | unit + build hijau; runtime belum |
+| PHASE 4 — Implementation | SELESAI (1–20) | dokumen ini §5 |
+| PHASE 5 — Testing | SEBAGIAN | unit + build + migrasi hijau; playback 1.5.1 lolos device, fix 1.5.2 belum diuji ulang di device |
 | PHASE 6 — Final Report | BERJALAN | README + dashboard |
 
 ---
@@ -411,6 +411,56 @@ dan kegagalan hanya terlihat sebagai teks di layar Player (tidak di mini player)
 | Pemasangan | `pm install -r` → `Success` (tidak diluncurkan) |
 | Salinan | `/storage/emulated/0/Download/ZENORA-1.5.1-debug.apk` |
 
+### Langkah 20 — Audit P1–P4 + perbaikan bug 1.5.2 (SELESAI untuk host)
+
+Audit menyeluruh terhadap checklist P1–P4 menemukan bug nyata (bukan hanya
+catatan), lalu diperbaiki:
+
+| Bug | Akar masalah | Perbaikan |
+| --- | --- | --- |
+| Favorit/history lagu YouTube tidak muncul | `favorites`/`history` join ke `tracks`, tetapi track hasil katalog/stream tidak pernah punya baris `tracks` | `MusicRepository.ensureTrackRow()` menulis baris ringkas sebelum `toggleFavorite`; `recordPlay(Track)` meng-upsert track yang diputar |
+| Posisi queue salah setelah restart | `queueIndex` disimpan untuk queue lama, lalu dipakai apa adanya setelah baris tak-playable difilter | `playback/PlaybackQueue.remapRestoredIndex()` memetakan index ke baris yang tersisa |
+| Tap track yang tidak tersedia diam-diam memutar lagu lain | `startIndex` di-coerce ke item playable berikutnya | Track terpilih yang tidak playable ditolak dengan pesan, bukan lompat lagu |
+| Shuffle/repeat hilang saat restart | Persist hanya jalan bila posisi berubah | `persistThrottled(force = true)` pada perubahan shuffle/repeat |
+| Urutan search history acak | Disimpan sebagai `Set` | `data/prefs/SearchHistory` (string berurutan) + migrasi dari key set lama |
+| Restore backup bisa setengah jalan | Penulisan lintas DAO tanpa transaksi; baris yatim memicu FK error | `BackupRepository` memakai `database.withTransaction`, menyaring favorit/history/membership tanpa track, dedupe history, dedupe kunci playlist |
+| AutoEQ hilang setelah restore | Profil tidak masuk `SettingsBackup` | Nama + teks profil AutoEQ diekspor/diimpor (bukan token) |
+| Status terjemahan tidak mengikuti setting tersimpan | State awal di UI menebak | `SettingsViewModel` membaca setting persisten |
+| Guard trending bisa dobel | Flag in-flight tidak atomik | `HomeViewModel.trendingInFlight` |
+
+Perbaikan kecil lain: tab **Imported** di Library memutar track terpilih
+(bukan hanya membuka player), teks empty-state diperjelas, pesan error mini
+player dibatasi dua baris.
+
+Validasi migrasi Room (tanpa device):
+
+- `tools/validate_room_migrations.py` membangun schema v1 dari JSON ekspor,
+  menyisipkan baris contoh, menjalankan SQL `MIGRATION_1_2` dan `MIGRATION_2_3`
+  persis seperti di `ZenoraDatabase.kt`, lalu membandingkan tabel/kolom/index/FK
+  dengan schema v3 dan memeriksa data tetap utuh.
+- Hasil: **PASS** — v1→v2→v3 sama dengan schema v3, track/favorit/history/
+  membership/offset lirik terjaga, kolom baru berdefault aman.
+- Langkah ini ditambahkan ke `.github/workflows/deploy.yml` sehingga entity
+  tanpa migrasi menggagalkan CI.
+
+Pemeriksaan database nyata di perangkat setelah pasang 1.5.2: `tracks=86`,
+`history=50`, `lyrics_cache=20`, `playback_state=1`, `user_version=3` — data
+1.5.1 tidak hilang.
+
+| Perintah | Hasil |
+| --- | --- |
+| `python3 tools/validate_room_migrations.py` | **PASS** |
+| `sh gradlew :app:testDebugUnitTest` | **99 test, 0 failure, 0 error** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK | 29.152.841 byte |
+| SHA-256 | `0438fbef37cb9990bcc009b6b8136026032992bff52ba9ce4fe01183f24a794a` |
+| Versi | 1.5.2, versionCode 11 |
+| Pemasangan | `pm install -r` → `Success` |
+
+Test baru: `PlaybackQueueTest` (remap index, fallback ke item sebelumnya,
+queue kosong), `SearchHistoryTest` (dedupe, urutan terbaru dulu, batas 8,
+decode legacy), dan round-trip backup yang menyertakan profil AutoEQ.
+
 ---
 
 ## 6. Repository, lisensi, dan dashboard
@@ -430,15 +480,16 @@ dan kegagalan hanya terlihat sebagai teks di layar Player (tidak di mini player)
 
 ## 7. Sisa pekerjaan / belum teruji
 
-1. **Runtime playback YouTube di device** belum dijalankan pada 1.5.0. Yang
-   sudah terbukti di host: resolver mengembalikan URL yang melayani seluruh
-   track dan `ChunkedDataSource` menaikkan throughput dari ~36 kB/s ke
-   ~1,8 MB/s. Yang belum: decode audio nyata, mini/full player, next/seek,
-   lock-screen dan Bluetooth di ponsel. Kegagalan tetap tampil sebagai pesan
-   playback, bukan crash.
-2. **Migrasi Room 2→3** baru diuji secara kompilasi/schema; belum dijalankan
-   pada database nyata di device.
-3. **Lock-screen/Bluetooth, notifikasi, restore queue** belum diuji runtime.
+1. **Runtime playback YouTube di device** sudah lolos untuk 1.5.1: audio
+   online >1 menit, seek, pause/resume, next, queue, error mode pesawat dan
+   pemulihan, serta playback lokal (lihat `ZENORA_LAPORAN_UJI_1.5.1.txt`).
+   Perbaikan P1–P4 1.5.2 belum dijalankan ulang di device karena perangkat
+   terkunci saat validasi; kegagalan tetap tampil sebagai pesan playback.
+2. **Migrasi Room 2→3** kini divalidasi oleh `tools/validate_room_migrations.py`
+   (v1→v2→v3 cocok dengan schema v3, data terjaga) dan database nyata di
+   perangkat tetap `user_version=3` dengan 86 track setelah pasang 1.5.2.
+3. **Lock-screen/Bluetooth, notifikasi** belum diuji ulang pada 1.5.2; restore
+   queue kini diuji unit (`PlaybackQueueTest`).
 4. **Spotify OAuth/import** butuh Client ID owner dan akun; tidak tersedia.
 5. **Provider lyrics jaringan** belum diuji live; parser dan matching sudah
    diuji unit. Beberapa host (LyricsPlus, KuGou, Megalobiz) bisa berubah

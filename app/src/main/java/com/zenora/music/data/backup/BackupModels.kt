@@ -44,7 +44,10 @@ data class SettingsBackup(
     val autoRadio: Boolean? = null,
     val translationProvider: String? = null,
     val translationTargetLanguage: String? = null,
-    val translationModel: String? = null
+    val translationModel: String? = null,
+    /** Imported AutoEQ profile; plain text, never a token. */
+    val autoEqProfileName: String? = null,
+    val autoEqProfileText: String? = null
 )
 
 data class RestoreReport(

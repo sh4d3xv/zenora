@@ -1,0 +1,212 @@
+================================================================================
+LAPORAN TEKNIS ZENORA
+Versi 1.5.2 (versionCode 11)
+Tanggal: 5 Desember 2026
+Topik: Audit P1-P4 dan perbaikan bug
+================================================================================
+
+RINGKASAN
+--------------------------------------------------------------------------------
+Batch 1.5.2 adalah audit menyeluruh terhadap checklist P1-P4 dari laporan
+1.5.1. Setiap temuan diperbaiki di kode, bukan hanya dicatat. Fokusnya data
+pengguna (favorit, history, search, backup), pemulihan queue, dan validasi
+migrasi Room.
+
+Sembilan perbaikan:
+
+1. Favorit dan history lagu YouTube/katalog tidak muncul karena tabel
+   favorites/history melakukan join ke tracks, tetapi track hasil stream tidak
+   pernah punya baris tracks. Sekarang baris tracks ditulis lebih dulu.
+2. Posisi queue salah setelah restart bila ada baris tak-playable yang
+   difilter. Index kini dipetakan ulang ke baris yang tersisa.
+3. Tap track metadata-only diam-diam memutar lagu lain. Sekarang ditolak
+   dengan pesan, bukan lompat lagu.
+4. Shuffle/repeat hilang saat restart karena persist hanya jalan ketika posisi
+   berubah. Perubahan mode kini langsung disimpan.
+5. Urutan search history acak karena disimpan sebagai Set. Kini string
+   berurutan dengan migrasi dari key lama.
+6. Restore backup bisa setengah jalan. Kini satu transaksi, baris yatim
+   disaring, history dan playlist di-dedupe.
+7. Profil AutoEQ tidak ikut backup. Kini nama + teks profil diekspor/diimpor.
+8. Status terjemahan tidak mengikuti setting tersimpan.
+9. Guard trending bisa berjalan ganda.
+
+Status:
+- 99 unit test hijau (13 test baru).
+- Migrasi Room v1->v2->v3 divalidasi terhadap schema ekspor, PASS.
+- APK terbangun dan dipasang di perangkat.
+- Database perangkat setelah pasang 1.5.2 tetap utuh (86 track, 50 history).
+- Validasi UI 1.5.2 belum dijalankan ulang karena perangkat terkunci.
+
+
+1. ARTEFAK BUILD
+--------------------------------------------------------------------------------
+Item                 Nilai
+-------------------  ----------------------------------------------------------
+Package              com.zenora.music
+Nama aplikasi        ZENORA
+Versi                1.5.2
+versionCode          11
+minSdk / targetSdk   26 / 35
+APK                  app/build/outputs/apk/debug/app-debug.apk
+Ukuran               29.152.841 byte
+SHA-256              0438fbef37cb9990bcc009b6b8136026032992bff52ba9ce4fe01183f24a794a
+Signature            APK Signature Scheme v2 (debug certificate)
+Lisensi              GPL-3.0
+
+
+2. PERINTAH VERIFIKASI
+--------------------------------------------------------------------------------
+Perintah                                         Hasil
+-----------------------------------------------  ----------------------------
+python3 tools/validate_room_migrations.py        PASS
+sh gradlew :app:testDebugUnitTest                99 test, 0 failure, 0 error
+sh gradlew :app:assembleDebug                    BUILD SUCCESSFUL
+pm install -r (lewat /data/local/tmp)            Success
+
+Test baru:
+- playback/PlaybackQueueTest       : remap index, fallback ke item sebelumnya,
+                                     queue kosong.
+- data/prefs/SearchHistoryTest     : dedupe, urutan terbaru dulu, batas 8,
+                                     decode dari set lama.
+- data/backup/BackupModelsTest     : round-trip kini menyertakan AutoEQ.
+
+
+3. VALIDASI MIGRASI ROOM
+--------------------------------------------------------------------------------
+Host tidak punya sqlite3 CLI, jadi dipakai Python sqlite3 lewat
+tools/validate_room_migrations.py. Skrip:
+
+1. Membangun schema v1 dari app/schemas/.../1.json.
+2. Menyisipkan baris contoh: track YouTube, favorit, history, playlist,
+   membership, dan cache lirik.
+3. Menjalankan SQL MIGRATION_1_2 dan MIGRATION_2_3 persis seperti tertulis di
+   ZenoraDatabase.kt (diekstrak dari sumber, bukan disalin manual).
+4. Membandingkan tabel, kolom, index, dan foreign key dengan schema v3.
+5. Memeriksa data: track/favorit/history/membership/offset lirik tetap ada,
+   kolom baru berdefault aman, playback_state kosong.
+
+Hasil: PASS. Langkah ini juga ditambahkan ke .github/workflows/deploy.yml,
+sehingga entity Room tanpa migrasi akan menggagalkan CI.
+
+Pemeriksaan database nyata di perangkat setelah pasang 1.5.2:
+
+  tracks           86   (85 LOCAL, 1 YOUTUBE)
+  history          50
+  lyrics_cache     20
+  playback_state    1
+  user_version      3
+
+Artinya data 1.5.1 tidak hilang saat upgrade ke 1.5.2.
+
+
+4. DAFTAR PERBAIKAN DAN FILE
+--------------------------------------------------------------------------------
+app/src/main/java/com/zenora/music/data/repository/MusicRepository.kt
+  ensureTrackRow() sebelum toggleFavorite; recordPlay(Track) meng-upsert.
+
+app/src/main/java/com/zenora/music/playback/PlaybackConnection.kt
+  isPlayableInZenora(), penolakan track tak-playable, remap index restore,
+  persistThrottled(force=true) untuk shuffle/repeat, recordPlay(track).
+
+app/src/main/java/com/zenora/music/playback/PlaybackQueue.kt (baru)
+  remapRestoredIndex().
+
+app/src/main/java/com/zenora/music/data/prefs/SearchHistory.kt (baru)
+  encode/decode/add untuk history berurutan.
+
+app/src/main/java/com/zenora/music/data/prefs/SettingsRepository.kt
+  key search_history_encoded + migrasi dari search_history (set lama).
+
+app/src/main/java/com/zenora/music/data/backup/BackupModels.kt
+  autoEqProfileName, autoEqProfileText.
+
+app/src/main/java/com/zenora/music/data/backup/BackupRepository.kt
+  database.withTransaction, filter track yatim, dedupe history dan playlist,
+  AutoEQ export/restore.
+
+app/src/main/java/com/zenora/music/ui/screens/settings/SettingsViewModel.kt
+  status terjemahan mengikuti setting persisten.
+
+app/src/main/java/com/zenora/music/ui/screens/home/HomeViewModel.kt
+  guard trendingInFlight.
+
+app/src/main/java/com/zenora/music/ui/screens/library/LibraryScreen.kt
+  tab Imported memutar track terpilih; teks empty-state.
+
+app/src/main/java/com/zenora/music/ui/components/MiniPlayer.kt
+  pesan error maksimal dua baris.
+
+tools/validate_room_migrations.py (baru)
+.github/workflows/deploy.yml
+app/build.gradle.kts (versionCode 11, versionName 1.5.2)
+app/src/test/.../PlaybackQueueTest.kt, SearchHistoryTest.kt,
+BackupModelsTest.kt
+
+
+5. CHECKLIST P1-P4 (STATUS)
+--------------------------------------------------------------------------------
+Legenda: [x] lolos, [~] tertutup unit test/migrasi, [ ] belum diuji 1.5.2.
+
+P0 - Playback online
+  [x] Audio online >1 menit, seek, pause/resume, next, queue
+  [x] Error mode pesawat + pemulihan
+  [x] Playback lokal
+  (semua dari pengujian device 1.5.1, lihat ZENORA_LAPORAN_UJI_1.5.1.txt)
+
+P1 - Player dan queue
+  [~] Favorit track YouTube tersimpan (fix ensureTrackRow + test)
+  [~] Queue restore tidak lompat lagu (fix remap + test)
+  [~] Shuffle/repeat tersimpan (fix persist force)
+  [ ] Lirik sinkron/offset di device
+  [ ] Equalizer preset terdengar di device
+  [ ] Sleep timer berhenti tepat waktu di device
+  [ ] Notifikasi/lock screen, headset/Bluetooth di device
+
+P2 - Library lokal
+  [x] Songs/Albums/Artists, putar lokal, history (device 1.5.1)
+  [~] Tab Imported memutar track terpilih (fix)
+  [ ] Scan ulang, buat playlist di device
+
+P3 - Katalog dan pencarian
+  [x] Home/Discover/Search memutar di dalam ZENORA (device 1.5.1)
+  [~] Search history berurutan (fix + test)
+  [ ] Detail album/artist/genre/playlist, track Spotify unavailable
+
+P4 - Settings dan data
+  [~] Backup/restore atomik + AutoEQ (fix + test)
+  [~] Clear search history (fix + test)
+  [ ] Appearance, playback settings, playlist import, profil di device
+
+Tidak bisa diuji sekarang:
+  - Spotify connect/import (butuh Client ID).
+  - Last.fm scrobbling (butuh API key).
+  - Terjemahan lirik (butuh API key/model).
+  - Android Auto/Assistant (butuh head unit).
+  - Lock-screen visual dan Bluetooth (butuh interaksi perangkat).
+
+
+6. CATATAN PENGUJIAN DEVICE
+--------------------------------------------------------------------------------
+APK 1.5.2 dipasang dengan pm install -r. Setelah pemasangan, database
+diperiksa langsung dan isinya utuh. Namun validasi UI (favorit, lirik,
+equalizer, sleep timer, lock screen) belum dijalankan ulang pada 1.5.2 karena
+perangkat dalam keadaan terkunci saat sesi validasi. Perbaikan 1.5.2 sudah
+tertutup oleh unit test dan validasi migrasi; pengujian visual di perangkat
+diserahkan ke owner saat perangkat terbuka.
+
+
+7. LANGKAH BERIKUTNYA
+--------------------------------------------------------------------------------
+1. Buka kunci perangkat, lalu uji P1-P4 yang bertanda [ ].
+2. Bila favorit YouTube tidak muncul: cek tabel favorites dan tracks untuk id
+   yang sama (log ZenoraPlayback).
+3. Bila queue salah setelah restart: cek playback_state.queueIndex dan
+   playback/PlaybackQueue.
+4. Lanjutkan ke final report setelah P1-P4 device selesai.
+
+
+================================================================================
+Akhir laporan. Semua klaim build/test di atas dijalankan pada host ini. Klaim
+runtime device ditandai jelas: 1.5.1 lolos, 1.5.2 belum diuji ulang.
+================================================================================
