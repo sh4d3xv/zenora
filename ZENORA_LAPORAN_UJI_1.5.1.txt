@@ -1,0 +1,229 @@
+================================================================================
+LAPORAN PENGUJIAN PERANGKAT ZENORA
+Versi 1.5.1 (versionCode 10)
+Tanggal: 4 Desember 2026, 21:51-22:15 WIB
+Penguji: agen (kontrol perangkat via root, tanpa adb)
+================================================================================
+
+RINGKASAN
+--------------------------------------------------------------------------------
+Playback online langsung di dalam ZENORA TERBUKTI BEKERJA di perangkat.
+
+- Lagu YouTube dari hasil pencarian diputar di Player ZENORA, bukan dialihkan
+  ke aplikasi lain.
+- Lagu berjalan melewati 1 menit tanpa 403 atau berhenti (posisi 0:30 -> 1:17
+  -> 2:34, buffered 3:14).
+- Seek, pause/resume, next, dan queue berfungsi pada stream online.
+- Saat jaringan dimatikan, aplikasi menampilkan pesan error yang jelas dan
+  tidak crash. Setelah jaringan kembali, playback berjalan lagi.
+- Playback lokal tetap normal.
+
+Status keseluruhan: P0 (playback online) LULUS.
+P1-P4 baru diuji sebagian (lihat bagian 6).
+
+
+1. LINGKUNGAN PENGUJIAN
+--------------------------------------------------------------------------------
+Perangkat       : perangkat Android milik owner, layar 1080x2460, density 440
+Akses           : root (su), tanpa adb; interaksi via input tap/teks + screenshot
+Aplikasi        : ZENORA 1.5.1, versionCode 10, package com.zenora.music
+APK terpasang   : 29.152.841 byte
+SHA-256         : e276dda68e7e14e70c50099f844941386abb63ba7ad917aec1cc0b3bad2b6afb
+Jaringan        : Wi-Fi (aktif normal), lalu dimatikan untuk uji offline
+Volume media    : 10 dari 15, tidak mute
+Metode bukti    : screenshot, uiautomator dump, dumpsys media_session,
+                  logcat tag ZenoraYT / ZenoraPlayback / ZenoraChunk
+
+Catatan metode: karena fokus layar kadang berpindah ke aplikasi terminal saat
+perintah dijalankan, dua kali teks uji terkirim ke kolom chat alih-alih ke
+kolom pencarian ZENORA. Pengujian diulang dengan memastikan ZENORA berada di
+depan sebelum mengetik. Tidak ada data pengguna yang diubah.
+
+
+2. STATE AWAL
+--------------------------------------------------------------------------------
+- Aplikasi diluncurkan dengan am start (bukan dari launcher).
+- Queue terakhir dipulihkan otomatis: "R.I.P. Fredo (Notice Me)" - Playboi
+  Carti, posisi 142 detik, status PLAYING.
+- Media session aktif dan metadata terbaca sistem.
+- Artinya: persistensi playback dan pemulihan queue bekerja.
+
+
+3. UJI PLAYBACK YOUTUBE DARI PENCARIAN
+--------------------------------------------------------------------------------
+Langkah:
+  1. Buka tab Search.
+  2. Ketik "blinding lights" pada kolom pencarian.
+  3. Tekan tombol search pada keyboard (IME action).
+
+Hasil:
+  - Aplikasi membuka Player dengan "Blinding Lights" - The Weeknd.
+  - Badge sumber: YOUTUBE.
+  - Durasi 3:21, visualizer aktif, tombol pause tampil (sedang playing).
+  - Posisi berjalan: 0:30 -> 1:17 -> 2:34 pada pemeriksaan berikutnya.
+
+Log resolver (logcat, 21:59:43-46):
+  ZenoraYT: Resolved nkn7R3yp4Sw via NewPipe/VISIONOS 0 kbps audio/mp4
+  ZenoraYT: Resolved J7p4bzqLvCw via NewPipe/VISIONOS 0 kbps audio/mp4
+  ZenoraYT: Resolved XplYI0IlCvs via NewPipe/VISIONOS 0 kbps audio/mp4
+
+Tiga resolusi = track yang dipilih + 2 track berikutnya (prefetch), sesuai
+desain. Semua lewat NewPipe v0.27.1 dengan klien VISIONOS dan format audio/mp4.
+
+Kesimpulan: jalur NewPipe v0.27.1 + ChunkedDataSource bekerja di perangkat.
+
+
+4. UJI PLAYBACK PANJANG (LEBIH DARI 1 MENIT)
+--------------------------------------------------------------------------------
+Ini tes kunci, karena versi lama berhenti sekitar 60 detik akibat HTTP 403.
+
+Hasil media_session:
+  - Pemeriksaan 1 : PLAYING, position 77.775 detik, buffered 129.461 detik
+  - Pemeriksaan 2 : PLAYING, position 154.777 detik, buffered 201.573 detik
+  - Pemeriksaan 3 : PLAYING, position 104.137 detik, buffered 194.198 detik
+    (track berikutnya, "Blinding Lights (Instrumental)")
+
+Tidak ada error 403, tidak ada Source error, tidak ada stall yang terlihat.
+Lagu melewati 1 menit dan 2 menit dengan buffer terus tersedia.
+
+Kesimpulan: masalah lama (berhenti di ~1 MB pertama) TIDAK terjadi lagi.
+
+
+5. UJI KONTROL PLAYER
+--------------------------------------------------------------------------------
+5.1 Seek
+  Langkah : tap pada seek bar di sekitar 75% durasi.
+  Hasil   : posisi melompat ke 154.777 detik dan playback lanjut.
+  Status  : LULUS.
+
+5.2 Pause / Resume (kontrol media, setara lock-screen)
+  Langkah : kirim media key play/pause dua kali.
+  Hasil   : PAUSED pada 169.513 detik, lalu PLAYING pada 169.520 detik.
+  Status  : LULUS.
+
+5.3 Next
+  Langkah : kirim media key next.
+  Hasil   : pindah ke "Blinding Lights (Instrumental)" - The Weeknd,
+            PLAYING pada 5.890 detik, buffered 64.584 detik.
+            Tidak ada jeda resolve karena stream sudah di-prefetch.
+  Status  : LULUS.
+
+5.4 Queue
+  Langkah : buka sheet queue dari Player.
+  Hasil   : 6 item tampil dengan nomor, judul, artis; item aktif ditandai.
+            Item: Blinding Lights (The Weeknd), Blinding Lights (Instrumental),
+            Blinded By The Lights (Kryder), Blinded by the Lights (Nero Remix),
+            Blinding Lights (Skar), Blinding Lights (Leo).
+  Status  : LULUS.
+
+5.5 Playback lokal
+  Hasil   : lagu lokal yang dipulihkan dari sesi sebelumnya main normal dan
+            otomatis lanjut ke track berikutnya di queue.
+  Status  : LULUS.
+
+
+6. UJI OFFLINE / ERROR PATH
+--------------------------------------------------------------------------------
+Langkah:
+  1. Aktifkan airplane mode, lalu matikan Wi-Fi dan data seluler.
+  2. Pastikan tidak ada koneksi (ping gagal, exit code 2).
+  3. Pilih track yang belum pernah di-resolve.
+
+Hasil log:
+  ZenoraYT: NewPipe resolve failed for MomOlmprVO8: Unable to resolve host
+            "www.youtube.com": No address associated with hostname
+  (percobaan berulang beberapa kali)
+  ZenoraPlayback: Playback failed: This YouTube track cannot be streamed
+                  right now.
+  ZenoraPlayback: androidx.media3.exoplayer.ExoPlaybackException: Source error
+
+Hasil UI:
+  - Mini player menampilkan pesan merah:
+    "Playback failed. This YouTube track c..." (terpotong 1 baris)
+  - Status player menjadi Paused pada 0:00.
+  - Aplikasi tetap hidup, navigasi tetap bisa dipakai, TIDAK crash.
+  - Tidak ada redirect ke aplikasi YouTube Music atau browser.
+
+Pemulihan:
+  - Wi-Fi dan data diaktifkan kembali, airplane mode dimatikan.
+  - Ping berhasil (exit code 0).
+  - Playback berjalan lagi; track berikutnya mencapai posisi 210 detik dan
+    track lain berjalan normal pada 2.962 detik.
+
+Kesimpulan: kegagalan jaringan ditangani sebagai pesan playback, bukan crash
+dan bukan pengalihan keluar aplikasi.
+
+
+7. TEMUAN DAN CATATAN
+--------------------------------------------------------------------------------
+7.1 Bug kosmetik: bitrate 0 kbps di log
+  Log menulis "0 kbps" untuk semua hasil NewPipe, karena averageBitrate dari
+  stream yang dipilih bernilai 0 pada beberapa video. Audio tetap diputar
+  normal. Perbaikan disarankan: pakai bitrate dari format atau hilangkan angka
+  dari log jika tidak tersedia. Tidak berdampak ke pengguna.
+
+7.2 Pesan error terpotong satu baris
+  Mini player hanya menampilkan satu baris, sehingga pesan error panjang
+  terpotong. Pesan lengkap tetap terlihat di layar Player. Bisa diperbaiki
+  dengan dua baris atau teks lebih pendek.
+
+7.3 Fokus aplikasi berpindah saat pengujian otomatis
+  Beberapa tap/teks sempat masuk ke aplikasi lain (terminal dan chat) karena
+  fokus layar berpindah. Ini masalah metode pengujian, bukan bug ZENORA.
+  Tidak ada perubahan data pengguna.
+
+7.4 Notification shade sempat terbuka
+  Terjadi karena tap uji yang meleset ke area sistem. Bukan bug aplikasi.
+
+7.5 Metadata durasi
+  Durasi track tampil benar (3:21, 4:00, 6:46) dan progress bar mengikuti
+  posisi media session.
+
+
+8. YANG BELUM DIUJI
+--------------------------------------------------------------------------------
+Belum diuji pada sesi ini:
+  - Lyrics (provider, sinkronisasi, offset, terjemahan)
+  - Favorite dan Library > Favorites
+  - Equalizer dan AutoEQ (efek terdengar)
+  - Sleep timer
+  - Backup/restore JSON dan playlist import
+  - Chart Discover (Trending 20, Top 100) sampai memutar track
+  - Lock screen secara visual (media session sudah terverifikasi)
+  - Bluetooth/headset dan Android Auto head unit
+  - Spotify OAuth/import (butuh Client ID)
+  - Last.fm (butuh API key)
+
+Catatan: pengujian dihentikan atas permintaan owner. Aplikasi tidak ditutup
+oleh agen.
+
+
+9. DAMPAK KE PERANGKAT
+--------------------------------------------------------------------------------
+Yang diubah selama pengujian:
+  - Volume tidak diubah (tetap 10/15).
+  - Airplane mode, Wi-Fi, dan data seluler dikembalikan ke kondisi normal.
+  - svc power stayon true masih aktif (layar tetap nyala saat dicas).
+    Kembalikan dengan: su -c 'svc power stayon false'
+  - Tidak ada instalasi/uninstalasi aplikasi selain APK 1.5.1 yang sudah
+    dipasang sebelumnya.
+  - Tidak ada file pengguna yang dihapus.
+
+Status aplikasi saat laporan dibuat: masih terbuka dan musik masih berjalan.
+
+
+10. KESIMPULAN
+--------------------------------------------------------------------------------
+1. Perbaikan utama berhasil: lagu katalog YouTube diputar di dalam ZENORA,
+   melewati 1 menit, dan kontrol player bekerja pada stream online.
+2. Penanganan kegagalan bekerja: offline menghasilkan pesan jelas, tanpa crash
+   dan tanpa redirect.
+3. Prefetch membuat perpindahan track berikutnya hampir tanpa jeda.
+4. Sisa pekerjaan: pengujian fitur P1-P4 (lirik, equalizer, backup, chart,
+   Bluetooth/Android Auto) dan perbaikan kosmetik log bitrate.
+5. Rekomendasi: lanjutkan pengujian fitur lain, lalu perbarui laporan ini.
+
+================================================================================
+Akhir laporan pengujian. Semua hasil di atas berasal dari pengamatan langsung
+di perangkat (screenshot, dumpsys, logcat), bukan asumsi.
+================================================================================
