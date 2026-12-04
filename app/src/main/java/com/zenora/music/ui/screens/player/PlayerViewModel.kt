@@ -7,7 +7,12 @@ import com.zenora.music.data.lyrics.LyricsResult
 import com.zenora.music.data.lyrics.romanization.RomanizationRepository
 import com.zenora.music.data.lyrics.translation.LyricsTranslationRepository
 import com.zenora.music.data.prefs.SettingsRepository
+import com.zenora.music.data.remote.ytmusic.YtItem
+import com.zenora.music.data.remote.ytmusic.YtItemType
+import com.zenora.music.data.remote.ytmusic.YouTubeStreamResolver
 import com.zenora.music.data.repository.MusicRepository
+import com.zenora.music.data.repository.YtMusicRepository
+import com.zenora.music.domain.model.Track
 import com.zenora.music.playback.PlaybackBridge
 import com.zenora.music.playback.PlaybackConnection
 import com.zenora.music.playback.PlayerUiState
@@ -30,6 +35,8 @@ import kotlinx.coroutines.launch
 class PlayerViewModel @Inject constructor(
     private val connection: PlaybackConnection,
     private val musicRepository: MusicRepository,
+    private val ytMusicRepository: YtMusicRepository,
+    private val streamResolver: YouTubeStreamResolver,
     private val lyricsRepository: LyricsRepository,
     private val translationRepository: LyricsTranslationRepository,
     private val romanizationRepository: RomanizationRepository,
@@ -179,6 +186,59 @@ class PlayerViewModel @Inject constructor(
 
     fun playQueue(tracks: List<com.zenora.music.domain.model.Track>, startIndex: Int) =
         connection.playQueue(tracks, startIndex)
+
+    /**
+     * Turns a catalogue item or section into an internal ZENORA queue.
+     *
+     * Direct video ids become YouTube provider tracks whose MediaItem URI is a
+     * `zenora-yt://` placeholder resolved by Media3 at open time. Album and
+     * playlist cards are browsed first so their tracks join the same queue.
+     * Nothing here launches another app: an item with no resolvable stream
+     * stays in ZENORA and reports an unavailable status instead.
+     */
+    fun playRemote(items: List<YtItem>, index: Int) {
+        val selected = items.getOrNull(index) ?: return
+        viewModelScope.launch {
+            connection.showMessage("Starting “${selected.title}” in ZENORA…")
+            val tracks: List<Track> = if (selected.videoId != null) {
+                items.mapNotNull { ytMusicRepository.toTrack(it) }
+            } else {
+                selected.browseId
+                    ?.takeIf {
+                        selected.type == YtItemType.ALBUM ||
+                            selected.type == YtItemType.PLAYLIST
+                    }
+                    ?.let { browseId ->
+                        ytMusicRepository.browse(browseId).getOrNull()
+                            ?.tracks
+                            ?.mapNotNull { ytMusicRepository.toTrack(it) }
+                            .orEmpty()
+                    }
+                    .orEmpty()
+            }
+
+            if (tracks.isEmpty()) {
+                val message = "“${selected.title}” is unavailable to stream in ZENORA."
+                connection.showMessage(message)
+                return@launch
+            }
+
+            val start = if (selected.videoId != null) {
+                tracks.indexOfFirst { it.providerId == selected.videoId }.coerceAtLeast(0)
+            } else {
+                0
+            }
+            connection.clearMessage()
+            connection.playQueue(tracks, start)
+            // Resolving a YouTube URL takes one to three seconds. Warm the
+            // tracks that follow, so "next" starts instantly instead of waiting.
+            streamResolver.prefetch(
+                tracks.drop(start + 1).take(2).mapNotNull { it.providerId }
+            )
+        }
+    }
+
+    fun playRemote(item: YtItem) = playRemote(listOf(item), 0)
 
     fun toggleFavorite() {
         val track = state.value.current ?: return

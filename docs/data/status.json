@@ -1,9 +1,9 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "1.4.3",
-  "updatedAt": "2026-12-04T04:30:00Z",
-  "overallPercent": 97,
+  "version": "1.5.0",
+  "updatedAt": "2026-12-04T09:30:00Z",
+  "overallPercent": 98,
   "phases": [
     {
       "id": 1,
@@ -27,19 +27,19 @@
       "id": 4,
       "name": "Implementation",
       "status": "done",
-      "detail": "16 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto"
+      "detail": "18 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online langsung"
     },
     {
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "86 unit test hijau; verifikasi runtime menunggu device"
+      "detail": "86 unit test hijau; URL full-track + chunked fetch tervalidasi di host, runtime device menunggu"
     },
     {
       "id": 6,
       "name": "Final Report",
       "status": "pending",
-      "detail": "APK, hash, lisensi, sisa isu"
+      "detail": "APK 1.5.0, hash, lisensi, sisa isu"
     }
   ],
   "features": [
@@ -96,7 +96,7 @@
       "status": "done"
     },
     {
-      "name": "YouTube stream playback",
+      "name": "In-app YouTube playback (no redirect)",
       "status": "done"
     },
     {
@@ -145,6 +145,10 @@
     }
   ],
   "activity": [
+    {
+      "at": "2026-12-04",
+      "text": "Build 1.5.0: playback online langsung di ZENORA. NewPipeExtractor v0.27.1 (URL full-track) + ChunkedDataSource (36 kB/s -> 1,8 MB/s). Redirect eksternal dihapus dari Home/Discover/Search/Player."
+    },
     {
       "at": "2026-12-04",
       "text": "Build 1.4.3: 86 test hijau, APK 29.103.254 byte; MediaLibraryService untuk Android Auto/Assistant dan mapper MediaItem bersama."
@@ -196,15 +200,15 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 1.4.3 berhasil dibangun lokal",
+    "detail": "APK debug 1.5.0 berhasil dibangun lokal (29.136.457 byte)",
     "commit": "",
-    "at": "2026-12-04T04:30:00Z"
+    "at": "2026-12-04T13:07:00Z"
   },
   "tests": {
     "status": "success",
     "detail": "86 test, 0 gagal",
     "count": 86,
-    "at": "2026-12-04T04:30:00Z"
+    "at": "2026-12-04T13:07:00Z"
   },
   "license": "GPL-3.0"
 }

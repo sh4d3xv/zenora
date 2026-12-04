@@ -1,8 +1,5 @@
 package com.zenora.music.util
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import java.util.Locale
 
 fun formatDuration(ms: Long): String {
@@ -29,12 +26,3 @@ fun formatListeningTime(ms: Long): String {
 fun formatCount(value: Int): String =
     if (value >= 1000) String.format(Locale.US, "%.1fk", value / 1000f) else value.toString()
 
-fun openExternal(context: Context, url: String?): Boolean {
-    if (url.isNullOrBlank()) return false
-    return runCatching {
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-        true
-    }.getOrDefault(false)
-}

@@ -84,7 +84,6 @@ import com.zenora.music.ui.theme.TextPrimary
 import com.zenora.music.ui.theme.TextSecondary
 import com.zenora.music.ui.theme.TextTertiary
 import com.zenora.music.util.formatDuration
-import com.zenora.music.util.openExternal
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -395,10 +394,11 @@ fun PlayerScreen(
 
             if (!track.playable) {
                 Spacer(Modifier.height(6.dp))
-                ZenoraButton(
-                    label = "Open in source app",
-                    onClick = { openExternal(context, track.externalUrl) },
-                    filled = false
+                Text(
+                    text = "This track is metadata only and unavailable to stream in ZENORA.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextTertiary,
+                    textAlign = TextAlign.Center
                 )
             }
         }

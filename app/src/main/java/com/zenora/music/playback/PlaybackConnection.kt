@@ -157,7 +157,7 @@ class PlaybackConnection @Inject constructor(
             if (playableNow) index to track else null
         }
         if (indexed.isEmpty()) {
-            _state.update { it.copy(message = "Metadata only — open this item in its source app.") }
+            _state.update { it.copy(message = "This track is unavailable in ZENORA.") }
             return
         }
         val selectedPosition = indexed.indexOfFirst { it.first == startIndex }.coerceAtLeast(0)
@@ -246,6 +246,11 @@ class PlaybackConnection @Inject constructor(
 
     fun clearMessage() {
         _state.update { it.copy(message = null) }
+    }
+
+    /** Surfaces a one-shot status in the mini/full player without changing the queue. */
+    fun showMessage(text: String) {
+        _state.update { it.copy(message = text) }
     }
 
     /**

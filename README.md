@@ -9,7 +9,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 **Live progress dashboard:** https://sh4d3xv.github.io/zenora/
 
 - Package: `com.zenora.music`
-- Version: **1.4.3** (versionCode 8) — Android Auto library, AutoEQ, playlist import
+- Version: **1.5.0** (versionCode 9) — direct in-app YouTube playback, chunked media fetch
 - minSdk 26 · targetSdk 35 · compileSdk 35
 - Kotlin 2.0.21 · Jetpack Compose (Material 3) · Media3 1.5.0 · Room 2.6.1 ·
   Hilt 2.52 · DataStore · OkHttp
@@ -41,13 +41,15 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 | Last.fm | Official API scrobbling with 50%/4-minute rule and "now playing" updates |
 | Spotify (account) | OAuth 2.0 PKCE; imports playlist and saved-track **metadata**; tokens refresh and can be disconnected |
 | Spotify (public) | Link resolution for track/album/playlist/artist via the public embed payload, 30 s preview URL, playlist import |
-| YouTube Music | Public catalogue search, charts, playlist browse; playback opens the official YouTube Music app |
+| YouTube Music | Public catalogue search, charts, playlist browse; tracks play **inside ZENORA** through Media3 |
 | Backend (optional) | Supabase Edge Functions for `/config` and a server-side YouTube Data API proxy |
 | Providers | `MusicProvider` abstraction + `ProviderRegistry`; local, Spotify and YouTube adapters |
 
-Spotify and YouTube items are stored with `playable = false`. ZENORA never
-streams, rips or decrypts third-party audio. Tapping one opens its official
-app or URL.
+YouTube catalogue items are playable in-app: the queue keeps only the video id
+and a short-lived media URL is resolved at open time. Spotify items stay
+metadata-only (the public preview URL is used when one exists); tapping a
+metadata-only row reports that it is unavailable instead of opening another
+app. Nothing is downloaded, stored or decrypted.
 
 ---
 
@@ -132,8 +134,11 @@ metadata the official embed player serves:
   ships inside the site itself (not an owner secret).
 - Search (`search`), charts (`browse` with `FEmusic_charts`), playlist and album
   browse (`browse`).
-- Playback is external: items open `music.youtube.com` or the installed
-  YouTube Music app. No media stream is extracted.
+- Playback is internal. `YouTubeStreamResolver` uses NewPipeExtractor
+  v0.27.1 for a full-length audio URL and falls back to a direct InnerTube
+  `player` request. `playback/ChunkedDataSource.kt` serves the media as 1 MB
+  ranges, because googlevideo paces an open-ended read to ~36 kB/s.
+- URLs are signed and short-lived; only the video id is stored.
 - Responses are cached in Room (`catalog_cache`, 10–30 min TTL).
 
 ### 3.4 Last.fm — official API
@@ -230,15 +235,15 @@ fallback is not enabled.
 
 ---
 
-## 7. Verification (1.4.3)
+## 7. Verification (1.5.0)
 
 | Check | Result |
 | --- | --- |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
 | `:app:testDebugUnitTest` | 86 tests, 0 failures |
-| APK | 29,103,254 bytes |
-| SHA-256 | `2f90d744ea680fb2c82e4e74ec14b32f9b282000ee007f52beccd0c8bb8ab0ce` |
-| Badging | `com.zenora.music`, versionCode 8, versionName 1.4.3, minSdk 26, targetSdk 35 |
+| APK | 29,136,457 bytes |
+| SHA-256 | `181a3f9c5ca562c7d395d95cde5ec1cbeeef2b6b8cd2f289e25619051df1cb78` |
+| Badging | `com.zenora.music`, versionCode 9, versionName 1.5.0, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 
 Unit coverage includes the LRC/Enhanced-LRC/TTML parsers, YouTube Music
@@ -251,7 +256,7 @@ round-trip and formatters.
 
 ---
 
-## 8. Known limits (1.4.3)
+## 8. Known limits (1.5.0)
 
 - No Supabase project, Spotify app, Last.fm application or YouTube key was
   available while building, so the backend ships as deployable code and the

@@ -27,6 +27,7 @@ Adapted in ZENORA:
 | `data/provider/KuGouLyricsProvider.kt` | `shared/.../lyrics/KuGou.kt` | Ported hash/candidate/download flow, credit stripping and instrumental-notice detection. |
 | `data/provider/MegalobizLyricsProvider.kt` | `shared/.../lyrics/Megalobiz.kt` | Ported the defensive HTML scrape and LRC parsing. |
 | `playback/PlaybackService.kt` | `AndroidAutoMediaLibrary` | Browse-tree concept (root, songs, playlists, artists, albums) reimplemented with Media3 `MediaLibraryService` and ZENORA's Room repository; no BitChord UI or service code copied. |
+| `playback/ChunkedDataSource.kt` | `playback/ChunkedDataSource.kt` | Ported the bounded-range reader that keeps googlevideo at line rate; ZENORA's copy drops BitChord's resolver feedback loop, logs refusals and uses a fixed 1 MB range. See `ZENORA_INTEGRATION_PROGRESS.md` §1.5.0 for the measurements. |
 
 ### Metrolist
 
@@ -49,14 +50,18 @@ Adapted in ZENORA:
 
 - Repository: https://github.com/TeamNewPipe/NewPipeExtractor
 - License: GPL-3.0
-- Version: `v0.25.2` (JitPack)
+- Version: `v0.27.1` (JitPack)
 
 Used as a library, not copied into the source tree:
 
 | ZENORA file | Purpose |
 | --- | --- |
-| `data/remote/ytmusic/YouTubeStreamResolver.kt` | Turns a YouTube video id into a short-lived audio URL for the YouTube Music provider. |
-| `playback/YouTubeDataSourceFactory.kt` | Resolves `zenora-yt://` placeholders at playback time; URLs are never persisted. |
+| `data/remote/ytmusic/YouTubeStreamResolver.kt` | Primary stream resolver: turns a YouTube video id into a short-lived audio URL that serves the whole track. A direct InnerTube request stays as the fast fallback. |
+| `playback/YouTubeDataSourceFactory.kt` | Resolves `zenora-yt://` placeholders at playback time and wraps the fetch in `playback/ChunkedDataSource.kt`; URLs are never persisted. |
+
+`v0.27.1` pulls `org.jsoup:jsoup:1.24.1` (MIT) and
+`com.google.protobuf:protobuf-javalite:4.36.2` (BSD-3-Clause) transitively; both
+are used unmodified.
 
 No extractor configuration, `po_token` solver or Google API key from BitChord or
 Metrolist is used.

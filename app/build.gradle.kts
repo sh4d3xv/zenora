@@ -16,8 +16,8 @@ android {
         applicationId = "com.zenora.music"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.4.3"
+        versionCode = 9
+        versionName = "1.5.0"
 
         // Owner-level configuration. Read from local.properties (never committed)
         // or from -Pzenora.* Gradle properties. Empty defaults keep the app
@@ -141,8 +141,11 @@ dependencies {
     implementation("androidx.palette:palette-ktx:1.0.0")
 
     // Stream resolution for the YouTube Music provider. Isolated behind
-    // YouTubeMusicProvider so no other layer depends on it.
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.25.2")
+    // YouTubeMusicProvider so no other layer depends on it. v0.27.x is the
+    // first line that returns full-length media URLs again: v0.25 returned no
+    // audio streams at all against the current player, and bare InnerTube URLs
+    // stop serving after the first megabyte.
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
 
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")

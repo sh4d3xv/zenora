@@ -64,7 +64,6 @@ import com.zenora.music.ui.theme.TextTertiary
 import com.zenora.music.util.audioPermission
 import com.zenora.music.util.formatListeningTime
 import com.zenora.music.util.hasAudioPermission
-import com.zenora.music.util.openExternal
 
 @Composable
 fun HomeScreen(
@@ -72,6 +71,7 @@ fun HomeScreen(
     onOpenPlayer: () -> Unit,
     onOpenLibrary: () -> Unit,
     onPlay: (List<Track>, Int) -> Unit,
+    onPlayRemote: (List<YtItem>, Int) -> Unit,
     onAlbumClick: (String) -> Unit,
     onPlaylistClick: (Long) -> Unit,
     onArtistClick: (String) -> Unit = {},
@@ -219,14 +219,14 @@ fun HomeScreen(
                     item {
                         SectionHeader(
                             title = section.title ?: "Trending",
-                            subtitle = "YouTube Music · opens in the official app"
+                            subtitle = "YouTube Music · plays in ZENORA"
                         )
                     }
                     item {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(section.items.take(12), key = { it.stableId }) { item ->
                                 TrendingCard(item) {
-                                    openExternal(context, item.externalUrl)
+                                    onPlayRemote(section.items.take(12), section.items.take(12).indexOf(item))
                                 }
                             }
                         }

@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -42,11 +41,11 @@ import com.zenora.music.ui.components.glassSurface
 import com.zenora.music.ui.theme.TextPrimary
 import com.zenora.music.ui.theme.TextSecondary
 import com.zenora.music.ui.theme.TextTertiary
-import com.zenora.music.util.openExternal
 
 @Composable
 fun DiscoverScreen(
     onPlay: (List<com.zenora.music.domain.model.Track>, Int) -> Unit,
+    onPlayRemote: (List<YtItem>, Int) -> Unit,
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (Long) -> Unit,
@@ -55,7 +54,6 @@ fun DiscoverScreen(
     modifier: Modifier = Modifier,
     viewModel: DiscoverViewModel = hiltViewModel()
 ) {
-    val context = LocalContext.current
     val genres by viewModel.genres.collectAsStateWithLifecycle()
     val artists by viewModel.artists.collectAsStateWithLifecycle()
     val albums by viewModel.albums.collectAsStateWithLifecycle()
@@ -134,13 +132,14 @@ fun DiscoverScreen(
             item {
                 SectionHeader(
                     title = section.title ?: "Charts",
-                    subtitle = "YouTube Music · official app playback"
+                    subtitle = "YouTube Music · plays in ZENORA"
                 )
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(section.items.take(12), key = { it.stableId }) { item ->
-                        ChartCard(item) { openExternal(context, item.externalUrl) }
+                    val playable = section.items.take(12)
+                    items(playable, key = { it.stableId }) { item ->
+                        ChartCard(item) { onPlayRemote(playable, playable.indexOf(item)) }
                     }
                 }
             }

@@ -52,11 +52,11 @@ import com.zenora.music.ui.components.glassSurface
 import com.zenora.music.ui.theme.TextPrimary
 import com.zenora.music.ui.theme.TextSecondary
 import com.zenora.music.ui.theme.TextTertiary
-import com.zenora.music.util.openExternal
 
 @Composable
 fun SearchScreen(
     onPlay: (List<Track>, Int) -> Unit,
+    onPlayRemote: (List<YtItem>, Int) -> Unit,
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (Long) -> Unit,
@@ -224,14 +224,14 @@ fun SearchScreen(
                         item {
                             SectionHeader(
                                 title = section.title ?: "YouTube Music",
-                                subtitle = "Opens in the official app"
+                                subtitle = "Plays in ZENORA"
                             )
                         }
                         item {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 items(section.items, key = { it.stableId }) { item ->
                                     OnlineCard(item) {
-                                        openExternal(context, item.externalUrl)
+                                        onPlayRemote(section.items, section.items.indexOf(item))
                                     }
                                 }
                             }
@@ -311,7 +311,11 @@ fun SearchScreen(
                                     if (track.playable) {
                                         onPlay(results, results.indexOf(track))
                                     } else {
-                                        openExternal(context, track.externalUrl)
+                                        Toast.makeText(
+                                            context,
+                                            "“${track.title}” is metadata only and unavailable in ZENORA.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                                 },
                                 modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))

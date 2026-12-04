@@ -41,6 +41,7 @@ import androidx.navigation.navArgument
 import com.zenora.music.ui.components.MiniPlayer
 import com.zenora.music.ui.components.NowPlayingIsland
 import com.zenora.music.ui.components.glassSurface
+import com.zenora.music.data.remote.ytmusic.YtItem
 import com.zenora.music.ui.screens.detail.AlbumDetailScreen
 import com.zenora.music.ui.screens.detail.ArtistDetailScreen
 import com.zenora.music.ui.screens.detail.GenreDetailScreen
@@ -172,6 +173,10 @@ private fun MainShell(
         playerViewModel.playQueue(tracks, index)
         onOpenPlayer()
     }
+    val playRemote: (List<YtItem>, Int) -> Unit = { items, index ->
+        playerViewModel.playRemote(items, index)
+        onOpenPlayer()
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -248,6 +253,7 @@ private fun MainShell(
                             }
                         },
                         onPlay = play,
+                        onPlayRemote = playRemote,
                         onAlbumClick = onAlbumClick,
                         onPlaylistClick = onPlaylistClick,
                         onArtistClick = onArtistClick
@@ -256,6 +262,7 @@ private fun MainShell(
                 composable("discover") {
                     DiscoverScreen(
                         onPlay = play,
+                        onPlayRemote = playRemote,
                         onAlbumClick = onAlbumClick,
                         onArtistClick = onArtistClick,
                         onPlaylistClick = onPlaylistClick,
@@ -266,6 +273,7 @@ private fun MainShell(
                 composable("search") {
                     SearchScreen(
                         onPlay = play,
+                        onPlayRemote = playRemote,
                         onAlbumClick = onAlbumClick,
                         onArtistClick = onArtistClick,
                         onPlaylistClick = onPlaylistClick

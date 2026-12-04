@@ -6,14 +6,14 @@ selesai.
 
 | Field | Nilai |
 | --- | --- |
-| Update terakhir | 2026-12-04 |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–17 + build 1.4.3 |
-| Fase aktif | PHASE 5 — verifikasi runtime (butuh device) |
+| Update terakhir | 2026-12-04 (1.5.0) |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–18 + build 1.5.0 |
+| Fase aktif | PHASE 5 — verifikasi runtime di device |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (1.4.3) + GitHub Actions 1.4.3 |
+| Build status terakhir | Lokal **SUCCESS** (1.5.0) + GitHub Actions 1.5.0 |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
 | Unit test | **86 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.103.254 byte, SHA-256 `2f90d744…8ab0ce` |
+| APK terakhir | `app-debug.apk` 29.136.457 byte, SHA-256 `181a3f9c…f1cb78` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -289,7 +289,61 @@ peaking, preamp di semua band, low shelf, validasi file sampah, angka rusak).
 | SHA-256 | `2f90d744ea680fb2c82e4e74ec14b32f9b282000ee007f52beccd0c8bb8ab0ce` |
 | Versi | 1.4.3, versionCode 8 |
 
-### File baru/berubah (ringkas)
+### Langkah 18 — Playback online langsung 1.5.0 (SELESAI untuk host)
+
+Akar masalah yang tercatat di 1.4.3 sampai sesi ini:
+
+1. `NewPipeExtractor v0.25.2` mengembalikan **0 audio stream** untuk semua video
+   yang diuji (`kJQP7kiw5Fk`, `dQw4w9WgXcQ`, `0UYNFJr9xgo`). Fungsinya hanya
+   sebagai fallback, jadi tidak pernah terlihat di UI.
+2. URL dari InnerTube mentah (`player` + klien IOS/ANDROID) **hanya melayani
+   ~1,1 MB pertama**: `Range: bytes=0-1048575` → 206, semua range setelahnya →
+   403. Itulah sebabnya playback berhenti sekitar satu menit.
+3. URL tanpa `n` yang valid memang dibatasi googlevideo. Berbagai trik
+   (append `range`/`rn`/`rbum`, IPv4 vs IPv6, HTTP/1.1 vs HTTP/2,
+   `HttpURLConnection` vs `HttpClient`) diuji dan **tidak** memperbaiki batas
+   itu. Jadi masalahnya bukan header atau stack HTTP.
+4. Kelas `ChunkedDataSource` BitChord menjelaskan sisa gejalanya: request
+   terbuka dilayani ~36 kB/s, sedangkan range 1 MB dilayani ~1,8 MB/s.
+
+Perbaikan yang dipakai:
+
+| Perubahan | Alasan |
+| --- | --- |
+| `NewPipeExtractor` `v0.25.2` → `v0.27.1` | Versi ini mengerjakan cipher/throttling YouTube dan mengembalikan URL yang melayani **seluruh track** (4,6 MB tanpa putus). Diverifikasi di host. |
+| Resolver: NewPipe **utama**, InnerTube **fallback** | NewPipe lambat (1–2,5 s hangat) tetapi benar; InnerTube ~300 ms tetapi hanya 1 MB pertama. Kecepatan tidak boleh mengorbankan lagu yang bisa diputar penuh. |
+| `playback/ChunkedDataSource.kt` (adaptasi BitChord) | Media3 membuka sumber progresif secara terbuka; tanpa range terbatas kecepatannya jatuh ke ~36 kB/s dan stall. Dengan range 1 MB: 3,3 MB dalam 1,8 s. |
+| `YouTubeDataSourceFactory` membungkus `ChunkedDataSource` | Resolve placeholder `zenora-yt://` lalu fetch per range dengan header klien yang mencetak URL. |
+| `YouTubeStreamResolver.prefetch()` + panggilan dari `PlayerViewModel` | Resolve track berikutnya saat lagu berjalan, supaya tombol next tidak menunggu 1–2 s. |
+| Klien `VISIONOS` ditambahkan | URL NewPipe dicetak sebagai visionOS; UA diambil langsung dari `YoutubeParsingHelper` agar tidak melenceng. |
+| Redirect eksternal dihapus dari Home/Discover/Search/Player | Katalog memutar di dalam ZENORA; item tanpa stream menampilkan status "unavailable". |
+
+Bukti pengukuran di host (JVM, `NewPipeExtractor v0.27.1`):
+
+```
+kJQP7kiw5Fk  audioStreams=5  itag=251 160kbps  c=VISIONOS
+  range 0-1048575      206  (1 MB)
+  range 1048576-...    206  (1 MB)     -> seluruh 4,6 MB selesai
+0UYNFJr9xgo  open-ended 3.310.889 byte dalam 90,9 s  (~36 kB/s)
+             8 x range 1 MB 3.310.889 byte dalam 1,8 s  (~1,8 MB/s)
+```
+
+Status: kode terkompilasi dan lolos unit test. Validasi audio nyata di device
+belum dijalankan pada sesi ini karena instruksi owner: jangan membuka aplikasi
+otomatis di ponsel. APK 1.5.0 dipasang tanpa diluncurkan.
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:compileDebugKotlin` | **BUILD SUCCESSFUL** |
+| `sh gradlew :app:testDebugUnitTest` | **86 test, 0 failure, 0 error** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** (7m53s) |
+| APK | 29.136.457 byte |
+| SHA-256 | `181a3f9c5ca562c7d395d95cde5ec1cbeeef2b6b8cd2f289e25619051df1cb78` |
+| Versi | 1.5.0, versionCode 9 |
+| Pemasangan | `pm install -r` → `Success` (tidak diluncurkan) |
+| Salinan | `/storage/emulated/0/Download/ZENORA-1.5.0-debug.apk` |
+
+
 
 ```
 domain/provider/*                      8 file (baru)
@@ -353,9 +407,12 @@ ui/ZenoraRoot.kt                       dock glass translusen
 
 ## 7. Sisa pekerjaan / belum teruji
 
-1. **Runtime playback YouTube** belum diuji di device: resolver NewPipe bisa
-   gagal jika video butuh `po_token` atau host memblokir. Kegagalan akan
-   tampil sebagai pesan playback, bukan crash.
+1. **Runtime playback YouTube di device** belum dijalankan pada 1.5.0. Yang
+   sudah terbukti di host: resolver mengembalikan URL yang melayani seluruh
+   track dan `ChunkedDataSource` menaikkan throughput dari ~36 kB/s ke
+   ~1,8 MB/s. Yang belum: decode audio nyata, mini/full player, next/seek,
+   lock-screen dan Bluetooth di ponsel. Kegagalan tetap tampil sebagai pesan
+   playback, bukan crash.
 2. **Migrasi Room 2→3** baru diuji secara kompilasi/schema; belum dijalankan
    pada database nyata di device.
 3. **Lock-screen/Bluetooth, notifikasi, restore queue** belum diuji runtime.
