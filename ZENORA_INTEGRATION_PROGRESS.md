@@ -381,12 +381,17 @@ ui/ZenoraRoot.kt                       dock glass translusen
 12. `gradle.properties` tidak lagi berisi path aapt2 Termux; path itu ada di
     `~/.gradle/gradle.properties` untuk host ini.
 
-### Kandidat lanjutan (belum dikerjakan)
+### Kandidat lanjutan (belum dikerjakan / ditunda)
 
-- Download/offline cache (BitChord `download`, Metrolist `storage`).
-- Shazam-style recognition (Metrolist `recognition`).
+- Download/offline cache (BitChord `download`, Metrolist `storage`) — ditunda:
+  memerlukan keputusan produk/legal untuk menyimpan stream pihak ketiga dan
+  belum bisa diuji tanpa device.
+- Shazam-style recognition (Metrolist `recognition`) — ditunda: butuh layanan
+  fingerprint/AcoustID dan API key yang tidak tersedia.
 - Listen together / device connect / cast (Metrolist `listentogether`,
-  `deviceconnect`, `cast`).
+  `deviceconnect`, `cast`) — ditunda: butuh backend sinkronisasi atau Cast SDK
+  + receiver app id; tidak ada kredensial/device untuk verifikasi.
+- Widget, podcast, alarm — di luar lingkup non-UI batch ini.
 
 ---
 
