@@ -40,6 +40,8 @@ Adapted in ZENORA:
 | `data/lyrics/LyricsModels.kt` | `shared/.../model/Lyrics.kt` | Reduced to the fields ZENORA needs (text, start, end, background, line-timed). |
 | `data/lyrics/romanization/Romanizer.kt` | `shared/.../api/lyrics/romanizer/LyricsRomanizer.kt` | Implemented with Android ICU `Transliterator` instead of the `glyphmind` dictionary engine, to avoid a large native dependency. Provider-supplied romanization takes priority. |
 | `data/backup/BackupRepository.kt` | `shared/.../backup/` | Backup/restore concept and merge behaviour inspired by Metrolist's backup package; reimplemented for ZENORA's Room schema and DataStore settings. No backup schema or secret handling was copied. |
+| `data/playlistimport/PlaylistFileParser.kt` | `shared/.../playlistimport/` | M3U/CSV interchange concept only; parser rewritten around ZENORA's `TrackEntity` lookup and its own export format. No importer UI or service-specific credentials copied. |
+| `data/audio/EqualizerPresets.kt` | `shared/.../equalizer/EqualizerProfiles.kt` | Preset intent adapted to anchor-point frequency curves that interpolate onto the device's real band count, instead of fixed per-band arrays. |
 
 ## NewPipeExtractor
 

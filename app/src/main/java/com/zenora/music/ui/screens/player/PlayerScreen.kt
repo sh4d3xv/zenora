@@ -6,6 +6,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,6 +71,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
+import com.zenora.music.data.audio.EqualizerPresets
 import com.zenora.music.playback.PlayerUiState
 import com.zenora.music.ui.components.AmbientBackground
 import com.zenora.music.ui.components.Artwork
@@ -497,7 +500,7 @@ fun PlayerScreen(
                         )
                         Text(
                             text = if (equalizer.available) {
-                                "${equalizer.levels.size}-band system equalizer"
+                                equalizer.preset ?: "${equalizer.levels.size}-band system equalizer"
                             } else {
                                 "Unavailable for this audio session"
                             },
@@ -513,6 +516,37 @@ fun PlayerScreen(
                 }
                 Spacer(Modifier.height(16.dp))
                 if (equalizer.available) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                    ) {
+                        EqualizerPresets.all.forEach { preset ->
+                            val selected = equalizer.preset == preset.name
+                            Text(
+                                text = preset.name,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    TextSecondary
+                                },
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(
+                                        if (selected) {
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                        } else {
+                                            Color.White.copy(alpha = 0.06f)
+                                        }
+                                    )
+                                    .clickable { viewModel.applyEqualizerPreset(preset.name) }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     equalizer.levels.forEachIndexed { index, level ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(

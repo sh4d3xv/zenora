@@ -1,9 +1,9 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "1.4.0",
-  "updatedAt": "2026-12-03T15:40:00Z",
-  "overallPercent": 92,
+  "version": "1.4.1",
+  "updatedAt": "2026-12-04T10:00:00Z",
+  "overallPercent": 94,
   "phases": [
     {
       "id": 1,
@@ -27,13 +27,13 @@
       "id": 4,
       "name": "Implementation",
       "status": "done",
-      "detail": "10 langkah: provider, lyrics, sync, playback, resolver, romanization, backup"
+      "detail": "12 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, playlist import, equalizer presets"
     },
     {
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "69 unit test hijau; verifikasi runtime menunggu device"
+      "detail": "80 unit test hijau; verifikasi runtime menunggu device"
     },
     {
       "id": 6,
@@ -126,9 +126,21 @@
     {
       "name": "Translucent glass dock",
       "status": "done"
+    },
+    {
+      "name": "Playlist import (M3U/CSV)",
+      "status": "done"
+    },
+    {
+      "name": "Equalizer presets (device-adaptive)",
+      "status": "done"
     }
   ],
   "activity": [
+    {
+      "at": "2026-12-04",
+      "text": "Build 1.4.1: 80 test hijau, APK 29.086.421 byte; import playlist M3U/CSV dan 10 preset equalizer adaptif band."
+    },
     {
       "at": "2026-12-03",
       "text": "Build 1.4.0: 69 test hijau, APK 29.070.037 byte; romanization, 7 sumber lirik, backup JSON."
@@ -168,15 +180,15 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 1.4.0 berhasil dibangun lokal",
+    "detail": "APK debug 1.4.1 berhasil dibangun lokal",
     "commit": "",
-    "at": "2026-12-03T15:40:00Z"
+    "at": "2026-12-04T10:00:00Z"
   },
   "tests": {
     "status": "success",
-    "detail": "69 test, 0 gagal",
-    "count": 69,
-    "at": "2026-12-03T15:40:00Z"
+    "detail": "80 test, 0 gagal",
+    "count": 80,
+    "at": "2026-12-04T10:00:00Z"
   },
   "license": "GPL-3.0"
 }

@@ -72,6 +72,7 @@ fun SettingsScreen(
     val authUrl by viewModel.authUrl.collectAsStateWithLifecycle()
     val translationKeySet by viewModel.translationKeySet.collectAsStateWithLifecycle()
     val backupStatus by viewModel.backupStatus.collectAsStateWithLifecycle()
+    val playlistStatus by viewModel.playlistStatus.collectAsStateWithLifecycle()
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -79,6 +80,9 @@ fun SettingsScreen(
     val restoreBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::restoreBackup) }
+    val importPlaylistLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::importPlaylistFile) }
 
     var translationKeyDraft by remember { mutableStateOf("") }
     var translationBaseDraft by remember { mutableStateOf("") }
@@ -467,6 +471,23 @@ fun SettingsScreen(
                             is ScanState.Failed -> SettingStatus(state.message, isError = true)
                             ScanState.Idle -> Unit
                         }
+                        Spacer(Modifier.height(12.dp))
+                        ZenoraButton(
+                            label = "Import playlist (M3U/CSV)",
+                            onClick = {
+                                importPlaylistLauncher.launch(
+                                    arrayOf(
+                                        "audio/x-mpegurl",
+                                        "audio/mpegurl",
+                                        "text/csv",
+                                        "text/plain",
+                                        "*/*"
+                                    )
+                                )
+                            },
+                            filled = false
+                        )
+                        playlistStatus?.let { SettingStatus(it) }
                     }
                 }
             }

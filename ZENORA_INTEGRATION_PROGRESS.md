@@ -6,14 +6,14 @@ selesai.
 
 | Field | Nilai |
 | --- | --- |
-| Update terakhir | 2026-12-03 |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–10 + build 1.4.0 |
+| Update terakhir | 2026-12-04 |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–12 + build 1.4.1 |
 | Fase aktif | PHASE 5 — verifikasi runtime (butuh device) |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (1.4.0) + GitHub Actions 1.3.0 |
+| Build status terakhir | Lokal **SUCCESS** (1.4.1) + GitHub Actions 1.4.0 |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
-| Unit test | **69 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.070.037 byte, SHA-256 `9434b1a6…ee17c1` |
+| Unit test | **80 test, 0 failure** |
+| APK terakhir | `app-debug.apk` 29.086.421 byte, SHA-256 `c811d444…8b33ea` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -202,6 +202,40 @@ Romanization:
 Test baru: KuGou credit/instrumental, lrc.red matching, LyricsPlus syllable
 merge, backup round-trip. Versi dinaikkan ke **1.4.0 (versionCode 5)**.
 
+### Langkah 12 — Playlist import + equalizer presets (SELESAI)
+
+- `data/playlistimport/PlaylistFileParser.kt` — parser murni tanpa tipe
+  Android/DB untuk M3U/M3U8 (`#EXTINF` durasi + artist) dan CSV
+  (`title`, `artist`, `album`, `duration_ms`/`duration`, `url`).
+- `data/playlistimport/PlaylistImportRepository.kt` — membuat playlist baru,
+  mencocokkan tiap baris berdasarkan `location` lalu `title`+`artist`,
+  melaporkan jumlah cocok/tidak, dan menghapus playlist kosong bila tidak ada
+  satu pun track ditemukan. Tidak membuat track palsu.
+- Settings: tombol **Import playlist (M3U/CSV)** memakai SAF `OpenDocument`;
+  status hasil ditampilkan di layar.
+- `data/audio/EqualizerPresets.kt` — 10 profil (Flat, Bass boost, Vocal, Rock,
+  Pop, Jazz, Classical, Electronic, Acoustic, Podcast) sebagai anchor
+  frekuensi, diinterpolasi ke jumlah band perangkat dan dijepit ke rentang
+  `Equalizer`; tidak mengasumsikan 5/10 band.
+- `PlaybackBridge.applyPreset()` menerapkan preset ke sesi audio aktif dan
+  menyalakan efek; perubahan slider manual menghapus label preset.
+- Player: baris chip preset di sheet Equalizer, subtitle menampilkan preset
+  aktif.
+
+### Langkah 13 — Build & test 1.4.1 (SELESAI untuk host)
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:testDebugUnitTest` | **80 test, 0 failure, 0 error** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK | 29.086.421 byte |
+| SHA-256 | `c811d44493c2c95a3236fa7478acb13805dc6405e3de807d4707e9992c8b33ea` |
+| Versi | 1.4.1, versionCode 6 |
+
+Test baru: 5 test `PlaylistFileParser` (EXTINF, fallback nama file, CSV
+berkutip, durasi ms, baris tanpa judul) + 6 test `EqualizerPresets`
+(interpolasi, endpoint, clamp, lookup case-insensitive).
+
 ### File baru/berubah (ringkas)
 
 ```
@@ -223,10 +257,13 @@ data/lyrics/romanization/Romanizer.kt
 data/lyrics/romanization/RomanizationRepository.kt
 data/backup/BackupModels.kt
 data/backup/BackupRepository.kt
+data/playlistimport/PlaylistFileParser.kt
+data/playlistimport/PlaylistImportRepository.kt
+data/audio/EqualizerPresets.kt
 data/local/dao/ProviderDaos.kt            updateRomanization
-data/local/dao/Daos.kt                    query/insert untuk backup
-ui/screens/settings/SettingsScreen.kt    Export/Restore backup
-ui/screens/settings/SettingsViewModel.kt export/restore + status
+data/local/dao/Daos.kt                    query/insert untuk backup + lookup playlist
+ui/screens/settings/SettingsScreen.kt    Export/Restore backup + Import playlist
+ui/screens/settings/SettingsViewModel.kt export/restore/import + status
 data/remote/ytmusic/YouTubeStreamResolver.kt
 playback/YouTubeDataSourceFactory.kt
 playback/PlaybackConnection.kt         provider MediaItem + persistence
@@ -273,14 +310,17 @@ ui/ZenoraRoot.kt                       dock glass translusen
    model dan summary sudah diuji unit.
 7. **Romanization** memakai ICU; kualitas pinyin/romaji bergantung pada data
    ICU perangkat. Belum diuji pada teks CJK nyata di device.
-8. `gradle.properties` tidak lagi berisi path aapt2 Termux; path itu ada di
+8. **Import playlist M3U/CSV** sudah diuji parser-nya; dialog SAF dan
+   pencocokan ke library nyata belum dijalankan di device.
+9. **Preset equalizer** sudah diuji interpolasi/clamp; penerapan ke
+   `android.media.audiofx.Equalizer` nyata belum diuji di device.
+10. `gradle.properties` tidak lagi berisi path aapt2 Termux; path itu ada di
    `~/.gradle/gradle.properties` untuk host ini.
 
 ### Kandidat lanjutan (belum dikerjakan)
 
-- Playlist import CSV/Apple/Deezer/Amazon (Metrolist `playlistimport`).
 - Download/offline cache (BitChord `download`, Metrolist `storage`).
-- Equalizer profiles/AutoEQ (Metrolist `equalizer`).
+- AutoEQ profile import (Metrolist `equalizer`).
 - Android Auto media library (BitChord `AndroidAutoMediaLibrary`).
 - Shazam-style recognition (Metrolist `recognition`).
 - Listen together / device connect / cast (Metrolist `listentogether`,

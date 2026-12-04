@@ -3,6 +3,7 @@ package com.zenora.music.playback
 import android.media.audiofx.Equalizer
 import android.media.audiofx.Visualizer
 import androidx.media3.common.Player
+import com.zenora.music.data.audio.EqualizerPresets
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +15,8 @@ data class EqualizerUiState(
     val minLevel: Short = -1500,
     val maxLevel: Short = 1500,
     val levels: List<Short> = emptyList(),
-    val centerFrequenciesHz: List<Int> = emptyList()
+    val centerFrequenciesHz: List<Int> = emptyList(),
+    val preset: String? = null
 )
 
 /**
@@ -84,7 +86,31 @@ object PlaybackBridge {
             _equalizerState.update { state ->
                 val updated = state.levels.toMutableList()
                 if (band in updated.indices) updated[band] = level
-                state.copy(levels = updated)
+                state.copy(levels = updated, preset = null)
+            }
+        }
+    }
+
+    /**
+     * Interpolates a named preset onto this device's actual band layout and
+     * applies it, switching the effect on if it was off.
+     */
+    fun applyPreset(name: String) {
+        val eq = equalizer ?: return
+        val preset = EqualizerPresets.byName(name) ?: return
+        runCatching {
+            val range = eq.bandLevelRange
+            val bands = eq.numberOfBands.toInt()
+            val levels = (0 until bands).map { band ->
+                val frequencyHz = eq.getCenterFreq(band.toShort()) / 1000
+                EqualizerPresets.levelFor(preset, frequencyHz, range[0], range[1])
+            }
+            levels.forEachIndexed { band, level ->
+                eq.setBandLevel(band.toShort(), level)
+            }
+            eq.enabled = true
+            _equalizerState.update {
+                it.copy(enabled = true, levels = levels, preset = preset.name)
             }
         }
     }

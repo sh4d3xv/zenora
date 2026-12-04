@@ -42,6 +42,21 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): TrackEntity?
 
+    @Query(
+        """
+        SELECT * FROM tracks
+        WHERE title = :title COLLATE NOCASE AND artist = :artist COLLATE NOCASE
+        LIMIT 1
+        """
+    )
+    suspend fun findMatch(title: String, artist: String): TrackEntity?
+
+    @Query("SELECT * FROM tracks WHERE uri = :location OR externalUrl = :location LIMIT 1")
+    suspend fun findByLocation(location: String): TrackEntity?
+
+    @Query("SELECT * FROM tracks WHERE title = :title COLLATE NOCASE ORDER BY artist LIMIT 1")
+    suspend fun findByTitle(title: String): TrackEntity?
+
     @Query("SELECT * FROM tracks WHERE playable = 1 ORDER BY dateAdded DESC LIMIT :limit")
     fun observeRecentlyAdded(limit: Int): Flow<List<TrackEntity>>
 

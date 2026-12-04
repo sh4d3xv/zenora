@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zenora.music.data.backup.BackupRepository
+import com.zenora.music.data.playlistimport.PlaylistImportRepository
 import com.zenora.music.data.prefs.AccentChoice
 import com.zenora.music.data.prefs.AppSettings
 import com.zenora.music.data.prefs.SettingsRepository
@@ -36,6 +37,7 @@ class SettingsViewModel @Inject constructor(
     private val spotifyRepository: SpotifyRepository,
     private val lastFmRepository: LastFmRepository,
     private val backupRepository: BackupRepository,
+    private val playlistImportRepository: PlaylistImportRepository,
     private val tokenStore: TokenStore,
     private val integrationConfig: IntegrationConfig,
     @ApplicationContext private val context: Context
@@ -60,6 +62,9 @@ class SettingsViewModel @Inject constructor(
 
     private val _backupStatus = MutableStateFlow<String?>(null)
     val backupStatus: StateFlow<String?> = _backupStatus.asStateFlow()
+
+    private val _playlistStatus = MutableStateFlow<String?>(null)
+    val playlistStatus: StateFlow<String?> = _playlistStatus.asStateFlow()
 
     val lastFmConfigured: Boolean = lastFmRepository.isConfigured()
 
@@ -246,6 +251,44 @@ class SettingsViewModel @Inject constructor(
         _backupStatus.value = null
     }
 
+    fun importPlaylistFile(uri: Uri) {
+        viewModelScope.launch {
+            _playlistStatus.value = "Reading playlist…"
+            val result = runCatching {
+                val (displayName, content) = withContext(Dispatchers.IO) {
+                    val name = runCatching {
+                        context.contentResolver.query(
+                            uri,
+                            arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                            null,
+                            null,
+                            null
+                        )?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        }
+                    }.getOrNull() ?: uri.lastPathSegment ?: "Imported playlist"
+                    val text = context.contentResolver.openInputStream(uri)?.use {
+                        it.readBytes().toString(Charsets.UTF_8)
+                    } ?: throw IllegalStateException("Could not open the selected file.")
+                    name to text
+                }
+                if (content.length > MAX_PLAYLIST_CHARS) {
+                    throw IllegalStateException("Playlist file is too large.")
+                }
+                val name = displayName.substringBeforeLast('.').ifBlank { "Imported playlist" }
+                playlistImportRepository.import(name, content).getOrThrow()
+            }
+            _playlistStatus.value = result.fold(
+                onSuccess = { it.summary },
+                onFailure = { "Import failed: ${it.message ?: "unknown error"}" }
+            )
+        }
+    }
+
+    fun clearPlaylistStatus() {
+        _playlistStatus.value = null
+    }
+
     fun clearMessage() {
         _message.value = null
     }
@@ -256,5 +299,6 @@ class SettingsViewModel @Inject constructor(
 
     private companion object {
         const val MAX_BACKUP_CHARS = 32 * 1024 * 1024
+        const val MAX_PLAYLIST_CHARS = 8 * 1024 * 1024
     }
 }

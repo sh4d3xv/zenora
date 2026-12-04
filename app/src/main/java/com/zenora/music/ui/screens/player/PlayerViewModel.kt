@@ -187,6 +187,7 @@ class PlayerViewModel @Inject constructor(
 
     fun setEqualizerEnabled(enabled: Boolean) = PlaybackBridge.setEqualizerEnabled(enabled)
     fun setBandLevel(band: Int, level: Short) = PlaybackBridge.setBandLevel(band, level)
+    fun applyEqualizerPreset(name: String) = PlaybackBridge.applyPreset(name)
     fun startVisualizer() = PlaybackBridge.startVisualizer()
     fun stopVisualizer() = PlaybackBridge.stopVisualizer()
 }
