@@ -7,10 +7,10 @@ selesai.
 | Field | Nilai |
 | --- | --- |
 | Update terakhir | 2026-12-04 |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–16 + build 1.4.3 |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–17 + build 1.4.3 |
 | Fase aktif | PHASE 5 — verifikasi runtime (butuh device) |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (1.4.3) + GitHub Actions 1.4.2 |
+| Build status terakhir | Lokal **SUCCESS** (1.4.3) + GitHub Actions 1.4.3 |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
 | Unit test | **86 test, 0 failure** |
 | APK terakhir | `app-debug.apk` 29.103.254 byte, SHA-256 `2f90d744…8ab0ce` |
