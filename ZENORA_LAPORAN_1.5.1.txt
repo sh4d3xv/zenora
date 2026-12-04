@@ -1,0 +1,489 @@
+================================================================================
+LAPORAN TEKNIS ZENORA
+Versi 1.5.1 (versionCode 10)
+Tanggal: 4 Desember 2026
+Topik: Playback online langsung di dalam aplikasi
+================================================================================
+
+RINGKASAN
+--------------------------------------------------------------------------------
+Batch 1.5.0 dan 1.5.1 menyelesaikan masalah utama ZENORA: lagu dari katalog
+YouTube Music sekarang diputar DI DALAM aplikasi, bukan dialihkan ke aplikasi
+YouTube Music atau browser.
+
+Tiga temuan utama:
+
+1. NewPipeExtractor v0.25.2 yang dipakai sebelumnya mengembalikan 0 audio
+   stream untuk semua video yang diuji. Karena fungsinya hanya fallback, cacat
+   ini tidak pernah terlihat di UI.
+
+2. URL audio dari permintaan InnerTube mentah (klien IOS/ANDROID) hanya
+   melayani sekitar 1,1 MB pertama. Range pertama dijawab 206, semua range
+   berikutnya dijawab 403. Itulah sebabnya playback lama berhenti sekitar
+   satu menit.
+
+3. googlevideo melayani pembacaan terbuka (open-ended) sangat lambat, sekitar
+   36 kB/s, tetapi melayani range 1 MB dengan kecepatan sekitar 1,8 MB/s.
+   Media3 selalu membuka sumber progresif secara terbuka, sehingga tanpa
+   penanganan khusus playback akan stall.
+
+Perbaikan:
+
+- NewPipeExtractor dinaikkan ke v0.27.1 dan dijadikan resolver utama.
+- InnerTube langsung tetap ada sebagai fallback cepat (~300 ms).
+- Ditambahkan playback/ChunkedDataSource.kt (adaptasi dari BitChord) yang
+  mengubah setiap pembacaan menjadi rangkaian range 1 MB.
+- Semua redirect eksternal di Home, Discover, Search, dan Player dihapus.
+- 1.5.1 menambahkan indikator buffering dan pesan error playback.
+
+Status:
+
+- Kode terkompilasi, 86 unit test hijau, APK terbangun.
+- APK dipasang di perangkat tanpa diluncurkan (sesuai instruksi owner).
+- CI GitHub Actions untuk commit 03d838c: SUCCESS.
+- Dashboard GitHub Pages sudah menampilkan 1.5.1.
+- Validasi audio nyata di perangkat belum dilakukan oleh agen; bagian
+  pengujian diserahkan ke owner (lihat bagian 10).
+
+
+1. ARTEFAK BUILD
+--------------------------------------------------------------------------------
+Item                 Nilai
+-------------------  ----------------------------------------------------------
+Package              com.zenora.music
+Nama aplikasi        ZENORA
+Versi                1.5.1
+versionCode          10
+minSdk / targetSdk   26 / 35
+compileSdk           35
+Kotlin               2.0.21
+Media3               1.5.0
+Room                 2.6.1
+Hilt                 2.52
+NewPipeExtractor     v0.27.1 (JitPack)
+APK                  app/build/outputs/apk/debug/app-debug.apk
+Ukuran APK           29.152.841 byte
+SHA-256              e276dda68e7e14e70c50099f844941386abb63ba7ad917aec1cc0b3bad2b6afb
+Salinan APK          /storage/emulated/0/Download/ZENORA-1.5.1-debug.apk
+Pemasangan           pm install -r -> Success (tidak diluncurkan)
+Commit Git           03d838c39551008bf0af5bc587c6f7fef9c9f8b1
+CI run               47354678060 (success)
+Dashboard            https://sh4d3xv.github.io/zenora/
+
+Catatan versi sebelumnya (1.5.0):
+- APK 29.136.457 byte
+- SHA-256 181a3f9c5ca562c7d395d95cde5ec1cbeeef2b6b8cd2f289e25619051df1cb78
+- CI run 47341018299 (success)
+
+
+2. AKAR MASALAH PLAYBACK
+--------------------------------------------------------------------------------
+2.1 NewPipeExtractor v0.25.2 rusak terhadap YouTube saat ini
+
+Uji di host JVM dengan tiga video (kJQP7kiw5Fk, dQw4w9WgXcQ, 0UYNFJr9xgo):
+audioStreams selalu 0. Ekstraktor lama tidak lagi bisa membaca signature
+streaming YouTube. Karena di aplikasi lama jalur ini hanya fallback, kegagalan
+tersebut tidak pernah muncul sebagai error yang jelas.
+
+2.2 Batas ~1,1 MB pada URL InnerTube mentah
+
+Percobaan dengan URL dari youtubei/v1/player (klien IOS dan ANDROID):
+
+  Range: bytes=0-1048575          -> HTTP 206, 1.048.576 byte
+  Range: bytes=1048576-2097151    -> HTTP 403
+  Range: bytes=1048576-... (baru) -> HTTP 403
+
+Bahkan URL baru yang langsung meminta offset 1 MB dijawab 403. Jadi masalahnya
+bukan urutan permintaan, bukan IPv4/IPv6, bukan HTTP/1.1 vs HTTP/2, dan bukan
+HttpURLConnection vs java.net.http. URL tanpa parameter "n" yang valid memang
+dibatasi oleh googlevideo.
+
+2.3 Pembacaan terbuka lambat
+
+Dengan URL NewPipe v0.27.1 (yang mencakup "n" valid), satu track yang sama:
+
+  Pembacaan terbuka          3.310.889 byte dalam 90,9 detik  (~36 kB/s)
+  8 x range 1 MB             3.310.889 byte dalam  1,8 detik  (~1,8 MB/s)
+
+Media3 membuka sumber progresif dengan panjang tidak diketahui, jadi tanpa
+ChunkedDataSource pemutar selalu berada di jalur lambat dan stall.
+
+2.4 Verifikasi NewPipe v0.27.1
+
+  audioStreams          5
+  itag terpilih         251 (audio/webm, Opus, 160 kbps, c=VISIONOS)
+  unduhan penuh         4.605.080 byte dalam satu pembacaan, tanpa 403
+  waktu ekstraksi       1,0-2,5 detik (hangat), 2,5-4,7 detik (dingin)
+
+Kesimpulan: v0.27.1 mengerjakan cipher/throttling YouTube dan mengembalikan URL
+yang melayani seluruh track. Ini yang dijadikan jalur utama.
+
+
+3. ARSITEKTUR PLAYBACK SEKARANG
+--------------------------------------------------------------------------------
+Alur saat pengguna menekan sebuah track katalog:
+
+  1. PlayerViewModel.playRemote(track)
+       - menyaring track yang tidak punya stream
+       - membangun queue MediaItem dengan URI placeholder zenora-yt://<videoId>
+       - memanggil prefetch untuk 2 track berikutnya
+       - memerintahkan MediaController.play()
+
+  2. PlaybackService / ExoPlayer membuka URI placeholder.
+
+  3. YouTubeDataSourceFactory (ResolvingDataSource)
+       - mendeteksi skema zenora-yt
+       - memanggil YouTubeStreamResolver.resolveStream(videoId)
+       - mengganti URI dengan URL audio bertanda tangan
+       - memasang header persis seperti klien yang mencetak URL tersebut
+
+  4. ChunkedDataSource
+       - membaca total ukuran dari parameter clen
+       - membuka range 1 MB, lalu range berikutnya, dst.
+       - menyajikan satu aliran kontinu ke ExoPlayer
+
+  5. googlevideo mengirim 206 per range.
+
+Yang tidak pernah disimpan: URL audio, header, atau tanda tangan. Yang disimpan
+hanya videoId di queue dan database. URL diambil ulang saat track dibuka, dan
+cache di memori dibatasi TTL 20 menit dengan pengaman 90 detik sebelum expiry.
+
+Fallback: jika NewPipe gagal (misalnya SignInConfirmNotBotException), resolver
+mencoba InnerTube langsung. Jalur ini cepat tetapi hanya melayani ~1 MB
+pertama, sehingga akan tampil sebagai pesan playback error, bukan crash dan
+bukan redirect ke aplikasi lain.
+
+
+4. PERUBAHAN PER FILE
+--------------------------------------------------------------------------------
+app/build.gradle.kts
+  - NewPipeExtractor v0.25.2 -> v0.27.1
+  - versionCode 8 -> 10, versionName 1.4.3 -> 1.5.1
+  - Alasan: versi baru mengembalikan URL full-track.
+
+data/remote/ytmusic/YouTubeStreamResolver.kt (ditulis ulang)
+  - NewPipe v0.27.1 sebagai jalur utama.
+  - InnerTube IOS/ANDROID sebagai fallback.
+  - Pemilihan stream: utamakan audio/mp4 (AAC), bitrate tertinggi.
+  - Header media mengikuti klien yang tercetak di URL (VISIONOS, IOS,
+    ANDROID, ANDROID_VR, TVHTML5, WEB).
+  - UA VISIONOS diambil dari YoutubeParsingHelper agar tidak melenceng.
+  - Cache per videoId (maks 48 entri, TTL <= 20 menit).
+  - Kegagalan TIDAK di-cache.
+  - prefetch() untuk 2 track berikutnya, dideduplikasi.
+  - Resolusi NewPipe diserialkan (satu per satu) agar prefetch tidak
+    berebut dengan track yang baru diminta pengguna.
+  - Downloader NewPipe memakai OkHttp yang sama dengan aplikasi.
+
+playback/ChunkedDataSource.kt (baru, adaptasi BitChord)
+  - Membungkus DataSource dan menyajikan range 1 MB.
+  - Total ukuran dibaca dari parameter clen.
+  - Jika clen tidak ada, diteruskan apa adanya (passthrough).
+  - Range yang berakhir lebih awal dibuka ulang, maksimal 3 percobaan.
+  - Log penolakan range ke tag ZenoraChunk.
+
+playback/YouTubeDataSourceFactory.kt
+  - Resolve placeholder zenora-yt://<videoId> saat dibuka.
+  - Pasang header media dari resolver.
+  - Bungkus dengan ChunkedDataSource.Factory.
+
+playback/PlaybackConnection.kt
+  - Queue menyaring track tanpa stream.
+  - showMessage() untuk status satu kali.
+  - 1.5.1: PlayerUiState.buffering.
+  - 1.5.1: onPlayerError menulis log ZenoraPlayback dan pesan singkat.
+  - 1.5.1: postMessage() membersihkan pesan otomatis (4 detik; error 8 detik).
+  - 1.5.1: listener onPlayerError duplikat dihapus.
+
+ui/screens/player/PlayerViewModel.kt
+  - playRemote(track) dan playRemote(queue, index).
+  - Prefetch 2 track berikutnya setelah queue dibentuk.
+  - Pesan "Starting ... in ZENORA..." saat resolve pertama.
+
+ui/ZenoraRoot.kt
+  - Meneruskan onPlayRemote ke Home, Discover, Search, Player.
+
+ui/screens/home/HomeScreen.kt
+ui/screens/discover/DiscoverScreen.kt
+ui/screens/search/SearchScreen.kt
+  - Tap track katalog memanggil onPlayRemote, bukan membuka aplikasi lain.
+  - Label "YouTube Music - plays in ZENORA".
+
+ui/screens/player/PlayerScreen.kt
+  - 1.5.1: tombol play menjadi CircularProgressIndicator saat buffering.
+
+ui/components/MiniPlayer.kt
+  - 1.5.1: subjudul menampilkan "Loading stream..." saat buffering dan pesan
+    error berwarna error, tanpa harus membuka layar Player.
+
+util/Formatters.kt
+  - Helper openExternal() dihapus.
+  - Intent eksternal yang tersisa hanya OAuth Spotify di Settings dan
+    ACTION_SEND untuk berbagi playlist. Keduanya bukan playback.
+
+Dokumentasi:
+  - NOTICE.md: atribusi NewPipeExtractor v0.27.1, jsoup 1.24.1,
+    protobuf-javalite 4.36.2, dan ChunkedDataSource BitChord.
+  - README.md: versi, deskripsi playback internal, verifikasi 1.5.1.
+  - ZENORA_INTEGRATION_PROGRESS.md: Langkah 18 dan 19.
+  - docs/data/status.json: dashboard 1.5.1.
+
+
+5. DETAIL CHUNKEDDATASOURCE
+--------------------------------------------------------------------------------
+Masalah: ExoPlayer membuka sumber progresif dengan panjang tidak diketahui.
+googlevideo menjawab permintaan terbuka dengan kecepatan sekitar playback,
+sehingga buffer cepat habis dan playback stall.
+
+Solusi: setiap pembacaan dibatasi 1 MB. Batas ini adalah ukuran range
+terbesar yang dilayani googlevideo pada kecepatan penuh untuk klien yang
+dipakai. Semua lapisan di atas ChunkedDataSource tetap melihat satu aliran
+kontinu dengan panjang yang diminta.
+
+Perilaku penting:
+- open() mengembalikan jumlah byte yang akan disajikan, bukan -1.
+- read() membuka range berikutnya saat range berjalan habis.
+- Jika server menutup range lebih awal, range dibuka ulang untuk sisa byte.
+- Maksimal 3 range kosong berturut-turut, supaya server yang diam tidak
+  membuat pemutar menggantung.
+- Jika parameter clen tidak ada, data diteruskan tanpa chunking.
+
+Keterbatasan yang diketahui:
+- Chunking menambah beberapa permintaan HTTP per track (sekitar 4-5 untuk
+  lagu 4 menit). Ini wajar dan tidak terlihat oleh pengguna.
+- Range 1 MB dipilih dari pengukuran, bukan dari dokumentasi resmi; jika
+  YouTube mengubah kebijakan, angka ini mungkin perlu disesuaikan.
+- Seek ke posisi jauh tetap bekerja karena setiap range dibuka dari posisi
+  yang diminta.
+
+
+6. PERUBAHAN UX 1.5.1
+--------------------------------------------------------------------------------
+Sebelum 1.5.1:
+- Resolve stream pertama 1-2,5 detik tanpa indikator apa pun.
+- Kegagalan hanya terlihat sebagai teks di layar Player.
+
+Sesudah 1.5.1:
+- Mini player menampilkan "Loading stream..." selama buffering.
+- Tombol play besar berubah menjadi spinner selama buffering dan belum playing.
+- Kegagalan playback menampilkan pesan singkat di mini player maupun Player.
+- Pesan dibersihkan otomatis: 4 detik untuk status, 8 detik untuk error.
+- Log error masuk ke tag ZenoraPlayback, sehingga bisa diperiksa tanpa
+  membuka aplikasi berkali-kali.
+
+Tujuan: pengguna bisa membedakan "sedang mengambil stream" dari "gagal", dan
+tidak mengira aplikasi hang.
+
+
+7. VERIFIKASI YANG SUDAH DIJALANKAN
+--------------------------------------------------------------------------------
+7.1 Unit test
+  Perintah : sh gradlew :app:testDebugUnitTest
+  Hasil    : 86 test, 0 failure, 0 error (21 kelas test)
+
+7.2 Build APK
+  Perintah : sh gradlew :app:assembleDebug
+  Hasil    : BUILD SUCCESSFUL in 8m 32s
+  APK      : 29.152.841 byte
+
+7.3 Isi APK
+  - 872 referensi kelas Lorg/schabi/newpipe (NewPipeExtractor ikut terpaket)
+  - 514 referensi kelas Lorg/jsoup
+  - Tidak ada shrinking pada build debug, sehingga kelas ekstraktor utuh.
+
+7.4 CI dan dashboard
+  - Commit 03d838c: GitHub Actions run 47354678060 -> success.
+  - Commit 83d541c (1.5.0): run 47341018299 -> success.
+  - GitHub Pages sudah menyajikan status.json versi 1.5.1, 98%.
+
+7.5 Pemasangan
+  - su -c 'cp ... /data/local/tmp/zenora-151.apk && pm install -r ...'
+  - Hasil: Success.
+  - Aplikasi TIDAK dibuka atau diotomasi, sesuai instruksi owner.
+
+7.6 Pengukuran host (JVM, NewPipeExtractor v0.27.1)
+  - kJQP7kiw5Fk: 5 audio stream, itag 251, 160 kbps, c=VISIONOS.
+  - Range 0-1048575: 206.
+  - Range 1048576-...: 206, seluruh 4,6 MB selesai.
+  - 0UYNFJr9xgo: open-ended 3.310.889 byte dalam 90,9 detik.
+  - 0UYNFJr9xgo: 8 x range 1 MB, 3.310.889 byte dalam 1,8 detik.
+
+7.7 Yang BELUM diverifikasi
+  - Decode audio nyata di perangkat.
+  - Mini player dan full player saat lagu berjalan.
+  - Next/seek/pause pada stream online.
+  - Lock screen, notifikasi media, Bluetooth, headset.
+  - Android Auto head unit.
+  - Migrasi Room pada database pengguna yang sudah ada.
+  - SAF import/backup pada file nyata.
+  - Provider lirik live dan terjemahan.
+  - Efek equalizer/AutoEQ terdengar.
+
+
+8. RISIKO DAN BATASAN
+--------------------------------------------------------------------------------
+1. YouTube dapat mengubah kebijakan kapan saja.
+   - NewPipeExtractor v0.27.1 bisa berhenti bekerja setelah perubahan YouTube.
+   - Gejalanya: pesan playback error, bukan crash.
+   - Mitigasi: fallback InnerTube, cache, prefetch, dan update ekstraktor.
+
+2. Bot check.
+   - NewPipe kadang melempar SignInConfirmNotBotException pada akses anonim.
+   - Prefetch dapat memicu ini lebih sering.
+   - Kegagalan tidak di-cache, jadi percobaan berikutnya tetap dilakukan.
+
+3. URL bertanda tangan kedaluwarsa.
+   - TTL cache dibatasi 20 menit dan dipotong 90 detik sebelum expiry.
+   - URL tidak pernah disimpan ke disk.
+
+4. Batas 1 MB pada fallback InnerTube.
+   - Jika NewPipe gagal dan fallback dipakai, lagu hanya akan berjalan sekitar
+     satu menit sebelum error. Ini disengaja: lebih baik menampilkan error
+     daripada berpura-pura bisa memutar.
+
+5. Spotify tetap metadata.
+   - OAuth membutuhkan Client ID yang belum diisi.
+   - Track Spotify tanpa preview URL akan menampilkan status unavailable.
+
+6. Fitur yang ditunda.
+   - Download/offline, listen together, cast, rekognisi lagu.
+   - Alasan: lisensi, API, atau backend yang belum tersedia.
+
+7. Kepatuhan.
+   - Tidak ada unduhan, penyimpanan, atau dekripsi audio pihak ketiga.
+   - Hanya streaming sementara untuk pemutaran.
+
+
+9. KEPATUHAN LISENSI
+--------------------------------------------------------------------------------
+- ZENORA: GPL-3.0 (LICENSE).
+- NewPipeExtractor v0.27.1: GPL-3.0, dipakai sebagai library (JitPack).
+- jsoup 1.24.1: MIT, dependensi transitif.
+- protobuf-javalite 4.36.2: BSD-3-Clause, dependensi transitif.
+- ChunkedDataSource: adaptasi dari BitChord (GPL-3.0), dicatat di NOTICE.md
+  beserta perubahan yang dilakukan ZENORA.
+- Tidak ada aset, UI, API key, token, poe token solver, atau signing key milik
+  BitChord/Metrolist yang disalin.
+- Perubahan didokumentasikan di NOTICE.md dan
+  ZENORA_INTEGRATION_PROGRESS.md sesuai GPL-3.0 bagian 5.
+
+
+10. CHECKLIST PENGUJIAN DI PERANGKAT
+--------------------------------------------------------------------------------
+Urutan: P0 wajib, P1 penting, P2 pelengkap.
+
+P0 - Playback online (inti perbaikan)
+  [ ] Home -> tap lagu chart/YouTube
+      Harus: spinner 1-3 detik, lalu audio keluar.
+  [ ] Diamkan lagu lebih dari 1 menit
+      Harus: tetap bunyi (dulu mati di sekitar 60 detik).
+  [ ] Next / Previous
+      Harus: ganti lagu dan audio keluar.
+  [ ] Geser seek bar ke tengah dan akhir
+      Harus: audio lanjut dari posisi itu.
+  [ ] Pause -> Play beberapa kali
+      Harus: responsif, tidak macet.
+  [ ] Search -> putar hasil YouTube
+      Harus: sama seperti Home.
+  [ ] Playlist/queue -> play all
+      Harus: pindah lagu otomatis sampai habis.
+  [ ] Mode pesawat ON -> tap lagu
+      Harus: pesan error, tidak crash; setelah pesawat OFF coba lagi.
+
+P1 - Player dan queue
+  [ ] Mini player: judul, artis, progress; tap membuka full player.
+  [ ] Shuffle dan Repeat: ikon berubah, urutan mengikuti.
+  [ ] Favorite di player: tersimpan dan muncul di Library > Favorites.
+  [ ] Lyrics: muncul, tersinkron, offset +/-0,5 detik bekerja.
+  [ ] Equalizer: preset berganti dan efek terdengar.
+  [ ] Sleep timer: musik berhenti sesuai waktu.
+  [ ] Queue: daftar benar, tap item melompat ke lagu itu.
+  [ ] Notifikasi/lock screen: play, pause, next bekerja.
+  [ ] Headset/Bluetooth: tombol headset dan audio bekerja.
+
+P2 - Library lokal
+  [ ] Library > Songs/Albums/Artists: lagu di perangkat terdaftar.
+  [ ] Scan ulang: lagu baru muncul.
+  [ ] Putar lagu lokal: bunyi, seek dan next bekerja.
+  [ ] Playlists: buat, tambah lagu, putar.
+  [ ] History: lagu yang diputar tercatat.
+
+P3 - Katalog dan pencarian
+  [ ] Home: Featured albums, Made for you, Recently played, Popular artists.
+  [ ] Discover: chart YouTube, Genres, Recently added, Albums.
+  [ ] Search: hasil lokal + YouTube Music + recent searches.
+  [ ] Detail album/artist/genre/playlist: daftar benar, play all bekerja.
+  [ ] Track Spotify metadata: menampilkan unavailable, tidak membuka app lain.
+
+P4 - Settings dan data
+  [ ] Appearance: pure black, now-playing island, tema; tersimpan setelah restart.
+  [ ] Playback: skip silence, auto radio.
+  [ ] Backup & restore: export JSON lalu restore tanpa kehilangan data.
+  [ ] Playlist import: M3U/M3U8/CSV masuk.
+  [ ] Clear search history.
+  [ ] Profile: statistik, top tracks, top artists terisi wajar.
+
+Tidak bisa diuji sekarang:
+  - Spotify connect/import (butuh Client ID).
+  - Last.fm scrobbling (butuh API key).
+  - Download/offline, listen together, cast, rekognisi lagu (belum ada).
+  - Android Auto/Assistant (butuh head unit/Assistant).
+  - Terjemahan lirik (butuh API key/model).
+
+
+11. CARA MELAPORKAN MASALAH
+--------------------------------------------------------------------------------
+Sertakan:
+  1. Fitur dan langkah yang dilakukan.
+  2. Pesan error yang muncul di layar.
+  3. Apakah masalah terjadi pada lagu tertentu atau semua lagu.
+  4. Log berikut:
+
+     su -c 'logcat -d -s ZenoraYT ZenoraPlayback ZenoraChunk'
+
+Tag yang relevan:
+  ZenoraYT       - resolusi stream (NewPipe/InnerTube, bitrate, kegagalan)
+  ZenoraPlayback - error ExoPlayer dan pesan playback
+  ZenoraChunk    - range yang ditolak server
+
+
+12. FILE YANG BERUBAH (git diff 81fe7ea..03d838c)
+--------------------------------------------------------------------------------
+ NOTICE.md                                             |  11 +-
+ README.md                                             |  29 +-
+ ZENORA_INTEGRATION_PROGRESS.md                        |  98 ++++-
+ app/build.gradle.kts                                  |  11 +-
+ data/remote/ytmusic/YouTubeStreamResolver.kt          | 453 +++++++++++++++---
+ playback/ChunkedDataSource.kt                         | 150 +++++++
+ playback/PlaybackConnection.kt                        |  36 +-
+ playback/YouTubeDataSourceFactory.kt                  |  32 +-
+ ui/ZenoraRoot.kt                                      |   8 +
+ ui/components/MiniPlayer.kt                           |  12 +-
+ ui/screens/discover/DiscoverScreen.kt                 |  11 +-
+ ui/screens/home/HomeScreen.kt                         |   6 +-
+ ui/screens/player/PlayerScreen.kt                     |  31 +-
+ ui/screens/player/PlayerViewModel.kt                  |  60 +++
+ ui/screens/search/SearchScreen.kt                     |  12 +-
+ util/Formatters.kt                                    |  12 -
+ docs/PROGRESS.md                                      |  98 ++++-
+ docs/data/status.json                                 |  28 +-
+ 18 file berubah, 953 baris ditambah, 145 baris dihapus.
+
+
+13. LANGKAH BERIKUTNYA
+--------------------------------------------------------------------------------
+1. Owner menguji P0 di perangkat dan melaporkan hasilnya.
+2. Jika audio tidak keluar:
+   - periksa log ZenoraYT: apakah NewPipe berhasil, bitrate, klien.
+   - periksa log ZenoraChunk: apakah ada range yang ditolak.
+   - periksa log ZenoraPlayback: kode error ExoPlayer.
+3. Jika lagu berhenti sebelum selesai:
+   - cek apakah fallback InnerTube yang dipakai (log menyebut klien).
+   - pertimbangkan memperbarui NewPipeExtractor atau menambah jalur SABR.
+4. Setelah P0 lolos: lanjutkan P1-P4, lalu perbarui laporan ini.
+5. Fitur yang masih ditunda menunggu keputusan owner (kredensial/backend).
+
+================================================================================
+Akhir laporan. Dokumen ini dibuat dari hasil build dan pengukuran yang benar-
+benar dijalankan; klaim runtime perangkat ditandai jelas sebagai belum diuji.
+================================================================================

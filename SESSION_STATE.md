@@ -1,7 +1,33 @@
 # ZENORA — SESSION STATE
 
-Updated: 2026-11-30
-Current version: **1.2.0** (versionCode 3), upgraded incrementally from verified 1.1.0.
+Updated: 2026-12-04
+Current version: **1.5.1** (versionCode 10).
+
+> Dokumen ini adalah ringkasan sesi. Sumber kebenaran rinci ada di
+> `ZENORA_INTEGRATION_PROGRESS.md`. Bagian di bawah yang menyebut 1.2.0 adalah
+> riwayat dan tidak lagi menggambarkan kondisi source.
+
+## 1.5.1 — playback online langsung
+
+| Check | Result |
+| --- | --- |
+| `:app:testDebugUnitTest` | 86 tests, 0 failures |
+| `:app:assembleDebug` | BUILD SUCCESSFUL (8m32s) |
+| APK | 29,152,841 bytes |
+| SHA-256 | `e276dda68e7e14e70c50099f844941386abb63ba7ad917aec1cc0b3bad2b6afb` |
+| Installed | `pm install -r` → Success (app not launched) |
+
+Akar masalah playback: `NewPipeExtractor v0.25.2` mengembalikan 0 audio stream,
+dan URL InnerTube mentah hanya melayani ~1,1 MB pertama (sisanya 403).
+Perbaikan: NewPipeExtractor v0.27.1 sebagai resolver utama, InnerTube sebagai
+fallback, dan `playback/ChunkedDataSource.kt` untuk fetch per 1 MB
+(36 kB/s → ~1,8 MB/s). Redirect eksternal dihapus dari Home/Discover/Search/
+Player; track tanpa stream menampilkan status unavailable. 1.5.1 menambah
+indikator buffering (mini player + tombol play) dan pesan error playback
+berbatas waktu, sehingga resolve 1–2,5 detik atau kegagalan 403 terlihat jelas.
+
+Belum diverifikasi di device: decode audio, mini/full player, next/seek,
+lock-screen, Bluetooth, Android Auto head unit.
 
 ## Verified build (2026-11-30)
 
@@ -81,7 +107,7 @@ Source size: 82 `.kt` files in `app/src/main`, 10 in `app/src/test`.
 
 ## Reference analysis (Auralis 4.1.0)
 
-Static analysis only (JADX 1.5.7 + APKTool + aapt2). Package
+Static analysis only (APKTool + aapt2 + dex strings). Package
 `com.auralyst.app`, versionCode 410, minSdk 26, targetSdk 36. The APK is a
 Metrolist-derived YouTube Music client with an embedded QuickJS solver
 (`assets/solver/yt.solver.core.js`) and `libquickjs.so`. Notable components:
