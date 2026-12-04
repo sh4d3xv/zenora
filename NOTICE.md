@@ -26,6 +26,7 @@ Adapted in ZENORA:
 | `data/provider/UnisonLyricsProvider.kt` | `shared/.../lyrics/Unison.kt` | Ported to OkHttp/Gson; TTML/LRC/plain shape detection preserved. |
 | `data/provider/KuGouLyricsProvider.kt` | `shared/.../lyrics/KuGou.kt` | Ported hash/candidate/download flow, credit stripping and instrumental-notice detection. |
 | `data/provider/MegalobizLyricsProvider.kt` | `shared/.../lyrics/Megalobiz.kt` | Ported the defensive HTML scrape and LRC parsing. |
+| `playback/PlaybackService.kt` | `AndroidAutoMediaLibrary` | Browse-tree concept (root, songs, playlists, artists, albums) reimplemented with Media3 `MediaLibraryService` and ZENORA's Room repository; no BitChord UI or service code copied. |
 
 ### Metrolist
 

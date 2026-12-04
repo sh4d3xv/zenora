@@ -1,9 +1,9 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "1.4.2",
-  "updatedAt": "2026-12-04T03:45:00Z",
-  "overallPercent": 96,
+  "version": "1.4.3",
+  "updatedAt": "2026-12-04T04:30:00Z",
+  "overallPercent": 97,
   "phases": [
     {
       "id": 1,
@@ -27,7 +27,7 @@
       "id": 4,
       "name": "Implementation",
       "status": "done",
-      "detail": "14 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ"
+      "detail": "16 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto"
     },
     {
       "id": 5,
@@ -138,9 +138,17 @@
     {
       "name": "AutoEQ profile import",
       "status": "done"
+    },
+    {
+      "name": "Android Auto media library",
+      "status": "done"
     }
   ],
   "activity": [
+    {
+      "at": "2026-12-04",
+      "text": "Build 1.4.3: 86 test hijau, APK 29.103.254 byte; MediaLibraryService untuk Android Auto/Assistant dan mapper MediaItem bersama."
+    },
     {
       "at": "2026-12-04",
       "text": "Build 1.4.2: 86 test hijau, APK 29.102.805 byte; import profil AutoEQ ParametricEQ.txt dan penerapan biquad adaptif band."
@@ -188,15 +196,15 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 1.4.2 berhasil dibangun lokal",
+    "detail": "APK debug 1.4.3 berhasil dibangun lokal",
     "commit": "",
-    "at": "2026-12-04T03:45:00Z"
+    "at": "2026-12-04T04:30:00Z"
   },
   "tests": {
     "status": "success",
     "detail": "86 test, 0 gagal",
     "count": 86,
-    "at": "2026-12-04T03:45:00Z"
+    "at": "2026-12-04T04:30:00Z"
   },
   "license": "GPL-3.0"
 }

@@ -390,34 +390,7 @@ class PlaybackConnection @Inject constructor(
         }
     }
 
-    private fun Track.toMediaItem(): MediaItem {
-        val provider = resolvedProviderType
-        val upstreamId = resolvedProviderId
-        val mediaUri = when {
-            provider == ProviderType.YOUTUBE && !upstreamId.isNullOrBlank() ->
-                YouTubeDataSourceFactory.placeholder(upstreamId)
-            else -> uri
-        }
-        val extras = Bundle().apply {
-            putString(KEY_PROVIDER_TYPE, provider.name)
-            putString(KEY_PROVIDER_ID, upstreamId)
-            putString(KEY_SOURCE, source.name)
-            putString(KEY_EXTERNAL_URL, externalUrl)
-            putLong(KEY_DURATION, durationMs)
-        }
-        val metadataBuilder = MediaMetadata.Builder()
-            .setTitle(title)
-            .setArtist(artist)
-            .setAlbumTitle(album)
-            .setExtras(extras)
-        if (durationMs > 0L) metadataBuilder.setDurationMs(durationMs)
-        artworkUri?.let { metadataBuilder.setArtworkUri(Uri.parse(it)) }
-        return MediaItem.Builder()
-            .setMediaId(id)
-            .setUri(mediaUri)
-            .setMediaMetadata(metadataBuilder.build())
-            .build()
-    }
+    private fun Track.toMediaItem(): MediaItem = toPlaybackMediaItem()
 
     private fun MediaItem.toTrack(): Track? {
         val metadata = mediaMetadata

@@ -3,16 +3,29 @@ package com.zenora.music.playback
 import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import androidx.media3.session.MediaSession.ControllerInfo
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
 import com.zenora.music.R
 import com.zenora.music.data.audio.AutoEqProfile
 import com.zenora.music.data.prefs.SettingsRepository
+import com.zenora.music.data.repository.MusicRepository
+import com.zenora.music.data.repository.PlaylistRepository
+import com.zenora.music.domain.model.Track
+import com.zenora.music.domain.provider.ProviderType
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -20,11 +33,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+/**
+ * One Media3 session for both the phone UI and Android Auto / Assistant.
+ *
+ * The phone UI connects through [PlaybackConnection]. Cars and voice
+ * assistants browse the same Room library through the MediaLibraryService
+ * tree, and the shared MediaItem mapper keeps provider hints intact, so a
+ * YouTube track started from the car still goes through the stream resolver.
+ */
 @AndroidEntryPoint
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
 
     @Inject
     lateinit var settingsRepository: SettingsRepository
@@ -32,10 +53,82 @@ class PlaybackService : MediaSessionService() {
     @Inject
     lateinit var youTubeDataSourceFactory: YouTubeDataSourceFactory
 
-    private var mediaSession: MediaSession? = null
+    @Inject
+    lateinit var musicRepository: MusicRepository
+
+    @Inject
+    lateinit var playlistRepository: PlaylistRepository
+
+    private var mediaSession: MediaLibrarySession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var settingsJob: Job? = null
     private var appliedAutoEqText: String? = null
+
+    private val libraryCallback = object : MediaLibrarySession.Callback {
+
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            browser: ControllerInfo,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<MediaItem>> =
+            Futures.immediateFuture(LibraryResult.ofItem(rootItem(), params))
+
+        override fun onGetItem(
+            session: MediaLibrarySession,
+            browser: ControllerInfo,
+            mediaId: String
+        ): ListenableFuture<LibraryResult<MediaItem>> = libraryFuture {
+            val item = itemFor(mediaId)
+            if (item != null) {
+                LibraryResult.ofItem(item, null)
+            } else {
+                LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+            }
+        }
+
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            browser: ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = libraryFuture {
+            val children = childrenOf(parentId).page(page, pageSize)
+            LibraryResult.ofItemList(children, params)
+        }
+
+        override fun onSearch(
+            session: MediaLibrarySession,
+            browser: ControllerInfo,
+            query: String,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<Void>> =
+            Futures.immediateFuture(LibraryResult.ofVoid(params))
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession,
+            browser: ControllerInfo,
+            query: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = libraryFuture {
+            val matches = musicRepository.search(query).first()
+                .playableOnly()
+                .map { it.toPlaybackMediaItem() }
+                .page(page, pageSize)
+            LibraryResult.ofItemList(matches, params)
+        }
+
+        override fun onAddMediaItems(
+            session: MediaSession,
+            controller: ControllerInfo,
+            mediaItems: List<MediaItem>
+        ): ListenableFuture<List<MediaItem>> = itemsFuture {
+            mediaItems.flatMap { expand(it) }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -77,7 +170,7 @@ class PlaybackService : MediaSessionService() {
             }
         })
 
-        mediaSession = MediaSession.Builder(this, player)
+        mediaSession = MediaLibrarySession.Builder(this, player, libraryCallback)
             .setSessionActivity(
                 android.app.PendingIntent.getActivity(
                     this,
@@ -94,8 +187,7 @@ class PlaybackService : MediaSessionService() {
         setMediaNotificationProvider(notificationProvider)
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
-        mediaSession
+    override fun onGetSession(controllerInfo: ControllerInfo): MediaLibrarySession? = mediaSession
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = mediaSession?.player
@@ -114,5 +206,151 @@ class PlaybackService : MediaSessionService() {
         }
         mediaSession = null
         super.onDestroy()
+    }
+
+    private fun rootItem(): MediaItem = browsableMediaItem(ROOT_ID, "ZENORA", "Your library")
+
+    private suspend fun itemFor(mediaId: String): MediaItem? = when {
+        mediaId == ROOT_ID -> rootItem()
+        mediaId == SONGS_ID -> browsableMediaItem(SONGS_ID, "Songs", "Local library")
+        mediaId == FAVORITES_ID -> browsableMediaItem(FAVORITES_ID, "Favorites")
+        mediaId == PLAYLISTS_ID -> browsableMediaItem(PLAYLISTS_ID, "Playlists")
+        mediaId == ARTISTS_ID -> browsableMediaItem(ARTISTS_ID, "Artists")
+        mediaId == ALBUMS_ID -> browsableMediaItem(ALBUMS_ID, "Albums")
+        mediaId == RECENT_ID -> browsableMediaItem(RECENT_ID, "Recently played")
+        mediaId.startsWith(PLAYLIST_PREFIX) -> {
+            val id = mediaId.removePrefix(PLAYLIST_PREFIX).toLongOrNull()
+            val playlist = id?.let { playlistRepository.get(it) }
+            playlist?.let { browsableMediaItem(mediaId, it.name, "Playlist") }
+        }
+        mediaId.startsWith(ARTIST_PREFIX) ->
+            browsableMediaItem(mediaId, mediaId.removePrefix(ARTIST_PREFIX), "Artist")
+        mediaId.startsWith(ALBUM_PREFIX) ->
+            browsableMediaItem(mediaId, mediaId.removePrefix(ALBUM_PREFIX), "Album")
+        else -> musicRepository.getTrack(mediaId)?.takeIf { it.isPlayable() }?.toPlaybackMediaItem()
+    }
+
+    private suspend fun childrenOf(parentId: String): List<MediaItem> = when {
+        parentId == ROOT_ID -> listOf(
+            browsableMediaItem(SONGS_ID, "Songs", "Local library"),
+            browsableMediaItem(FAVORITES_ID, "Favorites"),
+            browsableMediaItem(PLAYLISTS_ID, "Playlists"),
+            browsableMediaItem(ARTISTS_ID, "Artists"),
+            browsableMediaItem(ALBUMS_ID, "Albums"),
+            browsableMediaItem(RECENT_ID, "Recently played")
+        )
+        parentId == SONGS_ID -> musicRepository.localTracks.first().playableOnly()
+            .map { it.toPlaybackMediaItem() }
+        parentId == FAVORITES_ID -> musicRepository.favorites.first().playableOnly()
+            .map { it.toPlaybackMediaItem() }
+        parentId == RECENT_ID -> musicRepository.recentlyPlayed.first().playableOnly()
+            .map { it.toPlaybackMediaItem() }
+        parentId == PLAYLISTS_ID -> playlistRepository.playlists.first().map { playlist ->
+            browsableMediaItem(
+                mediaId = "${PLAYLIST_PREFIX}${playlist.id}",
+                title = playlist.name,
+                subtitle = "${playlist.trackCount} tracks"
+            )
+        }
+        parentId.startsWith(PLAYLIST_PREFIX) -> {
+            val id = parentId.removePrefix(PLAYLIST_PREFIX).toLongOrNull()
+            if (id == null) emptyList()
+            else playlistRepository.tracks(id).first().playableOnly()
+                .map { it.toPlaybackMediaItem() }
+        }
+        parentId == ARTISTS_ID -> musicRepository.artists.first().map { artist ->
+            browsableMediaItem(
+                mediaId = "$ARTIST_PREFIX${artist.name}",
+                title = artist.name,
+                subtitle = "${artist.trackCount} tracks"
+            )
+        }
+        parentId.startsWith(ARTIST_PREFIX) -> {
+            val name = parentId.removePrefix(ARTIST_PREFIX)
+            musicRepository.artistTracks(name).first().playableOnly()
+                .map { it.toPlaybackMediaItem() }
+        }
+        parentId == ALBUMS_ID -> musicRepository.albums.first().map { album ->
+            browsableMediaItem(
+                mediaId = "$ALBUM_PREFIX${album.name}",
+                title = album.name,
+                subtitle = album.artist
+            )
+        }
+        parentId.startsWith(ALBUM_PREFIX) -> {
+            val name = parentId.removePrefix(ALBUM_PREFIX)
+            musicRepository.albumTracks(name).first().playableOnly()
+                .map { it.toPlaybackMediaItem() }
+        }
+        else -> emptyList()
+    }
+
+    private suspend fun expand(item: MediaItem): List<MediaItem> {
+        val id = item.mediaId
+        val tracks: List<Track> = when {
+            id.startsWith(PLAYLIST_PREFIX) -> {
+                val playlistId = id.removePrefix(PLAYLIST_PREFIX).toLongOrNull()
+                if (playlistId == null) emptyList()
+                else playlistRepository.tracks(playlistId).first()
+            }
+            id.startsWith(ARTIST_PREFIX) ->
+                musicRepository.artistTracks(id.removePrefix(ARTIST_PREFIX)).first()
+            id.startsWith(ALBUM_PREFIX) ->
+                musicRepository.albumTracks(id.removePrefix(ALBUM_PREFIX)).first()
+            id == SONGS_ID -> musicRepository.localTracks.first()
+            id == FAVORITES_ID -> musicRepository.favorites.first()
+            id == RECENT_ID -> musicRepository.recentlyPlayed.first()
+            else -> return listOf(item)
+        }
+        val expanded = tracks.playableOnly().map { it.toPlaybackMediaItem() }
+        return expanded.ifEmpty { listOf(item) }
+    }
+
+    private fun Track.isPlayable(): Boolean =
+        playable || uri != null || resolvedProviderType == ProviderType.YOUTUBE
+
+    private fun List<Track>.playableOnly(): List<Track> = filter { it.isPlayable() }
+
+    private fun <T> List<T>.page(page: Int, pageSize: Int): List<T> {
+        if (pageSize <= 0 || pageSize == Int.MAX_VALUE) return this
+        val from = page.toLong() * pageSize
+        if (from >= size) return emptyList()
+        val to = (from + pageSize).coerceAtMost(size.toLong())
+        return subList(from.toInt(), to.toInt())
+    }
+
+    private fun <T> libraryFuture(block: suspend () -> LibraryResult<T>): ListenableFuture<LibraryResult<T>> {
+        val future = SettableFuture.create<LibraryResult<T>>()
+        scope.launch {
+            val result: LibraryResult<T> = try {
+                block()
+            } catch (t: Throwable) {
+                @Suppress("UNCHECKED_CAST")
+                (LibraryResult.ofError<Any>(LibraryResult.RESULT_ERROR_UNKNOWN) as LibraryResult<T>)
+            }
+            future.set(result)
+        }
+        return future
+    }
+
+    private fun itemsFuture(block: suspend () -> List<MediaItem>): ListenableFuture<List<MediaItem>> {
+        val future = SettableFuture.create<List<MediaItem>>()
+        scope.launch {
+            future.set(runCatching { block() }.getOrElse { emptyList() })
+        }
+        return future
+    }
+
+    private companion object {
+        const val ROOT_ID = "root"
+        const val SONGS_ID = "songs"
+        const val FAVORITES_ID = "favorites"
+        const val PLAYLISTS_ID = "playlists"
+        const val ARTISTS_ID = "artists"
+        const val ALBUMS_ID = "albums"
+        const val RECENT_ID = "recent"
+        const val PLAYLIST_PREFIX = "playlist:"
+        const val ARTIST_PREFIX = "artist:"
+        const val ALBUM_PREFIX = "album:"
     }
 }

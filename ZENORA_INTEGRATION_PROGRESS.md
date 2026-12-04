@@ -7,13 +7,13 @@ selesai.
 | Field | Nilai |
 | --- | --- |
 | Update terakhir | 2026-12-04 |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–14 + build 1.4.2 |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–16 + build 1.4.3 |
 | Fase aktif | PHASE 5 — verifikasi runtime (butuh device) |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (1.4.2) + GitHub Actions 1.4.1 |
+| Build status terakhir | Lokal **SUCCESS** (1.4.3) + GitHub Actions 1.4.2 |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
 | Unit test | **86 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.102.805 byte, SHA-256 `277462d2…c3c6663` |
+| APK terakhir | `app-debug.apk` 29.103.254 byte, SHA-256 `2f90d744…8ab0ce` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -264,6 +264,31 @@ berkutip, durasi ms, baris tanpa judul) + 6 test `EqualizerPresets`
 Test baru: 6 test `AutoEqProfile` (parsing preamp/filter, boost di tengah
 peaking, preamp di semua band, low shelf, validasi file sampah, angka rusak).
 
+### Langkah 16 — Android Auto / Assistant media library (SELESAI)
+
+- `PlaybackService` sekarang turun dari `MediaLibraryService` dan memakai
+  `MediaLibrarySession`; UI ponsel tetap memakai `MediaController` yang sama.
+- Pohon browse: **Songs**, **Favorites**, **Playlists**, **Artists**,
+  **Albums**, **Recently played**. Playlist/artist/album membuka daftar track.
+- `onAddMediaItems` memperluas folder/playlist menjadi track, sehingga
+  memilih playlist dari mobil memutar antrean penuh.
+- `PlaybackMediaItems.kt` menjadi mapper `Track → MediaItem` bersama untuk
+  ponsel dan mobil; extras provider dan URI `zenora-yt://` tetap konsisten.
+- `AndroidManifest.xml`: aksi `androidx.media3.session.MediaLibraryService`
+  + metadata `com.google.android.gms.car.application`; resource
+  `res/xml/automotive_app_desc.xml` mendeklarasikan `media`.
+- Track non-playable (metadata Spotify tanpa stream) difilter dari pohon.
+
+### Langkah 17 — Build & test 1.4.3 (SELESAI untuk host)
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:testDebugUnitTest` | **86 test, 0 failure, 0 error** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK | 29.103.254 byte |
+| SHA-256 | `2f90d744ea680fb2c82e4e74ec14b32f9b282000ee007f52beccd0c8bb8ab0ce` |
+| Versi | 1.4.3, versionCode 8 |
+
 ### File baru/berubah (ringkas)
 
 ```
@@ -289,6 +314,9 @@ data/playlistimport/PlaylistFileParser.kt
 data/playlistimport/PlaylistImportRepository.kt
 data/audio/EqualizerPresets.kt
 data/audio/AutoEqProfile.kt
+playback/PlaybackMediaItems.kt          mapper MediaItem bersama
+playback/PlaybackService.kt            MediaLibraryService + Android Auto tree
+app/src/main/res/xml/automotive_app_desc.xml
 data/local/dao/ProviderDaos.kt            updateRomanization
 data/local/dao/Daos.kt                    query/insert untuk backup + lookup playlist
 ui/screens/settings/SettingsScreen.kt    Export/Restore backup + Import playlist
@@ -346,13 +374,16 @@ ui/ZenoraRoot.kt                       dock glass translusen
 10. **AutoEQ import** sudah diuji parser dan respons biquad; dialog SAF dan
     penerapan profil pada sesi audio nyata belum diuji di device. Profil
     dengan filter di luar PK/LS/HS diabaikan.
-11. `gradle.properties` tidak lagi berisi path aapt2 Termux; path itu ada di
-   `~/.gradle/gradle.properties` untuk host ini.
+11. **Android Auto / Assistant** tree sudah dikompilasi dan memakai
+    `MediaLibraryService`, tetapi belum diuji dengan head unit, emulator
+    Automotive, atau Google Assistant. Koneksi ponsel tetap belum diuji
+    runtime.
+12. `gradle.properties` tidak lagi berisi path aapt2 Termux; path itu ada di
+    `~/.gradle/gradle.properties` untuk host ini.
 
 ### Kandidat lanjutan (belum dikerjakan)
 
 - Download/offline cache (BitChord `download`, Metrolist `storage`).
-- Android Auto media library (BitChord `AndroidAutoMediaLibrary`).
 - Shazam-style recognition (Metrolist `recognition`).
 - Listen together / device connect / cast (Metrolist `listentogether`,
   `deviceconnect`, `cast`).
