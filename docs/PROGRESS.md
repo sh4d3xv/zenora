@@ -7,13 +7,13 @@ selesai.
 | Field | Nilai |
 | --- | --- |
 | Update terakhir | 2026-12-04 |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–12 + build 1.4.1 |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–14 + build 1.4.2 |
 | Fase aktif | PHASE 5 — verifikasi runtime (butuh device) |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (1.4.1) + GitHub Actions 1.4.0 |
+| Build status terakhir | Lokal **SUCCESS** (1.4.2) + GitHub Actions 1.4.1 |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
-| Unit test | **80 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.086.421 byte, SHA-256 `c811d444…8b33ea` |
+| Unit test | **86 test, 0 failure** |
+| APK terakhir | `app-debug.apk` 29.102.805 byte, SHA-256 `277462d2…c3c6663` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -236,6 +236,34 @@ Test baru: 5 test `PlaylistFileParser` (EXTINF, fallback nama file, CSV
 berkutip, durasi ms, baris tanpa judul) + 6 test `EqualizerPresets`
 (interpolasi, endpoint, clamp, lookup case-insensitive).
 
+### Langkah 14 — AutoEQ profile import (SELESAI)
+
+- `data/audio/AutoEqProfile.kt` — parser `ParametricEQ.txt` AutoEQ:
+  `Preamp:`, filter `PK`/`LS`/`LSC`/`HS`/`HSC` dengan `Fc`, `Gain`, `Q`.
+  Filter tipe lain ditandai `UNSUPPORTED` dan tidak diberi gain.
+- Respons gabungan dihitung dengan biquad RBJ (peaking + low/high shelf)
+  pada sample rate 48 kHz, lalu dievaluasi di pusat band perangkat. Preamp
+  ikut ditambahkan ke tiap band karena `Equalizer` Android tidak punya
+  kontrol preamp global.
+- `PlaybackBridge.setAutoEqProfile()` menyimpan profil dan menerapkannya ke
+  sesi audio baru; `PlaybackService` membaca profil dari DataStore dan hanya
+  menerapkan ulang saat teks profil berubah.
+- Settings: **Import AutoEQ profile (.txt)** + **Remove AutoEQ**; profil
+  divalidasi (minimal satu filter didukung) sebelum disimpan.
+
+### Langkah 15 — Build & test 1.4.2 (SELESAI untuk host)
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:testDebugUnitTest` | **86 test, 0 failure, 0 error** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK | 29.102.805 byte |
+| SHA-256 | `277462d228dc1826702d790d2a4d0263e1035806e14004463e2d3c0ddc3c6663` |
+| Versi | 1.4.2, versionCode 7 |
+
+Test baru: 6 test `AutoEqProfile` (parsing preamp/filter, boost di tengah
+peaking, preamp di semua band, low shelf, validasi file sampah, angka rusak).
+
 ### File baru/berubah (ringkas)
 
 ```
@@ -260,6 +288,7 @@ data/backup/BackupRepository.kt
 data/playlistimport/PlaylistFileParser.kt
 data/playlistimport/PlaylistImportRepository.kt
 data/audio/EqualizerPresets.kt
+data/audio/AutoEqProfile.kt
 data/local/dao/ProviderDaos.kt            updateRomanization
 data/local/dao/Daos.kt                    query/insert untuk backup + lookup playlist
 ui/screens/settings/SettingsScreen.kt    Export/Restore backup + Import playlist
@@ -314,13 +343,15 @@ ui/ZenoraRoot.kt                       dock glass translusen
    pencocokan ke library nyata belum dijalankan di device.
 9. **Preset equalizer** sudah diuji interpolasi/clamp; penerapan ke
    `android.media.audiofx.Equalizer` nyata belum diuji di device.
-10. `gradle.properties` tidak lagi berisi path aapt2 Termux; path itu ada di
+10. **AutoEQ import** sudah diuji parser dan respons biquad; dialog SAF dan
+    penerapan profil pada sesi audio nyata belum diuji di device. Profil
+    dengan filter di luar PK/LS/HS diabaikan.
+11. `gradle.properties` tidak lagi berisi path aapt2 Termux; path itu ada di
    `~/.gradle/gradle.properties` untuk host ini.
 
 ### Kandidat lanjutan (belum dikerjakan)
 
 - Download/offline cache (BitChord `download`, Metrolist `storage`).
-- AutoEQ profile import (Metrolist `equalizer`).
 - Android Auto media library (BitChord `AndroidAutoMediaLibrary`).
 - Shazam-style recognition (Metrolist `recognition`).
 - Listen together / device connect / cast (Metrolist `listentogether`,

@@ -41,7 +41,9 @@ data class AppSettings(
     val translationTargetLanguage: String = "",
     val translationModel: String = "gpt-4o-mini",
     val lastFmConnected: Boolean = false,
-    val lastFmUsername: String = ""
+    val lastFmUsername: String = "",
+    val autoEqProfileName: String = "",
+    val autoEqProfileText: String = ""
 )
 
 @Singleton
@@ -65,6 +67,8 @@ class SettingsRepository @Inject constructor(
         val translationModel = stringPreferencesKey("translation_model")
         val lastFmConnected = booleanPreferencesKey("lastfm_connected")
         val lastFmUsername = stringPreferencesKey("lastfm_username")
+        val autoEqName = stringPreferencesKey("autoeq_name")
+        val autoEqText = stringPreferencesKey("autoeq_text")
     }
 
     val settings: Flow<AppSettings> = context.zenoraDataStore.data.map { prefs ->
@@ -92,7 +96,9 @@ class SettingsRepository @Inject constructor(
             translationTargetLanguage = prefs[Keys.translationLanguage].orEmpty(),
             translationModel = prefs[Keys.translationModel] ?: "gpt-4o-mini",
             lastFmConnected = prefs[Keys.lastFmConnected] ?: false,
-            lastFmUsername = prefs[Keys.lastFmUsername].orEmpty()
+            lastFmUsername = prefs[Keys.lastFmUsername].orEmpty(),
+            autoEqProfileName = prefs[Keys.autoEqName].orEmpty(),
+            autoEqProfileText = prefs[Keys.autoEqText].orEmpty()
         )
     }
 
@@ -127,6 +133,16 @@ class SettingsRepository @Inject constructor(
     suspend fun setLastFmAccount(connected: Boolean, username: String) = edit {
         it[Keys.lastFmConnected] = connected
         it[Keys.lastFmUsername] = username
+    }
+
+    suspend fun setAutoEqProfile(name: String, text: String) = edit {
+        it[Keys.autoEqName] = name.trim().ifBlank { "AutoEQ profile" }
+        it[Keys.autoEqText] = text
+    }
+
+    suspend fun clearAutoEqProfile() = edit {
+        it.remove(Keys.autoEqName)
+        it.remove(Keys.autoEqText)
     }
 
     suspend fun addSearchTerm(term: String) {

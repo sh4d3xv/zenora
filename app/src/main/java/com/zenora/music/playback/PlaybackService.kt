@@ -11,6 +11,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.zenora.music.R
+import com.zenora.music.data.audio.AutoEqProfile
 import com.zenora.music.data.prefs.SettingsRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -34,6 +35,7 @@ class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var settingsJob: Job? = null
+    private var appliedAutoEqText: String? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -58,6 +60,14 @@ class PlaybackService : MediaSessionService() {
                     PlaybackParameters(settings.playbackSpeed, settings.playbackPitch)
                 )
                 player.skipSilenceEnabled = settings.skipSilence
+                if (settings.autoEqProfileText != appliedAutoEqText) {
+                    appliedAutoEqText = settings.autoEqProfileText
+                    val profile = settings.autoEqProfileText
+                        .takeIf { it.isNotBlank() }
+                        ?.let { AutoEqProfile.parse(it, settings.autoEqProfileName) }
+                        ?.takeIf { AutoEqProfile.isUsable(it) }
+                    PlaybackBridge.setAutoEqProfile(profile)
+                }
             }
         }
 

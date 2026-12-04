@@ -1,9 +1,9 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "1.4.1",
-  "updatedAt": "2026-12-04T10:00:00Z",
-  "overallPercent": 94,
+  "version": "1.4.2",
+  "updatedAt": "2026-12-04T03:45:00Z",
+  "overallPercent": 96,
   "phases": [
     {
       "id": 1,
@@ -27,13 +27,13 @@
       "id": 4,
       "name": "Implementation",
       "status": "done",
-      "detail": "12 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, playlist import, equalizer presets"
+      "detail": "14 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ"
     },
     {
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "80 unit test hijau; verifikasi runtime menunggu device"
+      "detail": "86 unit test hijau; verifikasi runtime menunggu device"
     },
     {
       "id": 6,
@@ -134,9 +134,17 @@
     {
       "name": "Equalizer presets (device-adaptive)",
       "status": "done"
+    },
+    {
+      "name": "AutoEQ profile import",
+      "status": "done"
     }
   ],
   "activity": [
+    {
+      "at": "2026-12-04",
+      "text": "Build 1.4.2: 86 test hijau, APK 29.102.805 byte; import profil AutoEQ ParametricEQ.txt dan penerapan biquad adaptif band."
+    },
     {
       "at": "2026-12-04",
       "text": "Build 1.4.1: 80 test hijau, APK 29.086.421 byte; import playlist M3U/CSV dan 10 preset equalizer adaptif band."
@@ -180,15 +188,15 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 1.4.1 berhasil dibangun lokal",
+    "detail": "APK debug 1.4.2 berhasil dibangun lokal",
     "commit": "",
-    "at": "2026-12-04T10:00:00Z"
+    "at": "2026-12-04T03:45:00Z"
   },
   "tests": {
     "status": "success",
-    "detail": "80 test, 0 gagal",
-    "count": 80,
-    "at": "2026-12-04T10:00:00Z"
+    "detail": "86 test, 0 gagal",
+    "count": 86,
+    "at": "2026-12-04T03:45:00Z"
   },
   "license": "GPL-3.0"
 }

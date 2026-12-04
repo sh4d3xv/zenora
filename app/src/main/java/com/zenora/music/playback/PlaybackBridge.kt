@@ -3,6 +3,7 @@ package com.zenora.music.playback
 import android.media.audiofx.Equalizer
 import android.media.audiofx.Visualizer
 import androidx.media3.common.Player
+import com.zenora.music.data.audio.AutoEqProfile
 import com.zenora.music.data.audio.EqualizerPresets
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,7 @@ object PlaybackBridge {
     private var equalizer: Equalizer? = null
     private var visualizer: Visualizer? = null
     private var sessionId: Int = 0
+    private var autoEqProfile: AutoEqProfile? = null
 
     private val _equalizerState = MutableStateFlow(EqualizerUiState())
     val equalizerState: StateFlow<EqualizerUiState> = _equalizerState.asStateFlow()
@@ -66,6 +68,7 @@ object PlaybackBridge {
                 levels = levels,
                 centerFrequenciesHz = freqs
             )
+            autoEqProfile?.let { applyAutoEq(it) }
         }.onFailure {
             _equalizerState.value = EqualizerUiState(available = false)
         }
@@ -105,13 +108,41 @@ object PlaybackBridge {
                 val frequencyHz = eq.getCenterFreq(band.toShort()) / 1000
                 EqualizerPresets.levelFor(preset, frequencyHz, range[0], range[1])
             }
-            levels.forEachIndexed { band, level ->
-                eq.setBandLevel(band.toShort(), level)
+            applyLevels(eq, levels, preset.name)
+        }
+    }
+
+    /**
+     * Installs (or clears) the imported AutoEQ profile. When a profile is set it
+     * is re-applied to every new audio session, so playback keeps the same
+     * tuning after a track change.
+     */
+    fun setAutoEqProfile(profile: AutoEqProfile?) {
+        autoEqProfile = profile
+        if (profile != null) applyAutoEq(profile)
+    }
+
+    private fun applyAutoEq(profile: AutoEqProfile) {
+        val eq = equalizer ?: return
+        runCatching {
+            val range = eq.bandLevelRange
+            val bands = eq.numberOfBands.toInt()
+            val levels = (0 until bands).map { band ->
+                val frequencyHz = eq.getCenterFreq(band.toShort()) / 1000.0
+                val millibels = (profile.gainAt(frequencyHz) * 100.0).toInt()
+                millibels.coerceIn(range[0].toInt(), range[1].toInt()).toShort()
             }
-            eq.enabled = true
-            _equalizerState.update {
-                it.copy(enabled = true, levels = levels, preset = preset.name)
-            }
+            applyLevels(eq, levels, profile.name)
+        }
+    }
+
+    private fun applyLevels(eq: Equalizer, levels: List<Short>, name: String) {
+        levels.forEachIndexed { band, level ->
+            eq.setBandLevel(band.toShort(), level)
+        }
+        eq.enabled = true
+        _equalizerState.update {
+            it.copy(enabled = true, levels = levels, preset = name)
         }
     }
 

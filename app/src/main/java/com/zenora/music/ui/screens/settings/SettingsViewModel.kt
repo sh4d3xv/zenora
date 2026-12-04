@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zenora.music.data.backup.BackupRepository
+import com.zenora.music.data.audio.AutoEqProfile
 import com.zenora.music.data.playlistimport.PlaylistImportRepository
 import com.zenora.music.data.prefs.AccentChoice
 import com.zenora.music.data.prefs.AppSettings
@@ -65,6 +66,9 @@ class SettingsViewModel @Inject constructor(
 
     private val _playlistStatus = MutableStateFlow<String?>(null)
     val playlistStatus: StateFlow<String?> = _playlistStatus.asStateFlow()
+
+    private val _autoEqStatus = MutableStateFlow<String?>(null)
+    val autoEqStatus: StateFlow<String?> = _autoEqStatus.asStateFlow()
 
     val lastFmConfigured: Boolean = lastFmRepository.isConfigured()
 
@@ -289,6 +293,57 @@ class SettingsViewModel @Inject constructor(
         _playlistStatus.value = null
     }
 
+    fun importAutoEqFile(uri: Uri) {
+        viewModelScope.launch {
+            _autoEqStatus.value = "Reading AutoEQ profile…"
+            val result = runCatching {
+                val (name, text) = withContext(Dispatchers.IO) {
+                    val displayName = runCatching {
+                        context.contentResolver.query(
+                            uri,
+                            arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                            null,
+                            null,
+                            null
+                        )?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        }
+                    }.getOrNull() ?: uri.lastPathSegment ?: "AutoEQ profile"
+                    val content = context.contentResolver.openInputStream(uri)?.use {
+                        it.readBytes().toString(Charsets.UTF_8)
+                    } ?: throw IllegalStateException("Could not open the selected file.")
+                    displayName.substringBeforeLast('.').ifBlank { "AutoEQ profile" } to content
+                }
+                if (text.length > MAX_AUTOEQ_CHARS) {
+                    throw IllegalStateException("AutoEQ file is too large.")
+                }
+                val profile = AutoEqProfile.parse(text, name)
+                if (!AutoEqProfile.isUsable(profile)) {
+                    throw IllegalStateException(
+                        "No supported filters found. Use an AutoEQ ParametricEQ.txt file."
+                    )
+                }
+                settingsRepository.setAutoEqProfile(profile.name, text)
+                "Applied ${profile.name}: ${profile.filters.count { it.type != com.zenora.music.data.audio.AutoEqFilterType.UNSUPPORTED }} filters, preamp ${profile.preampDb} dB"
+            }
+            _autoEqStatus.value = result.fold(
+                onSuccess = { it },
+                onFailure = { "AutoEQ import failed: ${it.message ?: "unknown error"}" }
+            )
+        }
+    }
+
+    fun clearAutoEqProfile() {
+        viewModelScope.launch {
+            settingsRepository.clearAutoEqProfile()
+            _autoEqStatus.value = "AutoEQ profile removed"
+        }
+    }
+
+    fun clearAutoEqStatus() {
+        _autoEqStatus.value = null
+    }
+
     fun clearMessage() {
         _message.value = null
     }
@@ -300,5 +355,6 @@ class SettingsViewModel @Inject constructor(
     private companion object {
         const val MAX_BACKUP_CHARS = 32 * 1024 * 1024
         const val MAX_PLAYLIST_CHARS = 8 * 1024 * 1024
+        const val MAX_AUTOEQ_CHARS = 256 * 1024
     }
 }

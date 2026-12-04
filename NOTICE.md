@@ -42,6 +42,7 @@ Adapted in ZENORA:
 | `data/backup/BackupRepository.kt` | `shared/.../backup/` | Backup/restore concept and merge behaviour inspired by Metrolist's backup package; reimplemented for ZENORA's Room schema and DataStore settings. No backup schema or secret handling was copied. |
 | `data/playlistimport/PlaylistFileParser.kt` | `shared/.../playlistimport/` | M3U/CSV interchange concept only; parser rewritten around ZENORA's `TrackEntity` lookup and its own export format. No importer UI or service-specific credentials copied. |
 | `data/audio/EqualizerPresets.kt` | `shared/.../equalizer/EqualizerProfiles.kt` | Preset intent adapted to anchor-point frequency curves that interpolate onto the device's real band count, instead of fixed per-band arrays. |
+| `data/audio/AutoEqProfile.kt` | `shared/.../equalizer/` | AutoEQ `ParametricEQ.txt` interchange reimplemented with an RBJ biquad evaluator; no fixed band layout or third-party profile data bundled. |
 
 ## NewPipeExtractor
 

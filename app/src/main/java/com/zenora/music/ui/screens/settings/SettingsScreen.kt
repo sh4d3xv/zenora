@@ -73,6 +73,7 @@ fun SettingsScreen(
     val translationKeySet by viewModel.translationKeySet.collectAsStateWithLifecycle()
     val backupStatus by viewModel.backupStatus.collectAsStateWithLifecycle()
     val playlistStatus by viewModel.playlistStatus.collectAsStateWithLifecycle()
+    val autoEqStatus by viewModel.autoEqStatus.collectAsStateWithLifecycle()
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -83,6 +84,9 @@ fun SettingsScreen(
     val importPlaylistLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::importPlaylistFile) }
+    val importAutoEqLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::importAutoEqFile) }
 
     var translationKeyDraft by remember { mutableStateOf("") }
     var translationBaseDraft by remember { mutableStateOf("") }
@@ -488,6 +492,25 @@ fun SettingsScreen(
                             filled = false
                         )
                         playlistStatus?.let { SettingStatus(it) }
+                        Spacer(Modifier.height(12.dp))
+                        ZenoraButton(
+                            label = "Import AutoEQ profile (.txt)",
+                            onClick = {
+                                importAutoEqLauncher.launch(
+                                    arrayOf("text/plain", "application/octet-stream", "*/*")
+                                )
+                            },
+                            filled = false
+                        )
+                        if (settings.autoEqProfileName.isNotBlank()) {
+                            Spacer(Modifier.height(8.dp))
+                            ZenoraButton(
+                                label = "Remove AutoEQ: ${settings.autoEqProfileName}",
+                                onClick = viewModel::clearAutoEqProfile,
+                                filled = false
+                            )
+                        }
+                        autoEqStatus?.let { SettingStatus(it) }
                     }
                 }
             }
