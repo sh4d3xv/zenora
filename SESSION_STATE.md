@@ -1,11 +1,43 @@
 # ZENORA — SESSION STATE
 
-Updated: 2026-12-04
-Current version: **1.5.1** (versionCode 10).
+Updated: 2026-12-05
+Current version: **1.5.2** (versionCode 11).
 
 > Dokumen ini adalah ringkasan sesi. Sumber kebenaran rinci ada di
 > `ZENORA_INTEGRATION_PROGRESS.md`. Bagian di bawah yang menyebut 1.2.0 adalah
 > riwayat dan tidak lagi menggambarkan kondisi source.
+
+## 1.5.2 — audit P1–P4 dan perbaikan bug
+
+| Check | Result |
+| --- | --- |
+| `:app:testDebugUnitTest` | 99 tests, 0 failures |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| Room migrations | `tools/validate_room_migrations.py` → PASS |
+| APK | 29,152,841 bytes |
+| SHA-256 | `0438fbef37cb9990bcc009b6b8136026032992bff52ba9ce4fe01183f24a794a` |
+| Installed | `pm install -r` → Success |
+| CI | run 47395157224 → success (migration + test + build + Pages) |
+
+Perbaikan utama 1.5.2:
+
+- Favorit/history lagu YouTube kini menulis baris `tracks` lebih dulu
+  (`MusicRepository.ensureTrackRow`), jadi join tidak kosong.
+- Restore queue memetakan ulang index setelah baris tak-playable difilter
+  (`PlaybackQueue.remapRestoredIndex`); tap track metadata-only ditolak dengan
+  pesan, bukan lompat lagu.
+- Shuffle/repeat langsung dipersist.
+- Search history berurutan (`SearchHistory`) dengan migrasi dari key set lama.
+- Restore backup atomik (`withTransaction`), menyaring baris yatim, dedupe
+  history/playlist, dan menyertakan profil AutoEQ.
+- Validasi migrasi Room masuk CI.
+
+Database perangkat setelah pasang 1.5.2 tetap utuh: 86 track, 50 history,
+20 lyrics cache, playback_state ada, `user_version=3`.
+
+Belum diuji ulang di device pada 1.5.2 (perangkat terkunci saat validasi):
+lirik, equalizer, sleep timer, notifikasi/lock-screen, playlist import,
+appearance. Playback 1.5.1 sudah lolos di device.
 
 ## 1.5.1 — playback online langsung
 
