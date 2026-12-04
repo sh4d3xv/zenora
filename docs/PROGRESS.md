@@ -6,14 +6,14 @@ selesai.
 
 | Field | Nilai |
 | --- | --- |
-| Update terakhir | 2026-12-04 (1.5.0) |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–18 + build 1.5.0 |
+| Update terakhir | 2026-12-04 (1.5.1) |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–19 + build 1.5.1 |
 | Fase aktif | PHASE 5 — verifikasi runtime di device |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (1.5.0) + GitHub Actions 1.5.0 |
+| Build status terakhir | Lokal **SUCCESS** (1.5.1) + GitHub Actions 1.5.0 |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
 | Unit test | **86 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.136.457 byte, SHA-256 `181a3f9c…f1cb78` |
+| APK terakhir | `app-debug.apk` 29.152.841 byte, SHA-256 `e276dda6…b6afb` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -387,6 +387,29 @@ data/repository/YtMusicRepository.kt   sync idempotent + provider
 ui/screens/player/LyricsSheet.kt       word highlight
 ui/ZenoraRoot.kt                       dock glass translusen
 ```
+
+### Langkah 19 — Umpan balik buffering & error 1.5.1 (SELESAI untuk host)
+
+Sebelum 1.5.1 resolve stream pertama butuh 1–2,5 detik tanpa indikator apa pun,
+dan kegagalan hanya terlihat sebagai teks di layar Player (tidak di mini player).
+
+| Perubahan | Alasan |
+| --- | --- |
+| `PlayerUiState.buffering` + `onPlaybackStateChanged` | Mini player dan tombol play besar menampilkan spinner selama `STATE_BUFFERING`, jadi jeda resolve tidak terlihat seperti aplikasi hang. |
+| `onPlayerError` menulis pesan singkat + log `ZenoraPlayback` | Kegagalan 403/decode tampil sebagai pesan, bukan diam. Pesan dibatasi 120 karakter. |
+| `postMessage()` di `PlaybackConnection` | Pesan berbatas waktu (4 dtk; error 8 dtk) dan dibersihkan otomatis, tidak tertinggal di UI. |
+| Subjudul `MiniPlayer` | Menampilkan "Loading stream…" saat buffering dan pesan error (warna error) tanpa membuka layar Player. |
+| Tombol play `PlayerScreen` | Menjadi `CircularProgressIndicator` saat buffering dan belum playing. |
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:testDebugUnitTest` | **86 test, 0 failure, 0 error** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** (8m32s) |
+| APK | 29.152.841 byte |
+| SHA-256 | `e276dda68e7e14e70c50099f844941386abb63ba7ad917aec1cc0b3bad2b6afb` |
+| Versi | 1.5.1, versionCode 10 |
+| Pemasangan | `pm install -r` → `Success` (tidak diluncurkan) |
+| Salinan | `/storage/emulated/0/Download/ZENORA-1.5.1-debug.apk` |
 
 ---
 

@@ -9,7 +9,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 **Live progress dashboard:** https://sh4d3xv.github.io/zenora/
 
 - Package: `com.zenora.music`
-- Version: **1.5.0** (versionCode 9) — direct in-app YouTube playback, chunked media fetch
+- Version: **1.5.1** (versionCode 10) — direct in-app YouTube playback, chunked media fetch, buffering/error feedback
 - minSdk 26 · targetSdk 35 · compileSdk 35
 - Kotlin 2.0.21 · Jetpack Compose (Material 3) · Media3 1.5.0 · Room 2.6.1 ·
   Hilt 2.52 · DataStore · OkHttp
@@ -235,15 +235,15 @@ fallback is not enabled.
 
 ---
 
-## 7. Verification (1.5.0)
+## 7. Verification (1.5.1)
 
 | Check | Result |
 | --- | --- |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
 | `:app:testDebugUnitTest` | 86 tests, 0 failures |
-| APK | 29,136,457 bytes |
-| SHA-256 | `181a3f9c5ca562c7d395d95cde5ec1cbeeef2b6b8cd2f289e25619051df1cb78` |
-| Badging | `com.zenora.music`, versionCode 9, versionName 1.5.0, minSdk 26, targetSdk 35 |
+| APK | 29,152,841 bytes |
+| SHA-256 | `e276dda68e7e14e70c50099f844941386abb63ba7ad917aec1cc0b3bad2b6afb` |
+| Badging | `com.zenora.music`, versionCode 10, versionName 1.5.1, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 
 Unit coverage includes the LRC/Enhanced-LRC/TTML parsers, YouTube Music
@@ -256,7 +256,7 @@ round-trip and formatters.
 
 ---
 
-## 8. Known limits (1.5.0)
+## 8. Known limits (1.5.1)
 
 - No Supabase project, Spotify app, Last.fm application or YouTube key was
   available while building, so the backend ships as deployable code and the

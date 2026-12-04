@@ -4,9 +4,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -39,6 +41,8 @@ data class PlayerUiState(
     val connected: Boolean = false,
     val current: Track? = null,
     val isPlaying: Boolean = false,
+    /** True while ExoPlayer is resolving/filling its buffer, e.g. the first seconds of a stream. */
+    val buffering: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val bufferedMs: Long = 0L,
@@ -87,10 +91,19 @@ class PlaybackConnection @Inject constructor(
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            _state.update { it.copy(buffering = playbackState == Player.STATE_BUFFERING) }
             if (playbackState == Player.STATE_ENDED) {
                 _state.update { it.copy(isPlaying = false) }
                 maybeAutoRadio()
             }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            val reason = error.cause?.message ?: error.message ?: "unknown error"
+            Log.w(TAG, "Playback failed: $reason", error)
+            _state.update { it.copy(isPlaying = false, buffering = false) }
+            // Keep it short: this sits above the player controls.
+            postMessage("Playback failed. ${reason.take(120)}", holdMs = ERROR_HOLD_MS)
         }
 
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
@@ -99,10 +112,6 @@ class PlaybackConnection @Inject constructor(
 
         override fun onRepeatModeChanged(repeatMode: Int) {
             _state.update { it.copy(repeatMode = repeatMode) }
-        }
-
-        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-            _state.update { it.copy(message = error.localizedMessage ?: "Playback error") }
         }
     }
 
@@ -250,7 +259,16 @@ class PlaybackConnection @Inject constructor(
 
     /** Surfaces a one-shot status in the mini/full player without changing the queue. */
     fun showMessage(text: String) {
+        postMessage(text)
+    }
+
+    /** Shows [text] and remembers to clear it, so it cannot stick around forever. */
+    private fun postMessage(text: String, holdMs: Long = MESSAGE_HOLD_MS) {
         _state.update { it.copy(message = text) }
+        scope.launch {
+            delay(holdMs)
+            _state.update { if (it.message == text) it.copy(message = null) else it }
+        }
     }
 
     /**
@@ -433,6 +451,9 @@ class PlaybackConnection @Inject constructor(
     }
 
     private companion object {
+        const val TAG = "ZenoraPlayback"
+        const val MESSAGE_HOLD_MS = 4_000L
+        const val ERROR_HOLD_MS = 8_000L
         const val SAVE_INTERVAL_MS = 5_000L
         const val KEY_PROVIDER_TYPE = "providerType"
         const val KEY_PROVIDER_ID = "providerId"

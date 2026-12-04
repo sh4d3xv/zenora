@@ -62,9 +62,17 @@ fun MiniPlayer(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = track.artistOrUnknown,
+                    text = when {
+                        state.message != null -> state.message
+                        state.buffering -> "Loading stream…"
+                        else -> track.artistOrUnknown
+                    },
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
+                    color = when {
+                        state.message != null -> MaterialTheme.colorScheme.error
+                        state.buffering -> MaterialTheme.colorScheme.primary
+                        else -> TextSecondary
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

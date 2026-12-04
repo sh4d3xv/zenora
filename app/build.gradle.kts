@@ -16,8 +16,8 @@ android {
         applicationId = "com.zenora.music"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.5.0"
+        versionCode = 10
+        versionName = "1.5.1"
 
         // Owner-level configuration. Read from local.properties (never committed)
         // or from -Pzenora.* Gradle properties. Empty defaults keep the app
