@@ -36,7 +36,9 @@ Status:
 - Migrasi Room v1->v2->v3 divalidasi terhadap schema ekspor, PASS.
 - APK terbangun dan dipasang di perangkat.
 - Database perangkat setelah pasang 1.5.2 tetap utuh (86 track, 50 history).
-- Validasi UI 1.5.2 belum dijalankan ulang karena perangkat terkunci.
+- Validasi device via MediaSession: play/pause/next bekerja; history lagu
+  YouTube tercatat dan baris tracks dibuat (history 50->53, tracks 86->87).
+- Yang belum: tombol favorit ditekan langsung, lirik, equalizer, sleep timer.
 
 
 1. ARTEFAK BUILD
@@ -155,13 +157,18 @@ P0 - Playback online
   (semua dari pengujian device 1.5.1, lihat ZENORA_LAPORAN_UJI_1.5.1.txt)
 
 P1 - Player dan queue
-  [~] Favorit track YouTube tersimpan (fix ensureTrackRow + test)
+  [x] History lagu YouTube tersimpan + baris tracks dibuat (device: history
+      50->53, tracks 86->87, "Starboy" YOUTUBE ikut ter-join dengan judul)
+  [~] Favorit track YouTube (memakai ensureTrackRow yang sama; tombol favorit
+      belum ditekan langsung di device)
   [~] Queue restore tidak lompat lagu (fix remap + test)
   [~] Shuffle/repeat tersimpan (fix persist force)
+  [x] Next/queue maju via media button (device: item 5->6, metadata benar)
+  [x] Notifikasi/lock screen: MediaSession aktif, play/pause bekerja
   [ ] Lirik sinkron/offset di device
   [ ] Equalizer preset terdengar di device
   [ ] Sleep timer berhenti tepat waktu di device
-  [ ] Notifikasi/lock screen, headset/Bluetooth di device
+  [ ] Headset/Bluetooth audio (butuh perangkat eksternal)
 
 P2 - Library lokal
   [x] Songs/Albums/Artists, putar lokal, history (device 1.5.1)
@@ -188,12 +195,29 @@ Tidak bisa diuji sekarang:
 
 6. CATATAN PENGUJIAN DEVICE
 --------------------------------------------------------------------------------
-APK 1.5.2 dipasang dengan pm install -r. Setelah pemasangan, database
-diperiksa langsung dan isinya utuh. Namun validasi UI (favorit, lirik,
-equalizer, sleep timer, lock screen) belum dijalankan ulang pada 1.5.2 karena
-perangkat dalam keadaan terkunci saat sesi validasi. Perbaikan 1.5.2 sudah
-tertutup oleh unit test dan validasi migrasi; pengujian visual di perangkat
-diserahkan ke owner saat perangkat terbuka.
+APK 1.5.2 dipasang dengan pm install -r. Perangkat memiliki kunci layar
+(deviceLocked=1), jadi pengujian dilakukan lewat MediaSession dan database,
+bukan dengan membuka UI penuh.
+
+Hasil yang benar-benar diamati:
+
+1. MediaSession aktif (Media button session = com.zenora.music), metadata
+   "Blinding Lights — Leo", state PAUSED di posisi 53,281 ms, actions lengkap
+   (play/pause/next/prev/seek). Ini membuktikan kontrol notifikasi/lock-screen
+   terdaftar di sistem.
+2. KEYCODE_MEDIA_PLAY -> state PLAYING (buffered 114,623 ms); KEYCODE_MEDIA_PAUSE
+   -> state PAUSED di posisi 55,442 ms. Play/pause via tombol media bekerja.
+3. KEYCODE_MEDIA_NEXT -> active item 5 -> 6, metadata berubah menjadi
+   "Starboy (feat. Daft Punk) — The Weeknd". Next memajukan antrean.
+4. Database setelah pemutaran: history 50 -> 53, tracks 86 -> 87. Baris
+   "Starboy (feat. Daft Punk)" tersimpan sebagai
+   id=youtube:3_g2un5M350, source=YOUTUBE, dan join history menampilkan
+   judul/artis dengan benar. Inilah bukti perbaikan ensureTrackRow /
+   recordPlay(Track) bekerja: sebelumnya entri history lagu stream tidak punya
+   baris tracks sehingga join kosong.
+
+Belum diuji (butuh UI/perangkat tambahan): tombol favorit ditekan langsung,
+lirik sinkron/offset, equalizer terdengar, sleep timer, headset/Bluetooth.
 
 
 7. LANGKAH BERIKUTNYA

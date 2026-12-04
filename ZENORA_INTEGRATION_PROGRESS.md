@@ -447,6 +447,19 @@ Pemeriksaan database nyata di perangkat setelah pasang 1.5.2: `tracks=86`,
 `history=50`, `lyrics_cache=20`, `playback_state=1`, `user_version=3` — data
 1.5.1 tidak hilang.
 
+Validasi device lewat MediaSession (perangkat terkunci, jadi tanpa UI penuh):
+
+- MediaSession `com.zenora.music` aktif dengan metadata dan actions lengkap
+  (play/pause/next/prev/seek) — kontrol notifikasi/lock-screen terdaftar.
+- `KEYCODE_MEDIA_PLAY` → PLAYING; `KEYCODE_MEDIA_PAUSE` → PAUSED; posisi maju.
+- `KEYCODE_MEDIA_NEXT` → item 5→6, metadata "Starboy — The Weeknd".
+- Setelah pemutaran: `history` 50→53, `tracks` 86→87; "Starboy" tersimpan
+  sebagai `youtube:3_g2un5M350` (YOUTUBE) dan join history menampilkan
+  judul/artis — bukti `ensureTrackRow`/`recordPlay(Track)` bekerja.
+
+Belum diuji: tekan tombol favorit langsung, lirik, equalizer, sleep timer,
+headset/Bluetooth.
+
 | Perintah | Hasil |
 | --- | --- |
 | `python3 tools/validate_room_migrations.py` | **PASS** |
@@ -483,13 +496,14 @@ decode legacy), dan round-trip backup yang menyertakan profil AutoEQ.
 1. **Runtime playback YouTube di device** sudah lolos untuk 1.5.1: audio
    online >1 menit, seek, pause/resume, next, queue, error mode pesawat dan
    pemulihan, serta playback lokal (lihat `ZENORA_LAPORAN_UJI_1.5.1.txt`).
-   Perbaikan P1–P4 1.5.2 belum dijalankan ulang di device karena perangkat
-   terkunci saat validasi; kegagalan tetap tampil sebagai pesan playback.
+   Untuk 1.5.2, MediaSession device memvalidasi play/pause/next dan pencatatan
+   history lagu YouTube; pengujian UI penuh belum dijalankan karena kunci layar.
 2. **Migrasi Room 2→3** kini divalidasi oleh `tools/validate_room_migrations.py`
    (v1→v2→v3 cocok dengan schema v3, data terjaga) dan database nyata di
    perangkat tetap `user_version=3` dengan 86 track setelah pasang 1.5.2.
-3. **Lock-screen/Bluetooth, notifikasi** belum diuji ulang pada 1.5.2; restore
-   queue kini diuji unit (`PlaybackQueueTest`).
+3. **Notifikasi/lock-screen** tervalidasi lewat MediaSession (actions lengkap,
+   play/pause/next bekerja). **Bluetooth/headset** belum diuji; restore queue
+   diuji unit (`PlaybackQueueTest`).
 4. **Spotify OAuth/import** butuh Client ID owner dan akun; tidak tersedia.
 5. **Provider lyrics jaringan** belum diuji live; parser dan matching sudah
    diuji unit. Beberapa host (LyricsPlus, KuGou, Megalobiz) bisa berubah

@@ -294,9 +294,11 @@ so an entity change without a matching migration fails the build.
   emulator or with Google Assistant.
 - Runtime playback (online YouTube >1 min, seek, pause/resume, next, queue,
   offline error, recovery) and local playback were verified on a physical
-  device for 1.5.1. The 1.5.2 changes are covered by unit tests and the Room
-  migration check; the new P1–P4 fixes were not re-run on device in this build
-  because the device was locked at validation time.
+  device for 1.5.1. For 1.5.2, device MediaSession validation confirmed
+  play/pause/next and YouTube history persistence (a streamed track now gets a
+  `tracks` row: history 50→53, tracks 86→87). The favorite button, lyrics,
+  equalizer, sleep timer and headset/Bluetooth were not re-run on device
+  because the device was locked during validation.
 - Podcasts, downloads, listening-together, widgets, music recognition and
   alarms are not implemented in 1.5.2.
 

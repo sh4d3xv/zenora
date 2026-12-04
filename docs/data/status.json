@@ -33,7 +33,7 @@
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "99 unit test hijau; migrasi Room v1→v2→v3 divalidasi terhadap schema; playback 1.5.1 lolos di device, fix P1–P4 1.5.2 menunggu validasi device"
+      "detail": "99 unit test hijau; migrasi Room v1→v2→v3 divalidasi; device 1.5.2: MediaSession play/pause/next + history lagu YouTube tercatat; UI lirik/equalizer/sleep timer/favorit belum diuji"
     },
     {
       "id": 6,
@@ -159,7 +159,7 @@
   "activity": [
     {
       "at": "2026-12-04",
-      "text": "Build 1.5.2: audit P1–P4 + perbaikan. Favorit/history track YouTube kini membuat baris tracks lebih dulu; search history berurutan (migrasi dari set lama); restore backup atomik + menyaring baris tanpa track; index queue yang dipulihkan dipetakan ulang; equalizer/AutoEQ ikut di-backup. 99 test hijau, migrasi Room v1→v2→v3 divalidasi."
+      "text": "Build 1.5.2: audit P1–P4 + perbaikan. Favorit/history track YouTube kini membuat baris tracks lebih dulu; search history berurutan (migrasi dari set lama); restore backup atomik + menyaring baris tanpa track; index queue yang dipulihkan dipetakan ulang; equalizer/AutoEQ ikut di-backup. 99 test hijau, migrasi Room v1→v2→v3 divalidasi. Device: MediaSession play/pause/next bekerja, history lagu YouTube tercatat (50→53) dan baris tracks dibuat (86→87)."
     },
     {
       "at": "2026-12-04",

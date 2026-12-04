@@ -35,9 +35,11 @@ Perbaikan utama 1.5.2:
 Database perangkat setelah pasang 1.5.2 tetap utuh: 86 track, 50 history,
 20 lyrics cache, playback_state ada, `user_version=3`.
 
-Belum diuji ulang di device pada 1.5.2 (perangkat terkunci saat validasi):
-lirik, equalizer, sleep timer, notifikasi/lock-screen, playlist import,
-appearance. Playback 1.5.1 sudah lolos di device.
+Validasi device 1.5.2 via MediaSession (perangkat terkunci, tanpa UI penuh):
+MediaSession aktif dengan metadata + actions, play/pause/next bekerja, history
+lagu YouTube tercatat dan baris tracks dibuat (history 50→53, tracks 86→87,
+"Starboy" = `youtube:3_g2un5M350`). Belum diuji: tekan tombol favorit langsung,
+lirik, equalizer, sleep timer, playlist import, appearance, headset/Bluetooth.
 
 ## 1.5.1 — playback online langsung
 
