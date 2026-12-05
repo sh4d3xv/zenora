@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -240,7 +241,9 @@ fun PlayerScreen(
                 colors = SliderDefaults.colors(
                     thumbColor = MaterialTheme.colorScheme.primary,
                     activeTrackColor = MaterialTheme.colorScheme.primary,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.12f)
+                    // Deriving from the scheme keeps the rail visible in the
+                    // light theme, where a white 12% overlay disappears.
+                    inactiveTrackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.30f)
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -546,10 +549,11 @@ fun PlayerScreen(
                                         if (selected) {
                                             MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                                         } else {
-                                            Color.White.copy(alpha = 0.06f)
+                                            MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
                                         }
                                     )
                                     .clickable { viewModel.applyEqualizerPreset(preset.name) }
+                                    .heightIn(min = 44.dp)
                                     .padding(horizontal = 14.dp, vertical = 8.dp)
                             )
                             Spacer(Modifier.width(8.dp))
@@ -634,13 +638,17 @@ private fun PlayerAction(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            // 56dp keeps the four quick actions comfortably tappable without
+            // making the bottom of the player feel crowded.
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.Center
     ) {
-        Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.height(3.dp))
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = TextTertiary)
+        Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(23.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
     }
 }
 

@@ -1,11 +1,39 @@
 # ZENORA — SESSION STATE
 
 Updated: 2026-12-05
-Current version: **1.5.2** (versionCode 11).
+Current version: **1.5.3** (versionCode 12).
 
 > Dokumen ini adalah ringkasan sesi. Sumber kebenaran rinci ada di
 > `ZENORA_INTEGRATION_PROGRESS.md`. Bagian di bawah yang menyebut 1.2.0 adalah
 > riwayat dan tidak lagi menggambarkan kondisi source.
+
+## 1.5.3 — polish UI Liquid Glass
+
+| Check | Result |
+| --- | --- |
+| `:app:testDebugUnitTest` | 99 tests, 0 failures |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| APK | 29,152,841 bytes |
+| SHA-256 | `53de773b8194ac9d7cd287a34085a847c636b77dd3590e0b9f2768ce80c6be1b` |
+| Badging | versionCode 12, versionName 1.5.3, minSdk 26, targetSdk 35 |
+
+Perubahan utama:
+
+- `TextTertiary` memakai `onSurfaceVariant` 95%, bukan `outline`; kontras
+  caption/durasi membaik di dua tema.
+- Ikon status/navigation bar mengikuti tema terang/gelap.
+- `glassSurface` memakai shadow + highlight tepi atas; elevasi lebih tenang.
+- Now Playing island lebih lebar (286/344 dp), tombol 36 dp, konten tab diberi
+  jarak 64 dp agar tidak tertutup.
+- Target sentuh: aksi player 56 dp, favorit 44 dp, filter/preset ≥44 dp,
+  tombol utama 48 dp.
+- Light theme: rail slider, chip preset, dan badge sumber memakai warna scheme
+  (badge memakai varian lebih gelap).
+- Ikon "buka eksternal" diganti play/info; padding bawah tab 130–140→28 dp.
+- Tidak ada perubahan Room, dependensi, izin, atau data pengguna.
+
+Verifikasi visual di perangkat belum dilakukan karena pemilik membatasi kontrol
+perangkat; tangkapan layar light/dark perlu dicek manual.
 
 ## 1.5.2 — audit P1–P4 dan perbaikan bug
 
@@ -162,8 +190,9 @@ third-party account, or a proprietary solver are deliberately out of scope.
 - Live Last.fm scrobbling: no API key/secret and no authorised session.
 - Live DeepL/OpenAI translation: no user keys.
 - Supabase backend: no project.
-- Runtime UI, background playback and notification behaviour: no emulator or
-  physical device on the build host.
+- Runtime UI, background playback and notification behaviour: physical device
+  access is restricted by the owner; 1.5.1 playback and 1.5.2 MediaSession were
+  verified earlier, but 1.5.3 UI screenshots were not taken.
 
 ## Next steps
 

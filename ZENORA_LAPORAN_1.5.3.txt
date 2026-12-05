@@ -1,0 +1,101 @@
+ZENORA 1.5.3 — LAPORAN POLISH UI
+================================
+Tanggal : 2026-12-05
+Paket   : com.zenora.music
+Versi   : 1.5.3 (versionCode 12)
+Lisensi : GPL-3.0
+
+1. TUJUAN
+---------
+Memperbaiki kualitas visual dan aksesibilitas UI Liquid Glass yang sudah ada,
+tanpa mengubah arsitektur, data pengguna, atau perilaku playback.
+
+2. PERUBAHAN
+-----------
+A. Token warna & kontras
+   - TextTertiary tidak lagi memakai colorScheme.outline (warna garis rambut
+     yang terlalu pudar) tetapi onSurfaceVariant 95%. Caption, durasi, subtitle
+     kartu, dan label kecil kini terbaca di tema terang maupun gelap.
+   - Ikon status bar dan navigation bar mengikuti tema aktif melalui
+     WindowCompat; sebelumnya ikon putih menghilang di tema terang.
+
+B. Liquid Glass
+   - glassSurface kini memakai shadow lembut + highlight gradien pada tepi atas
+     dan outline tipis, sehingga panel terasa berdimensi tanpa backdrop blur
+     yang mahal.
+   - Elevasi diturunkan (5/10 dp) agar panel tidak terlihat seperti kartu
+     melayang di atas konten.
+   - Artwork diberi hairline border agar tepinya tegas di atas panel kaca.
+
+C. Now Playing island & inset
+   - Lebar pill compact 268→286 dp, expanded 322→344 dp.
+   - Tombol island 28→36 dp agar nyaman disentuh; ikon tetap 18 dp.
+   - Konten tab diberi jarak atas 64 dp saat island tampil sehingga pill tidak
+     menutupi header/konten.
+
+D. Target sentuh
+   - Aksi cepat player (Favorite/Lyrics/Equalizer/Sleep) minimal 56 dp.
+   - Tombol favorit daftar track 44 dp, tombol menu 40 dp.
+   - Filter pill, chip preset equalizer, dan tombol utama minimal 44–48 dp.
+
+E. Perbaikan tema terang
+   - Rail slider memakai outline scheme, bukan putih 12% yang tak terlihat.
+   - Chip preset equalizer memakai outline scheme, bukan putih 6%.
+   - Badge sumber Spotify/YouTube memakai varian lebih gelap di tema terang
+     agar kontras teks mencukupi; tema gelap tetap memakai warna vivid.
+
+F. Semantik & kerapian
+   - Ikon "buka eksternal" pada track/Home diganti ikon play/info karena track
+     diputar di dalam ZENORA, bukan di aplikasi lain.
+   - Padding bawah berlebih 130–140 dp pada Home, Discover, Library, Search,
+     dan Profile dikurangi menjadi 28 dp; bottom bar sudah dihitung Scaffold.
+   - Mini player: progress rail memakai outline scheme, bukan putih transparan.
+
+3. FILE YANG DIUBAH
+-------------------
+- app/src/main/java/com/zenora/music/ui/theme/Color.kt
+- app/src/main/java/com/zenora/music/ui/theme/Theme.kt
+- app/src/main/java/com/zenora/music/ui/components/Common.kt
+- app/src/main/java/com/zenora/music/ui/components/NowPlayingIsland.kt
+- app/src/main/java/com/zenora/music/ui/components/MiniPlayer.kt
+- app/src/main/java/com/zenora/music/ui/components/TrackComponents.kt
+- app/src/main/java/com/zenora/music/ui/ZenoraRoot.kt
+- app/src/main/java/com/zenora/music/ui/screens/home/HomeScreen.kt
+- app/src/main/java/com/zenora/music/ui/screens/discover/DiscoverScreen.kt
+- app/src/main/java/com/zenora/music/ui/screens/library/LibraryScreen.kt
+- app/src/main/java/com/zenora/music/ui/screens/search/SearchScreen.kt
+- app/src/main/java/com/zenora/music/ui/screens/profile/ProfileScreen.kt
+- app/src/main/java/com/zenora/music/ui/screens/player/PlayerScreen.kt
+- app/build.gradle.kts (versionCode 12 / 1.5.3)
+- README.md, dokumen progres, status dashboard
+
+4. VERIFIKASI
+-------------
+| Pemeriksaan                    | Hasil                        |
+| ------------------------------ | ---------------------------- |
+| compileDebugKotlin             | BUILD SUCCESSFUL             |
+| testDebugUnitTest              | 99 test, 0 failure, 0 error  |
+| assembleDebug                  | BUILD SUCCESSFUL             |
+| APK                            | 29.152.841 byte              |
+| SHA-256                        | 53de773b8194ac9d7cd287a34085a847c636b77dd3590e0b9f2768ce80c6be1b |
+| Badging                        | versionCode 12, versionName 1.5.3, minSdk 26, targetSdk 35 |
+| Migrasi Room                   | tools/validate_room_migrations.py PASS (tidak berubah) |
+
+Tidak ada perubahan skema Room, dependensi, izin, atau kredensial pada rilis
+ini.
+
+5. BATASAN
+----------
+- Verifikasi visual di perangkat fisik tidak dijalankan karena pemilik
+  membatasi kontrol perangkat. Perubahan diverifikasi lewat kompilasi, unit
+  test, dan pembacaan layout; tangkapan layar light/dark perlu dicek manual.
+- Tidak ada uji baru karena rilis ini hanya mengubah UI; 99 test lama tetap
+  menjadi jaring pengaman perilaku non-UI.
+
+6. LANGKAH BERIKUTNYA
+---------------------
+1. Buka ZENORA di perangkat, cek Home, Now Playing, Lyrics, Equalizer, dan
+   Sleep timer di tema terang dan gelap.
+2. Uji Favorit/Lyrics/Equalizer/Sleep timer/Import playlist secara manual.
+3. Lanjutkan item P1–P4 yang masih terblokir kredensial (Spotify OAuth,
+   Last.fm, translation, Android Auto head unit, Bluetooth headset).

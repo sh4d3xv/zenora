@@ -1,6 +1,7 @@
 package com.zenora.music.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,9 +18,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -66,7 +68,9 @@ fun Artwork(
                 Brush.linearGradient(
                     listOf(Cyan.copy(alpha = 0.35f), Violet.copy(alpha = 0.35f), InkElevated)
                 )
-            ),
+            )
+            // A hairline keeps artwork edges crisp against the glass panels.
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f), shape),
         contentAlignment = Alignment.Center
     ) {
         if (model != null) {
@@ -91,7 +95,13 @@ fun Artwork(
 fun SourceBadge(source: TrackSource) {
     if (source == TrackSource.LOCAL) return
     val label = if (source == TrackSource.SPOTIFY) "SPOTIFY" else "YOUTUBE"
-    val tint = if (source == TrackSource.SPOTIFY) Color(0xFF1DB954) else Color(0xFFFF5A5F)
+    // Brand hues at full saturation fail contrast on the light theme, so the
+    // darker variants are used there while dark mode keeps the vivid colours.
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val tint = when (source) {
+        TrackSource.SPOTIFY -> if (dark) Color(0xFF1DB954) else Color(0xFF0F7A36)
+        else -> if (dark) Color(0xFFFF6B70) else Color(0xFFC0353B)
+    }
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
@@ -138,7 +148,7 @@ fun TrackRow(
                 if (!track.playable) {
                     Spacer(Modifier.width(6.dp))
                     Icon(
-                        imageVector = Icons.Rounded.OpenInNew,
+                        imageVector = Icons.Rounded.Info,
                         contentDescription = "Metadata only",
                         tint = TextTertiary,
                         modifier = Modifier.size(13.dp)
@@ -169,17 +179,17 @@ fun TrackRow(
             )
         }
         if (isFavorite != null && onToggleFavorite != null) {
-            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(38.dp)) {
+            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(44.dp)) {
                 Icon(
                     imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     contentDescription = if (isFavorite) "Remove favorite" else "Add favorite",
                     tint = if (isFavorite) MaterialTheme.colorScheme.primary else TextTertiary,
-                    modifier = Modifier.size(19.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
         if (onMore != null) {
-            IconButton(onClick = onMore, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onMore, modifier = Modifier.size(40.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.MoreVert,
                     contentDescription = "More actions",

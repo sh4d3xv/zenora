@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,8 +27,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,9 +47,24 @@ fun Modifier.glassSurface(
     strong: Boolean = false
 ): Modifier {
     val scheme = MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() < 0.5f
     val topAlpha = if (strong) 0.95f else 0.70f
     val bottomAlpha = if (strong) 0.80f else 0.50f
+    // A light top edge and a soft drop shadow give the translucent panel depth
+    // without the cost (and API 31 requirement) of a real backdrop blur.
+    val highlight = if (dark) {
+        Color.White.copy(alpha = 0.18f)
+    } else {
+        Color.White.copy(alpha = 0.85f)
+    }
     return this
+        .shadow(
+            elevation = if (strong) 10.dp else 5.dp,
+            shape = shape,
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = if (dark) 0f else 0.10f),
+            spotColor = Color.Black.copy(alpha = if (dark) 0.35f else 0.16f)
+        )
         .clip(shape)
         .background(
             Brush.verticalGradient(
@@ -58,7 +76,9 @@ fun Modifier.glassSurface(
         )
         .border(
             width = 1.dp,
-            color = scheme.outline.copy(alpha = 0.35f),
+            brush = Brush.verticalGradient(
+                listOf(highlight, scheme.outline.copy(alpha = 0.28f))
+            ),
             shape = shape
         )
 }
@@ -106,15 +126,20 @@ fun SectionHeader(
             }
         }
         if (actionLabel != null && onAction != null) {
-            Text(
-                text = actionLabel,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+            Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .clickable(onClick = onAction)
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            )
+                    .heightIn(min = 40.dp)
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }
@@ -229,6 +254,7 @@ fun ZenoraButton(
         modifier = modifier
             .then(base)
             .clickable(onClick = onClick)
+            .heightIn(min = 48.dp)
             .padding(horizontal = 22.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -266,7 +292,9 @@ fun FilterPill(
                 }
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,

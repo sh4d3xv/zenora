@@ -1,8 +1,8 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "1.5.2",
-  "updatedAt": "2026-12-04T18:07:56Z",
+  "version": "1.5.3",
+  "updatedAt": "2026-12-05T01:40:00Z",
   "overallPercent": 98,
   "phases": [
     {
@@ -33,13 +33,13 @@
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "99 unit test hijau; migrasi Room v1→v2→v3 divalidasi; device 1.5.2: MediaSession play/pause/next + history lagu YouTube tercatat; UI lirik/equalizer/sleep timer/favorit belum diuji"
+      "detail": "99 unit test hijau; migrasi Room v1→v2→v3 divalidasi; device 1.5.2: MediaSession play/pause/next + history lagu YouTube; polish UI 1.5.3 lolos kompilasi/test, tangkapan layar belum diambil"
     },
     {
       "id": 6,
       "name": "Final Report",
       "status": "pending",
-      "detail": "APK 1.5.2 (versionCode 11), hash, lisensi, sisa isu"
+      "detail": "APK 1.5.3 (versionCode 12), hash, lisensi, sisa isu"
     }
   ],
   "features": [
@@ -154,9 +154,25 @@
     {
       "name": "Atomic backup restore",
       "status": "done"
+    },
+    {
+      "name": "Liquid Glass depth & theme-aware system bars",
+      "status": "done"
+    },
+    {
+      "name": "44–56 dp touch targets",
+      "status": "done"
+    },
+    {
+      "name": "Light-theme contrast fixes",
+      "status": "done"
     }
   ],
   "activity": [
+    {
+      "at": "2026-12-05",
+      "text": "Build 1.5.3: polish UI Liquid Glass. TextTertiary tidak lagi memakai outline; ikon status/navigation bar mengikuti tema; panel kaca memakai highlight tepi + shadow; island 286/344 dp dan konten tab diberi jarak 64 dp; target sentuh 44–56 dp; rail slider, chip preset, dan badge sumber diperbaiki untuk tema terang; padding bawah tab 130–140→28 dp. 99 test hijau, APK 29.152.841 byte, SHA-256 53de773b…be1b. Verifikasi visual perangkat belum dilakukan karena kontrol perangkat dibatasi."
+    },
     {
       "at": "2026-12-04",
       "text": "Build 1.5.2: audit P1–P4 + perbaikan. Favorit/history track YouTube kini membuat baris tracks lebih dulu; search history berurutan (migrasi dari set lama); restore backup atomik + menyaring baris tanpa track; index queue yang dipulihkan dipetakan ulang; equalizer/AutoEQ ikut di-backup. 99 test hijau, migrasi Room v1→v2→v3 divalidasi. Device: MediaSession play/pause/next bekerja, history lagu YouTube tercatat (50→53) dan baris tracks dibuat (86→87)."
@@ -220,15 +236,15 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 1.5.2 berhasil dibangun lokal (29.152.841 byte)",
+    "detail": "APK debug 1.5.3 berhasil dibangun lokal (29.152.841 byte), SHA-256 53de773b…be1b",
     "commit": "",
-    "at": "2026-12-04T18:07:56Z"
+    "at": "2026-12-05T01:40:00Z"
   },
   "tests": {
     "status": "success",
     "detail": "99 test, 0 gagal",
     "count": 99,
-    "at": "2026-12-04T18:07:56Z"
+    "at": "2026-12-05T01:40:00Z"
   },
   "license": "GPL-3.0"
 }

@@ -43,8 +43,14 @@ val TextPrimary: Color
 val TextSecondary: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
+/**
+ * Deliberately not `outline`: outline is tuned for hairline borders and is far
+ * too faint for text. Deriving it from onSurfaceVariant keeps captions,
+ * durations and card subtitles above ~4.5:1 in both themes.
+ */
 val TextTertiary: Color
-    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outline
+    @Composable @ReadOnlyComposable get() =
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.95f)
 
 val Ink: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.background

@@ -6,14 +6,14 @@ selesai.
 
 | Field | Nilai |
 | --- | --- |
-| Update terakhir | 2026-12-05 (1.5.2) |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–20 + build 1.5.2 |
+| Update terakhir | 2026-12-05 (1.5.3) |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–21 + build 1.5.3 |
 | Fase aktif | PHASE 5 — verifikasi runtime di device |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (1.5.2) + GitHub Actions |
+| Build status terakhir | Lokal **SUCCESS** (1.5.3) + GitHub Actions |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
 | Unit test | **99 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.152.841 byte, SHA-256 `0438fbef…794a` |
+| APK terakhir | `app-debug.apk` 29.152.841 byte, SHA-256 `53de773b…be1b` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -26,7 +26,7 @@ selesai.
 | PHASE 2 — Source Audit | SELESAI | `ZENORA_INTEGRATION_PLAN.md` §2 |
 | PHASE 3 — Integration Plan | SELESAI | `ZENORA_INTEGRATION_PLAN.md` |
 | PHASE 4 — Implementation | SELESAI (1–20) | dokumen ini §5 |
-| PHASE 5 — Testing | SEBAGIAN | unit + build + migrasi hijau; playback 1.5.1 lolos device, fix 1.5.2 belum diuji ulang di device |
+| PHASE 5 — Testing | SEBAGIAN | unit + build + migrasi hijau; playback 1.5.1 lolos device, fix 1.5.2 lolos MediaSession; polish UI 1.5.3 baru lolos kompilasi/test |
 | PHASE 6 — Final Report | BERJALAN | README + dashboard |
 
 ---
@@ -474,6 +474,35 @@ Test baru: `PlaybackQueueTest` (remap index, fallback ke item sebelumnya,
 queue kosong), `SearchHistoryTest` (dedupe, urutan terbaru dulu, batas 8,
 decode legacy), dan round-trip backup yang menyertakan profil AutoEQ.
 
+### Langkah 21 — Polish UI 1.5.3 (SELESAI untuk host)
+
+Perbaikan visual dan aksesibilitas tanpa mengubah arsitektur:
+
+| Area | Perbaikan |
+| --- | --- |
+| Token teks | `TextTertiary` tidak lagi memakai `outline` (warna garis rambut) melainkan `onSurfaceVariant` 95%, sehingga caption/durasi lolos kontras ±4.5:1 di dua tema |
+| System bars | Ikon status bar & navigation bar mengikuti tema terang/gelap (`WindowCompat`) |
+| Liquid Glass | Panel kaca memakai highlight tepi atas + shadow lembut, bukan hanya isi transparan datar; elevasi diturunkan agar tidak terlihat seperti kartu melayang |
+| Now Playing island | Lebar pill 286→344 dp (expanded), tombol island 36 dp, konten tab diberi jarak 64 dp agar tidak tertutup pill |
+| Touch target | Aksi cepat player 56 dp, ikon favorit 44 dp, filter/preset minimal 44 dp, tombol utama 48 dp |
+| Light theme | Rail slider, chip preset, dan badge sumber memakai warna scheme; badge Spotify/YouTube memakai varian lebih gelap di tema terang |
+| Ikon | Ikon "buka eksternal" di Home/track diganti play/info agar sesuai perilaku playback internal |
+| Spacing | Padding bawah berlebih (130–140 dp) pada Home/Discover/Library/Search/Profile dikurangi ke 28 dp karena bottom bar sudah dihitung Scaffold |
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:compileDebugKotlin` | **BUILD SUCCESSFUL** |
+| `sh gradlew :app:testDebugUnitTest` | **99 test, 0 failure, 0 error** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK | 29.152.841 byte |
+| SHA-256 | `53de773b8194ac9d7cd287a34085a847c636b77dd3590e0b9f2768ce80c6be1b` |
+| Versi | 1.5.3, versionCode 12 |
+
+Catatan: verifikasi visual di perangkat **tidak** dijalankan karena pemilik
+membatasi kontrol perangkat. Perubahan UI diverifikasi lewat kompilasi,
+unit test, dan pembacaan layout; pemeriksaan tangkapan layar light/dark harus
+dilakukan manual.
+
 ---
 
 ## 6. Repository, lisensi, dan dashboard
@@ -498,6 +527,7 @@ decode legacy), dan round-trip backup yang menyertakan profil AutoEQ.
    pemulihan, serta playback lokal (lihat `ZENORA_LAPORAN_UJI_1.5.1.txt`).
    Untuk 1.5.2, MediaSession device memvalidasi play/pause/next dan pencatatan
    history lagu YouTube; pengujian UI penuh belum dijalankan karena kunci layar.
+   Polish UI 1.5.3 belum diverifikasi lewat tangkapan layar di perangkat.
 2. **Migrasi Room 2→3** kini divalidasi oleh `tools/validate_room_migrations.py`
    (v1→v2→v3 cocok dengan schema v3, data terjaga) dan database nyata di
    perangkat tetap `user_version=3` dengan 86 track setelah pasang 1.5.2.

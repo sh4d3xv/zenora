@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Explore
@@ -168,6 +167,9 @@ private fun MainShell(
     val playerState by playerViewModel.state.collectAsStateWithLifecycle()
     val backStackEntry by tabNav.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    // The floating island is an overlay, so the scrollable content must start
+    // below it instead of rendering underneath the pill.
+    val islandVisible = islandEnabled && playerState.current != null
 
     val play: (List<com.zenora.music.domain.model.Track>, Int) -> Unit = { tracks, index ->
         playerViewModel.playQueue(tracks, index)
@@ -239,7 +241,9 @@ private fun MainShell(
             NavHost(
                 navController = tabNav,
                 startDestination = "home",
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = if (islandVisible) 64.dp else 0.dp)
             ) {
                 composable("home") {
                     HomeScreen(
@@ -293,15 +297,13 @@ private fun MainShell(
                 }
             }
 
-            if (islandEnabled && playerState.current != null) {
+            if (islandVisible) {
                 NowPlayingIsland(
                     state = playerState,
                     onOpen = onOpenPlayer,
                     onToggle = playerViewModel::togglePlayPause,
                     onNext = playerViewModel::next,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .statusBarsPadding()
+                    modifier = Modifier.align(Alignment.TopCenter)
                 )
             }
         }

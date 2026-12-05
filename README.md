@@ -9,7 +9,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 **Live progress dashboard:** https://sh4d3xv.github.io/zenora/
 
 - Package: `com.zenora.music`
-- Version: **1.5.2** (versionCode 11) — P1–P4 audit fixes: favorites/history for streamed tracks, ordered search history, atomic backup restore, queue-restore index remap
+- Version: **1.5.3** (versionCode 12) — UI polish: readable text tokens, glass depth, island/inset fixes, state-bar contrast, 44–56 dp touch targets, light-theme fixes for sliders, badges and presets
 - minSdk 26 · targetSdk 35 · compileSdk 35
 - Kotlin 2.0.21 · Jetpack Compose (Material 3) · Media3 1.5.0 · Room 2.6.1 ·
   Hilt 2.52 · DataStore · OkHttp
@@ -199,13 +199,21 @@ block. Nothing is translated unless the user taps **Translate**.
   generous but not empty spacing.
 - Light and dark palettes, plus OLED pure black. No Apple assets, logos or
   typefaces are used.
+- Liquid Glass surfaces now use a light top edge plus a soft shadow instead of a
+  flat translucent fill, so panels keep depth in both themes without a costly
+  backdrop blur.
+- Text tokens derive from `onBackground` / `onSurfaceVariant`; captions and
+  durations no longer use the hairline `outline` colour. Status-bar and
+  navigation-bar icons follow the active theme.
+- Touch targets: quick actions 56 dp, icon buttons 40–44 dp, filter pills and
+  preset chips at least 44 dp.
 - Home sections: Featured albums, Made for you (library-derived), Recently
   played, Trending (YouTube Music), Recommended playlists, Popular artists.
 - One compact permission banner, shown only while the audio permission is
   actually missing. No duplicate permission buttons.
 - Now-playing island: in-app pill under the status bar with artwork, title,
   artist, animated waveform, play/pause, next, expand/collapse and progress.
-  It is not a system status-bar replacement.
+  It is not a system status-bar replacement, and tab content starts below it.
 - Persistent mini player above the bottom navigation.
 - Playlist detail can share an M3U through any installed app.
 
@@ -235,7 +243,7 @@ fallback is not enabled.
 
 ---
 
-## 7. Verification (1.5.2)
+## 7. Verification (1.5.3)
 
 | Check | Result |
 | --- | --- |
@@ -243,8 +251,8 @@ fallback is not enabled.
 | `:app:testDebugUnitTest` | 99 tests, 0 failures |
 | Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3 matches exported schema, sample rows preserved |
 | APK | 29,152,841 bytes |
-| SHA-256 | `0438fbef37cb9990bcc009b6b8136026032992bff52ba9ce4fe01183f24a794a` |
-| Badging | `com.zenora.music`, versionCode 11, versionName 1.5.2, minSdk 26, targetSdk 35 |
+| SHA-256 | `53de773b8194ac9d7cd287a34085a847c636b77dd3590e0b9f2768ce80c6be1b` |
+| Badging | `com.zenora.music`, versionCode 12, versionName 1.5.3, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 
 Unit coverage includes the LRC/Enhanced-LRC/TTML parsers, YouTube Music
@@ -261,7 +269,7 @@ so an entity change without a matching migration fails the build.
 
 ---
 
-## 8. Known limits (1.5.2)
+## 8. Known limits (1.5.3)
 
 - No Supabase project, Spotify app, Last.fm application or YouTube key was
   available while building, so the backend ships as deployable code and the
@@ -299,8 +307,11 @@ so an entity change without a matching migration fails the build.
   `tracks` row: history 50→53, tracks 86→87). The favorite button, lyrics,
   equalizer, sleep timer and headset/Bluetooth were not re-run on device
   because the device was locked during validation.
+- The 1.5.3 UI polish is compile- and test-verified only. Screenshot-level
+  checks on the physical device were intentionally not run because the owner
+  restricted device control; light/dark appearance should be reviewed manually.
 - Podcasts, downloads, listening-together, widgets, music recognition and
-  alarms are not implemented in 1.5.2.
+  alarms are not implemented in 1.5.3.
 
 ---
 

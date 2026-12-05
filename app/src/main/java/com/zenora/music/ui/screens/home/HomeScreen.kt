@@ -23,7 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -103,7 +103,7 @@ fun HomeScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 140.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
@@ -153,7 +153,16 @@ fun HomeScreen(
             item { ScanStatusRow("Scanning your device…", showSpinner = true) }
         }
         (scanState as? ScanState.Done)?.let {
-            item { ScanStatusRow("Library updated · ${it.count} tracks", showSpinner = false) }
+            item {
+                ScanStatusRow(
+                    message = if (it.count > 0) {
+                        "Library updated · ${it.count} new tracks"
+                    } else {
+                        "Library is up to date"
+                    },
+                    showSpinner = false
+                )
+            }
         }
         (scanState as? ScanState.Failed)?.let {
             item { ScanStatusRow(it.message, showSpinner = false, isError = true) }
@@ -390,10 +399,12 @@ private fun TrendingCard(item: YtItem, onClick: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.OpenInNew,
+                    // These tracks play inside ZENORA now; an "open externally"
+                    // glyph would contradict the playback behaviour.
+                    imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(13.dp)
+                    modifier = Modifier.size(15.dp)
                 )
             }
         }

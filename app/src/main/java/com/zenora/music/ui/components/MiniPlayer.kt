@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zenora.music.playback.PlayerUiState
@@ -100,7 +99,7 @@ fun MiniPlayer(
                 .fillMaxWidth()
                 .height(3.dp)
                 .clip(RoundedCornerShape(50))
-                .background(Color.White.copy(alpha = 0.10f))
+                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.30f))
         ) {
             Box(
                 modifier = Modifier

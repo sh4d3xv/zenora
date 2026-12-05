@@ -80,7 +80,7 @@ fun NowPlayingIsland(
         Column(
             modifier = Modifier
                 .padding(top = 6.dp)
-                .width(if (expanded) 322.dp else 268.dp)
+                .width(if (expanded) 344.dp else 286.dp)
                 .animateContentSize()
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.98f))
@@ -200,7 +200,9 @@ private fun IslandIconButton(
 ) {
     Box(
         modifier = Modifier
-            .size(28.dp)
+            // 36dp keeps the compact pill usable; the icon stays 18dp so the
+            // row does not look heavier.
+            .size(36.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
