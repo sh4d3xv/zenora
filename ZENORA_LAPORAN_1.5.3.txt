@@ -28,15 +28,17 @@ B. Liquid Glass
    - Artwork diberi hairline border agar tepinya tegas di atas panel kaca.
 
 C. Now Playing island & inset
-   - Lebar pill compact 268→286 dp, expanded 322→344 dp.
-   - Tombol island 28→36 dp agar nyaman disentuh; ikon tetap 18 dp.
-   - Konten tab diberi jarak atas 64 dp saat island tampil sehingga pill tidak
+   - Lebar pill compact 268→316 dp, expanded 322→356 dp.
+   - Tombol island 28→48 dp agar memenuhi target sentuh Android; ikon 18→20 dp.
+   - Konten tab diberi jarak atas 76 dp saat island tampil sehingga pill tidak
      menutupi header/konten.
+   - Lebar pill dikompensasi dengan jarak antar-elemen yang lebih rapat dan
+     artwork 36 dp, sehingga judul tetap terbaca.
 
 D. Target sentuh
    - Aksi cepat player (Favorite/Lyrics/Equalizer/Sleep) minimal 56 dp.
-   - Tombol favorit daftar track 44 dp, tombol menu 40 dp.
-   - Filter pill, chip preset equalizer, dan tombol utama minimal 44–48 dp.
+   - Tombol favorit dan menu daftar track 48 dp.
+   - Filter pill, chip preset equalizer, dan tombol utama minimal 48 dp.
 
 E. Perbaikan tema terang
    - Rail slider memakai outline scheme, bukan putih 12% yang tak terlihat.
@@ -76,8 +78,8 @@ F. Semantik & kerapian
 | compileDebugKotlin             | BUILD SUCCESSFUL             |
 | testDebugUnitTest              | 99 test, 0 failure, 0 error  |
 | assembleDebug                  | BUILD SUCCESSFUL             |
-| APK                            | 29.152.841 byte              |
-| SHA-256                        | 53de773b8194ac9d7cd287a34085a847c636b77dd3590e0b9f2768ce80c6be1b |
+| APK                            | 29.236.567 byte              |
+| SHA-256                        | 8b1f75d705c3aaea1ca40640af473809e48aaf93bdd421a79ee59b405f4ae9b0 |
 | Badging                        | versionCode 12, versionName 1.5.3, minSdk 26, targetSdk 35 |
 | Migrasi Room                   | tools/validate_room_migrations.py PASS (tidak berubah) |
 

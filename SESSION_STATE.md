@@ -13,8 +13,8 @@ Current version: **1.5.3** (versionCode 12).
 | --- | --- |
 | `:app:testDebugUnitTest` | 99 tests, 0 failures |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
-| APK | 29,152,841 bytes |
-| SHA-256 | `53de773b8194ac9d7cd287a34085a847c636b77dd3590e0b9f2768ce80c6be1b` |
+| APK | 29,236,567 bytes |
+| SHA-256 | `8b1f75d705c3aaea1ca40640af473809e48aaf93bdd421a79ee59b405f4ae9b0` |
 | Badging | versionCode 12, versionName 1.5.3, minSdk 26, targetSdk 35 |
 
 Perubahan utama:
@@ -23,9 +23,9 @@ Perubahan utama:
   caption/durasi membaik di dua tema.
 - Ikon status/navigation bar mengikuti tema terang/gelap.
 - `glassSurface` memakai shadow + highlight tepi atas; elevasi lebih tenang.
-- Now Playing island lebih lebar (286/344 dp), tombol 36 dp, konten tab diberi
-  jarak 64 dp agar tidak tertutup.
-- Target sentuh: aksi player 56 dp, favorit 44 dp, filter/preset ≥44 dp,
+- Now Playing island lebih lebar (316/356 dp), tombol 48 dp, konten tab diberi
+  jarak 76 dp agar tidak tertutup.
+- Target sentuh: aksi player 56 dp, favorit/menu 48 dp, filter/preset 48 dp,
   tombol utama 48 dp.
 - Light theme: rail slider, chip preset, dan badge sumber memakai warna scheme
   (badge memakai varian lebih gelap).

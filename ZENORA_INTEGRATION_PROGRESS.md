@@ -13,7 +13,7 @@ selesai.
 | Build status terakhir | Lokal **SUCCESS** (1.5.3) + GitHub Actions |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
 | Unit test | **99 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.152.841 byte, SHA-256 `53de773b…be1b` |
+| APK terakhir | `app-debug.apk` 29.236.567 byte, SHA-256 `8b1f75d7…e9b0` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -483,8 +483,8 @@ Perbaikan visual dan aksesibilitas tanpa mengubah arsitektur:
 | Token teks | `TextTertiary` tidak lagi memakai `outline` (warna garis rambut) melainkan `onSurfaceVariant` 95%, sehingga caption/durasi lolos kontras ±4.5:1 di dua tema |
 | System bars | Ikon status bar & navigation bar mengikuti tema terang/gelap (`WindowCompat`) |
 | Liquid Glass | Panel kaca memakai highlight tepi atas + shadow lembut, bukan hanya isi transparan datar; elevasi diturunkan agar tidak terlihat seperti kartu melayang |
-| Now Playing island | Lebar pill 286→344 dp (expanded), tombol island 36 dp, konten tab diberi jarak 64 dp agar tidak tertutup pill |
-| Touch target | Aksi cepat player 56 dp, ikon favorit 44 dp, filter/preset minimal 44 dp, tombol utama 48 dp |
+| Now Playing island | Lebar pill 316→356 dp (expanded), tombol island 48 dp, konten tab diberi jarak 76 dp agar tidak tertutup pill |
+| Touch target | Aksi cepat player 56 dp, ikon favorit/menu 48 dp, filter/preset 48 dp, tombol utama 48 dp |
 | Light theme | Rail slider, chip preset, dan badge sumber memakai warna scheme; badge Spotify/YouTube memakai varian lebih gelap di tema terang |
 | Ikon | Ikon "buka eksternal" di Home/track diganti play/info agar sesuai perilaku playback internal |
 | Spacing | Padding bawah berlebih (130–140 dp) pada Home/Discover/Library/Search/Profile dikurangi ke 28 dp karena bottom bar sudah dihitung Scaffold |
@@ -494,8 +494,8 @@ Perbaikan visual dan aksesibilitas tanpa mengubah arsitektur:
 | `sh gradlew :app:compileDebugKotlin` | **BUILD SUCCESSFUL** |
 | `sh gradlew :app:testDebugUnitTest` | **99 test, 0 failure, 0 error** |
 | `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
-| APK | 29.152.841 byte |
-| SHA-256 | `53de773b8194ac9d7cd287a34085a847c636b77dd3590e0b9f2768ce80c6be1b` |
+| APK | 29.236.567 byte |
+| SHA-256 | `8b1f75d705c3aaea1ca40640af473809e48aaf93bdd421a79ee59b405f4ae9b0` |
 | Versi | 1.5.3, versionCode 12 |
 
 Catatan: verifikasi visual di perangkat **tidak** dijalankan karena pemilik

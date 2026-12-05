@@ -205,8 +205,8 @@ block. Nothing is translated unless the user taps **Translate**.
 - Text tokens derive from `onBackground` / `onSurfaceVariant`; captions and
   durations no longer use the hairline `outline` colour. Status-bar and
   navigation-bar icons follow the active theme.
-- Touch targets: quick actions 56 dp, icon buttons 40–44 dp, filter pills and
-  preset chips at least 44 dp.
+- Touch targets: quick actions 56 dp, icon buttons and filter/preset chips
+  48 dp.
 - Home sections: Featured albums, Made for you (library-derived), Recently
   played, Trending (YouTube Music), Recommended playlists, Popular artists.
 - One compact permission banner, shown only while the audio permission is
@@ -250,8 +250,8 @@ fallback is not enabled.
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
 | `:app:testDebugUnitTest` | 99 tests, 0 failures |
 | Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3 matches exported schema, sample rows preserved |
-| APK | 29,152,841 bytes |
-| SHA-256 | `53de773b8194ac9d7cd287a34085a847c636b77dd3590e0b9f2768ce80c6be1b` |
+| APK | 29,236,567 bytes |
+| SHA-256 | `8b1f75d705c3aaea1ca40640af473809e48aaf93bdd421a79ee59b405f4ae9b0` |
 | Badging | `com.zenora.music`, versionCode 12, versionName 1.5.3, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 

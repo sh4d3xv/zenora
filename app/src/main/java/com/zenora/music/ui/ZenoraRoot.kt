@@ -243,7 +243,7 @@ private fun MainShell(
                 startDestination = "home",
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = if (islandVisible) 64.dp else 0.dp)
+                    .padding(top = if (islandVisible) 76.dp else 0.dp)
             ) {
                 composable("home") {
                     HomeScreen(

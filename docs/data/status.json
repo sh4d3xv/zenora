@@ -171,7 +171,7 @@
   "activity": [
     {
       "at": "2026-12-05",
-      "text": "Build 1.5.3: polish UI Liquid Glass. TextTertiary tidak lagi memakai outline; ikon status/navigation bar mengikuti tema; panel kaca memakai highlight tepi + shadow; island 286/344 dp dan konten tab diberi jarak 64 dp; target sentuh 44–56 dp; rail slider, chip preset, dan badge sumber diperbaiki untuk tema terang; padding bawah tab 130–140→28 dp. 99 test hijau, APK 29.152.841 byte, SHA-256 53de773b…be1b. Verifikasi visual perangkat belum dilakukan karena kontrol perangkat dibatasi."
+      "text": "Build 1.5.3: polish UI Liquid Glass. TextTertiary tidak lagi memakai outline; ikon status/navigation bar mengikuti tema; panel kaca memakai highlight tepi + shadow; island 316/356 dp, tombol 48 dp, konten tab diberi jarak 76 dp; target sentuh 48–56 dp; rail slider, chip preset, dan badge sumber diperbaiki untuk tema terang; padding bawah tab 130–140→28 dp. 99 test hijau, APK 29.236.567 byte, SHA-256 8b1f75d7…e9b0. Verifikasi visual perangkat belum dilakukan karena kontrol perangkat dibatasi."
     },
     {
       "at": "2026-12-04",
@@ -236,7 +236,7 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 1.5.3 berhasil dibangun lokal (29.152.841 byte), SHA-256 53de773b…be1b",
+    "detail": "APK debug 1.5.3 berhasil dibangun lokal (29.236.567 byte), SHA-256 8b1f75d7…e9b0",
     "commit": "",
     "at": "2026-12-05T01:40:00Z"
   },

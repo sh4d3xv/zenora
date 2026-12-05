@@ -130,7 +130,7 @@ fun SectionHeader(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .clickable(onClick = onAction)
-                    .heightIn(min = 40.dp)
+                    .heightIn(min = 48.dp)
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -292,7 +292,7 @@ fun FilterPill(
                 }
             )
             .clickable(onClick = onClick)
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center
     ) {

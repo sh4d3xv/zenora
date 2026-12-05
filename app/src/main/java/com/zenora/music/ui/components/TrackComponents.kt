@@ -179,7 +179,7 @@ fun TrackRow(
             )
         }
         if (isFavorite != null && onToggleFavorite != null) {
-            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(44.dp)) {
+            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     contentDescription = if (isFavorite) "Remove favorite" else "Add favorite",
@@ -189,7 +189,7 @@ fun TrackRow(
             }
         }
         if (onMore != null) {
-            IconButton(onClick = onMore, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.MoreVert,
                     contentDescription = "More actions",

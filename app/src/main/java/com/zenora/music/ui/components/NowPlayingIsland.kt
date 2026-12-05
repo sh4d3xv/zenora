@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -80,7 +81,7 @@ fun NowPlayingIsland(
         Column(
             modifier = Modifier
                 .padding(top = 6.dp)
-                .width(if (expanded) 344.dp else 286.dp)
+                .width(if (expanded) 356.dp else 316.dp)
                 .animateContentSize()
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.98f))
@@ -91,10 +92,10 @@ fun NowPlayingIsland(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Artwork(
                     model = track.artworkUri,
-                    size = if (expanded) 46.dp else 32.dp,
+                    size = if (expanded) 46.dp else 36.dp,
                     corner = 10.dp
                 )
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = track.title,
@@ -114,10 +115,10 @@ fun NowPlayingIsland(
                 IslandWaveform(
                     playing = state.isPlaying,
                     modifier = Modifier
-                        .width(30.dp)
+                        .width(26.dp)
                         .height(20.dp)
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(4.dp))
                 IslandIconButton(
                     icon = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     description = if (state.isPlaying) "Pause" else "Play",
@@ -184,7 +185,8 @@ fun NowPlayingIsland(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
                             .clickable(onClick = onOpen)
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 10.dp)
                     )
                 }
             }
@@ -200,9 +202,9 @@ private fun IslandIconButton(
 ) {
     Box(
         modifier = Modifier
-            // 36dp keeps the compact pill usable; the icon stays 18dp so the
-            // row does not look heavier.
-            .size(36.dp)
+            // 48dp keeps the control at the Android touch-target minimum while
+            // the icon stays 20dp so the pill does not look heavier.
+            .size(48.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -211,7 +213,7 @@ private fun IslandIconButton(
             imageVector = icon,
             contentDescription = description,
             tint = TextPrimary,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }
