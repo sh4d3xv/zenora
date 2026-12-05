@@ -10,6 +10,7 @@ import com.zenora.music.data.repository.SpotifyRepository
 import com.zenora.music.domain.model.ListeningStats
 import com.zenora.music.domain.model.TopArtist
 import com.zenora.music.domain.model.TopTrack
+import com.zenora.music.domain.model.Track
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +28,7 @@ sealed interface ServiceAction {
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    musicRepository: MusicRepository,
+    private val musicRepository: MusicRepository,
     private val spotifyRepository: SpotifyRepository,
     private val integrationConfig: IntegrationConfig,
     settingsRepository: SettingsRepository
@@ -50,6 +51,9 @@ class ProfileViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val topArtists: StateFlow<List<TopArtist>> = musicRepository.topArtists
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val recentlyPlayed: StateFlow<List<Track>> = musicRepository.recentlyPlayed
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val settings: StateFlow<AppSettings> = settingsRepository.settings
@@ -98,6 +102,21 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             spotifyRepository.disconnect()
             _action.value = ServiceAction.Message("Spotify disconnected.")
+        }
+    }
+
+    fun clearHistory() {
+        viewModelScope.launch {
+            runCatching { musicRepository.clearHistory() }
+                .onSuccess {
+                    _action.value = ServiceAction.Message("Play history cleared.")
+                }
+                .onFailure {
+                    _action.value = ServiceAction.Message(
+                        it.message ?: "Could not clear history",
+                        isError = true
+                    )
+                }
         }
     }
 

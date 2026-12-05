@@ -6,14 +6,14 @@ selesai.
 
 | Field | Nilai |
 | --- | --- |
-| Update terakhir | 2026-12-05 (1.5.3) |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–21 + build 1.5.3 |
+| Update terakhir | 2026-12-05 (2.0.0) |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–26 + build 2.0.0 |
 | Fase aktif | PHASE 5 — verifikasi runtime di device |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (1.5.3) + GitHub Actions |
+| Build status terakhir | Lokal **SUCCESS** (2.0.0) + GitHub Actions |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
-| Unit test | **99 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.236.567 byte, SHA-256 `8b1f75d7…e9b0` |
+| Unit test | **118 test, 0 failure** |
+| APK terakhir | `app-debug.apk` 29.372.073 byte, SHA-256 `f59cd15a…9997` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -25,8 +25,8 @@ selesai.
 | PHASE 1 — Project Audit | SELESAI | `ZENORA_PHASE1_AUDIT.md` |
 | PHASE 2 — Source Audit | SELESAI | `ZENORA_INTEGRATION_PLAN.md` §2 |
 | PHASE 3 — Integration Plan | SELESAI | `ZENORA_INTEGRATION_PLAN.md` |
-| PHASE 4 — Implementation | SELESAI (1–20) | dokumen ini §5 |
-| PHASE 5 — Testing | SEBAGIAN | unit + build + migrasi hijau; playback 1.5.1 lolos device, fix 1.5.2 lolos MediaSession; polish UI 1.5.3 baru lolos kompilasi/test |
+| PHASE 4 — Implementation | SELESAI (1–22) | dokumen ini §5 |
+| PHASE 5 — Testing | SEBAGIAN | unit + build + migrasi hijau; playback 1.5.1 lolos device, fix 1.5.2 lolos MediaSession; 2.0.0 baru lolos kompilasi/118 test, tangkapan layar belum |
 | PHASE 6 — Final Report | BERJALAN | README + dashboard |
 
 ---
@@ -505,6 +505,40 @@ dilakukan manual.
 
 ---
 
+### Langkah 22 — Rilis 2.0.0: Liquid Glass premium + fitur Metrolist/BitChord (SELESAI untuk host)
+
+Fitur yang diambil dari Metrolist/BitChord, diseleksi agar tidak bergantung
+pada kredensial owner atau perangkat fisik:
+
+| Fitur | Implementasi |
+| --- | --- |
+| Liquid Glass premium | `LiquidBackdrop`: aurora 3 radial yang bergerak (22 dtk), tint artwork + Ken Burns, scrim berlapis, hairline tepi atas; dock mengapung dengan skala ikon terpilih; `GlassIconButton` dengan tekan scale 0.90; `glassSurface` 3-stop + shadow |
+| Aksen | Dua pilihan baru: Rose (`0xFFD9507E`) dan Emerald (`0xFF2FA37C`) |
+| Canvas/artwork animasi | Ken Burns pada artwork backdrop (zoom 1.06–1.13, drift 26/18 px) tanpa blur pass |
+| Library sort/filter | Pencarian judul/artis/album + urut Title/Artist/Album/Recent pada tab Songs |
+| Crossfade | 0–12 dtk (Off/3/6/9/12); fade-out sisa waktu + fade-in posisi awal, satu ExoPlayer; `SmoothFadeController` + `FadeAudio` (murni, diuji); sleep-timer memegang prioritas volume |
+| Kualitas per jaringan | `StreamQualityPolicy` membaca `ConnectivityManager`; Wi-Fi & seluler terpisah; `AudioQualityCeiling.select` memilih rendition ≤ ceiling |
+| Content filter | `YtContentFilter` untuk explicit/AI/family; hanya katalog publik |
+| ListenBrainz | `ListenBrainzClient` + `ListenBrainzPayload`; token tervalidasi disimpan di EncryptedSharedPreferences; now playing + scrobble 50%/4 mnt |
+| Stats for nerds | `PlaybackTechStats` dari `currentTracks`; dialog player: format, codec, bitrate, sample rate, kanal, buffered |
+| Queue & sleep 2.0.0 WIP | play/remove/move/clear queue; fade 8 dtk + end-of-track; Home/Moods YT Music; favorit di Home; recently played |
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:compileDebugKotlin` | **BUILD SUCCESSFUL** |
+| `sh gradlew :app:testDebugUnitTest` | **118 test, 0 failure, 0 error** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK | 29.372.073 byte |
+| SHA-256 | `f59cd15a13e97aadddc97110a78ee959aea159aac5177eb917610112a6489997` |
+| Versi | 2.0.0, versionCode 13 |
+
+Catatan: crossfade 2.0.0 adalah fade pada satu engine Media3, bukan overlap dua
+decoder seperti BitChord. Keputusan ini menjaga queue, notifikasi, audio focus,
+dan Android Auto tetap satu sumber kebenaran; overlap sesungguhnya butuh
+refactor dua ExoPlayer dan belum bisa diverifikasi tanpa perangkat.
+
+---
+
 ## 6. Repository, lisensi, dan dashboard
 
 - Repo Git kanonik: `~/zenora-repo` (internal storage), karena Git tidak bisa
@@ -558,6 +592,9 @@ dilakukan manual.
 
 ### Kandidat lanjutan (belum dikerjakan / ditunda)
 
+- Crossfade overlap dua decoder (BitChord `CrossfadeController`) — ditunda:
+  butuh refactor dua ExoPlayer + handoff MediaSession; belum bisa diverifikasi
+  tanpa perangkat. 2.0.0 memakai fade satu player yang aman.
 - Download/offline cache (BitChord `download`, Metrolist `storage`) — ditunda:
   memerlukan keputusan produk/legal untuk menyimpan stream pihak ketiga dan
   belum bisa diuji tanpa device.
@@ -566,7 +603,9 @@ dilakukan manual.
 - Listen together / device connect / cast (Metrolist `listentogether`,
   `deviceconnect`, `cast`) — ditunda: butuh backend sinkronisasi atau Cast SDK
   + receiver app id; tidak ada kredensial/device untuk verifikasi.
-- Widget, podcast, alarm — di luar lingkup non-UI batch ini.
+- Discord RPC (Metrolist) — ditunda: butuh aplikasi Discord terpasang dan app id.
+- Video playback & podcast (Metrolist) — ditunda: di luar fokus audio ZENORA.
+- Widget, alarm — di luar lingkup batch ini.
 
 ---
 

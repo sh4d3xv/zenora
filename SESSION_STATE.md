@@ -1,11 +1,49 @@
 # ZENORA — SESSION STATE
 
 Updated: 2026-12-05
-Current version: **1.5.3** (versionCode 12).
+Current version: **2.0.0** (versionCode 13).
 
 > Dokumen ini adalah ringkasan sesi. Sumber kebenaran rinci ada di
 > `ZENORA_INTEGRATION_PROGRESS.md`. Bagian di bawah yang menyebut 1.2.0 adalah
 > riwayat dan tidak lagi menggambarkan kondisi source.
+
+## 2.0.0 — Liquid Glass premium + fitur Metrolist/BitChord
+
+| Check | Result |
+| --- | --- |
+| `:app:testDebugUnitTest` | 118 tests, 0 failures |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| APK | 29,372,073 bytes |
+| SHA-256 | `f59cd15a13e97aadddc97110a78ee959aea159aac5177eb917610112a6489997` |
+| Badging | versionCode 13, versionName 2.0.0, minSdk 26, targetSdk 35 |
+
+Perubahan utama:
+
+- **Liquid Glass premium**: `LiquidBackdrop` dengan aurora tiga warna yang
+  bergerak, tint artwork + Ken Burns (zoom/geser halus), hairline cahaya di tepi
+  atas, dock kaca mengapung dengan skala ikon saat dipilih, tombol kaca dengan
+  umpan-balik tekan (scale 0.90), `glassSurface` tiga-stop translusen + shadow.
+- **Dua aksen baru**: Rose dan Emerald (enam aksen total).
+- **Library**: pencarian langsung + urut Title/Artist/Album/Recent untuk tab
+  Songs, dengan empty-state "No matches".
+- **Crossfade 0–12 detik** (Off/3/6/9/12): fade-out di akhir track dan fade-in
+  di awal track berikutnya pada satu engine Media3 (bukan overlap dua decoder),
+  berhenti otomatis saat sleep-timer sedang memudarkan volume.
+- **Batas kualitas per jaringan** (Saver/Balanced/High): Wi-Fi dan data seluler
+  terpisah; resolver memilih rendition ≤ ceiling, fallback ke yang terkecil.
+- **Content filter** katalog YouTube Music: sembunyikan explicit, sembunyikan
+  AI-generated, mode family-friendly. Hanya menyaring katalog publik; library
+  lokal dan playlist impor tidak pernah difilter.
+- **ListenBrainz**: token pengguna divalidasi dan disimpan terenkripsi; now
+  playing + scrobble mengikuti aturan 50%/4 menit yang sama dengan Last.fm.
+- **Stats for nerds**: dialog di player menampilkan sumber/provider, format,
+  codec, bitrate, sample rate, kanal, dan buffered dari `currentTracks`.
+- **UI 2.0.0 WIP yang sudah ada**: queue editing (play/remove/move/clear),
+  sleep timer fade 8 detik + end-of-track, endpoint Home/Moods YT Music,
+  favorit di Home, recently played + clear history.
+
+Verifikasi visual di perangkat belum dilakukan karena pemilik membatasi kontrol
+perangkat; tangkapan layar light/dark perlu dicek manual.
 
 ## 1.5.3 — polish UI Liquid Glass
 

@@ -46,6 +46,7 @@ import com.zenora.music.domain.model.Track
 import com.zenora.music.ui.components.Artwork
 import com.zenora.music.ui.components.EmptyState
 import com.zenora.music.ui.components.FilterPill
+import com.zenora.music.ui.components.LiquidHeader
 import com.zenora.music.ui.components.SectionHeader
 import com.zenora.music.ui.components.TrackRow
 import com.zenora.music.ui.components.glassSurface
@@ -90,15 +91,10 @@ fun SearchScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text(
-                text = "Search",
-                style = MaterialTheme.typography.displayMedium,
-                color = TextPrimary
-            )
-            Text(
-                text = "Tracks, albums, artists and playlists",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextTertiary
+            LiquidHeader(
+                title = "Search",
+                eyebrow = "FIND YOUR SOUND",
+                subtitle = "Tracks, albums, artists and playlists — local and YouTube Music"
             )
         }
 

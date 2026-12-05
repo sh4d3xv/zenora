@@ -17,9 +17,11 @@ import com.zenora.music.domain.model.TopTrack
 import com.zenora.music.domain.model.Track
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 @Singleton
 class MusicRepository @Inject constructor(
@@ -74,6 +76,11 @@ class MusicRepository @Inject constructor(
             favorites = favorites,
             playlists = playlists
         )
+    }
+
+    /** Clears the play log only; tracks, favorites and playlists are untouched. */
+    suspend fun clearHistory() = withContext(Dispatchers.IO) {
+        historyDao.clearHistory()
     }
 
     fun search(query: String): Flow<List<Track>> =

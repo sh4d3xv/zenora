@@ -9,7 +9,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 **Live progress dashboard:** https://sh4d3xv.github.io/zenora/
 
 - Package: `com.zenora.music`
-- Version: **1.5.3** (versionCode 12) — UI polish: readable text tokens, glass depth, island/inset fixes, state-bar contrast, 44–56 dp touch targets, light-theme fixes for sliders, badges and presets
+- Version: **2.0.0** (versionCode 13) — Liquid Glass premium, ListenBrainz, content filters, per-network quality, crossfade, library sort/filter, stats for nerds, new accents
 - minSdk 26 · targetSdk 35 · compileSdk 35
 - Kotlin 2.0.21 · Jetpack Compose (Material 3) · Media3 1.5.0 · Room 2.6.1 ·
   Hilt 2.52 · DataStore · OkHttp
@@ -22,7 +22,12 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 | --- | --- |
 | Local library | MediaStore scan → Room (`tracks`, `favorites`, `history`, `playlists`, `playlist_tracks`) |
 | Playback | ExoPlayer inside a `MediaSessionService`; `MediaController` in the UI process |
-| Playback tuning | Speed 0.5–2×, pitch 0.85–1.15×, skip-silence, sleep timer |
+| Playback tuning | Speed 0.5–2×, pitch 0.85–1.15×, skip-silence, sleep timer, crossfade 0–12 s |
+| Streaming quality | Separate Wi-Fi / mobile ceilings (Saver, Balanced, High) applied by the YouTube resolver |
+| Content filters | Optional explicit / AI-generated / family-friendly filtering of the public YouTube Music catalogue |
+| Library | Live search and Title/Artist/Album/Recent sorting on the Songs tab |
+| Stats for nerds | Player dialog with source, provider, format, codec, bitrate, sample rate, channels and buffer |
+| Liquid Glass | Animated aurora backdrop, artwork tint with Ken Burns drift, floating dock, press feedback, six accents |
 | Auto radio | When the queue ends, appends more local tracks by the same artist or genre |
 | Background playback | Foreground media service + media notification + lock-screen/Bluetooth transport controls |
 | Android Auto | `MediaLibraryService` browse tree (songs, favorites, playlists, artists, albums, recent) with the same provider-aware MediaItem mapper as the phone UI |
@@ -32,13 +37,14 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 | Playlist sharing | M3U export through the Android share sheet |
 | Stats | Play history → top tracks, top artists, total plays, listening time |
 | Search | Local Room search + live YouTube Music search + Spotify link import |
-| Theme | System / light / dark, four accent colors, OLED pure-black mode |
+| Theme | System / light / dark, six accent colors, OLED pure-black mode |
 | Now-playing island | In-app expandable pill synced to the MediaSession state |
 | Lyrics | Provider chain: SimpMusic → BetterLyrics → BiniLyrics → lrc.red → LyricsPlus → Unison → KuGou → Megalobiz → YouTube Music → LRCLIB → lyrics.ovh, Room cache, word highlight, auto-scroll, ±0.5 s offset |
 | Lyrics translation | Optional DeepL or OpenAI-compatible translation, per-line aligned, keys encrypted on device |
 | Romanization | On-device ICU transliteration (Han/kana/Hangul/Cyrillic/Arabic/Greek/Thai), cached per line |
 | Backup | JSON export/restore of library, favorites, history, playlists and settings through the Storage Access Framework |
 | Last.fm | Official API scrobbling with 50%/4-minute rule and "now playing" updates |
+| ListenBrainz | User-token scrobbling (now playing + completed listens), token encrypted on device |
 | Spotify (account) | OAuth 2.0 PKCE; imports playlist and saved-track **metadata**; tokens refresh and can be disconnected |
 | Spotify (public) | Link resolution for track/album/playlist/artist via the public embed payload, 30 s preview URL, playlist import |
 | YouTube Music | Public catalogue search, charts, playlist browse; tracks play **inside ZENORA** through Media3 |
@@ -243,16 +249,16 @@ fallback is not enabled.
 
 ---
 
-## 7. Verification (1.5.3)
+## 7. Verification (2.0.0)
 
 | Check | Result |
 | --- | --- |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
-| `:app:testDebugUnitTest` | 99 tests, 0 failures |
+| `:app:testDebugUnitTest` | 118 tests, 0 failures |
 | Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3 matches exported schema, sample rows preserved |
-| APK | 29,236,567 bytes |
-| SHA-256 | `8b1f75d705c3aaea1ca40640af473809e48aaf93bdd421a79ee59b405f4ae9b0` |
-| Badging | `com.zenora.music`, versionCode 12, versionName 1.5.3, minSdk 26, targetSdk 35 |
+| APK | 29,372,073 bytes |
+| SHA-256 | `f59cd15a13e97aadddc97110a78ee959aea159aac5177eb917610112a6489997` |
+| Badging | `com.zenora.music`, versionCode 13, versionName 2.0.0, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 
 Unit coverage includes the LRC/Enhanced-LRC/TTML parsers, YouTube Music
@@ -260,16 +266,17 @@ parser, Spotify embed parser, lyric matching and provider helpers (KuGou
 credits, lrc.red matching, LyricsPlus syllable merge), backup round-trip
 (now including the AutoEQ profile), playlist M3U/CSV parsing, equalizer
 preset interpolation/clamping, AutoEQ profile parsing and biquad response,
-scrobble rules, Last.fm request signing, translation JSON parsing,
-language-code mapping, playlist export/CSV round-trip, formatters,
-restored-queue index remapping and ordered search history.
+scrobble rules, Last.fm request signing, ListenBrainz payloads, YouTube
+content filtering, audio-quality ceiling selection, fade curve, translation
+JSON parsing, language-code mapping, playlist export/CSV round-trip,
+formatters, restored-queue index remapping and ordered search history.
 
 The Room migration check is also part of CI (`.github/workflows/deploy.yml`),
 so an entity change without a matching migration fails the build.
 
 ---
 
-## 8. Known limits (1.5.3)
+## 8. Known limits (2.0.0)
 
 - No Supabase project, Spotify app, Last.fm application or YouTube key was
   available while building, so the backend ships as deployable code and the
@@ -307,11 +314,16 @@ so an entity change without a matching migration fails the build.
   `tracks` row: history 50→53, tracks 86→87). The favorite button, lyrics,
   equalizer, sleep timer and headset/Bluetooth were not re-run on device
   because the device was locked during validation.
-- The 1.5.3 UI polish is compile- and test-verified only. Screenshot-level
-  checks on the physical device were intentionally not run because the owner
-  restricted device control; light/dark appearance should be reviewed manually.
+- The 2.0.0 UI is compile- and test-verified only. Screenshot-level checks on
+  the physical device were intentionally not run because the owner restricted
+  device control; light/dark appearance should be reviewed manually.
+- Crossfade in 2.0.0 is a fade-out/fade-in on the single Media3 player, not a
+  true two-decoder overlap. Overlap needs a second ExoPlayer and a MediaSession
+  handoff, which cannot be verified without a device.
+- ListenBrainz is verified by unit tests for the payload and token flow; it was
+  not exercised against a live account because no token was available.
 - Podcasts, downloads, listening-together, widgets, music recognition and
-  alarms are not implemented in 1.5.3.
+  alarms are not implemented in 2.0.0.
 
 ---
 

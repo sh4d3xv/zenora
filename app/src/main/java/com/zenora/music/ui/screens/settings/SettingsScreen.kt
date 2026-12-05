@@ -43,6 +43,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zenora.music.BuildConfig
 import com.zenora.music.data.prefs.AccentChoice
+import com.zenora.music.data.prefs.AudioQuality
 import com.zenora.music.data.prefs.ThemeMode
 import com.zenora.music.data.prefs.TranslationProvider
 import com.zenora.music.domain.ScanState
@@ -69,6 +70,8 @@ fun SettingsScreen(
     val spotifyConnected by viewModel.spotifyConnected.collectAsStateWithLifecycle()
     val lastFmConnected by viewModel.lastFmConnected.collectAsStateWithLifecycle()
     val lastFmUsername by viewModel.lastFmUsername.collectAsStateWithLifecycle()
+    val listenBrainzConnected by viewModel.listenBrainzConnected.collectAsStateWithLifecycle()
+    val listenBrainzUsername by viewModel.listenBrainzUsername.collectAsStateWithLifecycle()
     val authUrl by viewModel.authUrl.collectAsStateWithLifecycle()
     val translationKeySet by viewModel.translationKeySet.collectAsStateWithLifecycle()
     val backupStatus by viewModel.backupStatus.collectAsStateWithLifecycle()
@@ -90,6 +93,7 @@ fun SettingsScreen(
 
     var translationKeyDraft by remember { mutableStateOf("") }
     var translationBaseDraft by remember { mutableStateOf("") }
+    var listenBrainzTokenDraft by remember { mutableStateOf("") }
     var languageDraft by remember(settings.translationTargetLanguage) {
         mutableStateOf(settings.translationTargetLanguage)
     }
@@ -97,7 +101,10 @@ fun SettingsScreen(
         mutableStateOf(settings.translationModel)
     }
 
-    LaunchedEffect(Unit) { viewModel.refreshLastFm() }
+    LaunchedEffect(Unit) {
+        viewModel.refreshLastFm()
+        viewModel.refreshListenBrainz()
+    }
 
     LaunchedEffect(authUrl) {
         val url = authUrl ?: return@LaunchedEffect
@@ -288,6 +295,46 @@ fun SettingsScreen(
 
                         Spacer(Modifier.height(18.dp))
                         Text(
+                            "ListenBrainz",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = if (listenBrainzConnected) {
+                                "Connected as $listenBrainzUsername · listens submitted"
+                            } else {
+                                "Open source listening history · paste your user token"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextTertiary
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        if (!listenBrainzConnected) {
+                            OutlinedTextField(
+                                value = listenBrainzTokenDraft,
+                                onValueChange = { listenBrainzTokenDraft = it },
+                                label = { Text("ListenBrainz user token") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            ZenoraButton(
+                                label = "Connect ListenBrainz",
+                                onClick = {
+                                    viewModel.connectListenBrainz(listenBrainzTokenDraft)
+                                    listenBrainzTokenDraft = ""
+                                }
+                            )
+                        } else {
+                            ZenoraButton(
+                                label = "Disconnect",
+                                onClick = viewModel::disconnectListenBrainz,
+                                filled = false
+                            )
+                        }
+
+                        Spacer(Modifier.height(18.dp))
+                        Text(
                             "Backend",
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary
@@ -342,6 +389,65 @@ fun SettingsScreen(
                             }
                         }
 
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            "Crossfade",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
+                        )
+                        Text(
+                            "Fades the end of one track into the next",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextTertiary
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(0, 3, 6, 9, 12).forEach { seconds ->
+                                ThemeChip(
+                                    label = if (seconds == 0) "Off" else "${seconds}s",
+                                    selected = settings.crossfadeSeconds == seconds,
+                                    onClick = { viewModel.setCrossfadeSeconds(seconds) }
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            "Streaming quality",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Wi-Fi",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AudioQuality.entries.forEach { quality ->
+                                ThemeChip(
+                                    label = qualityLabel(quality),
+                                    selected = settings.audioQualityWifi == quality,
+                                    onClick = { viewModel.setAudioQualityWifi(quality) }
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            "Mobile data",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AudioQuality.entries.forEach { quality ->
+                                ThemeChip(
+                                    label = qualityLabel(quality),
+                                    selected = settings.audioQualityMobile == quality,
+                                    onClick = { viewModel.setAudioQualityMobile(quality) }
+                                )
+                            }
+                        }
+
                         SettingSwitch(
                             title = "Skip silence",
                             subtitle = "Jump over silent gaps in local files",
@@ -353,6 +459,38 @@ fun SettingsScreen(
                             subtitle = "When the queue ends, add local tracks by the same artist or genre",
                             checked = settings.autoRadio,
                             onChange = viewModel::setAutoRadio
+                        )
+                    }
+                }
+            }
+
+            item { SectionHeader(title = "Content filters") }
+            item {
+                GlassCard {
+                    Column {
+                        Text(
+                            "Applied to search, charts and editorial shelves. The local library " +
+                                "and playlists you import yourself are never filtered.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextTertiary
+                        )
+                        SettingSwitch(
+                            title = "Block explicit tracks",
+                            subtitle = "Hide catalogue items flagged explicit",
+                            checked = settings.blockExplicit,
+                            onChange = viewModel::setBlockExplicit
+                        )
+                        SettingSwitch(
+                            title = "Hide AI-generated",
+                            subtitle = "Filter titles and subtitles that announce AI generation",
+                            checked = settings.hideAiGenerated,
+                            onChange = viewModel::setHideAiGenerated
+                        )
+                        SettingSwitch(
+                            title = "Family friendly",
+                            subtitle = "Also hide explicit and AI-marked results",
+                            checked = settings.familyFriendly,
+                            onChange = viewModel::setFamilyFriendly
                         )
                     }
                 }
@@ -594,6 +732,12 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+private fun qualityLabel(quality: AudioQuality): String = when (quality) {
+    AudioQuality.DATA_SAVER -> "Saver"
+    AudioQuality.BALANCED -> "Balanced"
+    AudioQuality.HIGH -> "High"
 }
 
 @Composable

@@ -20,14 +20,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,9 +41,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zenora.music.BuildConfig
+import com.zenora.music.ui.components.Artwork
 import com.zenora.music.ui.components.GlassCard
+import com.zenora.music.ui.components.GlassIconButton
 import com.zenora.music.ui.components.SectionHeader
 import com.zenora.music.ui.components.StatTile
 import com.zenora.music.ui.components.ZenoraButton
@@ -57,6 +66,8 @@ fun ProfileScreen(
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val topTracks by viewModel.topTracks.collectAsStateWithLifecycle()
     val topArtists by viewModel.topArtists.collectAsStateWithLifecycle()
+    val recentlyPlayed by viewModel.recentlyPlayed.collectAsStateWithLifecycle()
+    var showClearHistory by remember { mutableStateOf(false) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val spotifyConfigured by viewModel.spotifyConfigured.collectAsStateWithLifecycle()
     val action by viewModel.action.collectAsStateWithLifecycle()
@@ -98,6 +109,14 @@ fun ProfileScreen(
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
+                        text = "PROFILE",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            letterSpacing = 3.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
                         text = "AK0NG",
                         style = MaterialTheme.typography.headlineLarge,
                         color = TextPrimary
@@ -105,16 +124,15 @@ fun ProfileScreen(
                     Text(
                         text = "ZENORA · Music without limits",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextTertiary
+                        color = TextSecondary
                     )
                 }
-                IconButton(onClick = onOpenSettings) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = "Settings",
-                        tint = TextSecondary
-                    )
-                }
+                GlassIconButton(
+                    icon = Icons.Rounded.Settings,
+                    contentDescription = "Settings",
+                    onClick = onOpenSettings,
+                    size = 46.dp
+                )
             }
         }
 
@@ -144,6 +162,45 @@ fun ProfileScreen(
                     label = "PLAYS",
                     modifier = Modifier.weight(1f)
                 )
+                StatTile(
+                    value = stats.playlists.toString(),
+                    label = "PLAYLISTS",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        if (recentlyPlayed.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = "Recently played",
+                    subtitle = "Your last ${recentlyPlayed.size} tracks",
+                    actionLabel = "Clear",
+                    onAction = { showClearHistory = true }
+                )
+            }
+            items(recentlyPlayed.take(8), key = { it.id }) { track ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Artwork(model = track.artworkUri, size = 44.dp, corner = 12.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = track.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = track.artistOrUnknown,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
 
@@ -215,7 +272,7 @@ fun ProfileScreen(
                     )
                     Text(
                         text = "Public catalogue · search, charts and lyrics without an API key. " +
-                            "Playback opens the official YouTube Music app.",
+                            "Tracks stream inside ZENORA through the Media3 session.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -280,11 +337,37 @@ fun ProfileScreen(
 
         item {
             Text(
-                text = "ZENORA 1.0.0 · created by AK0NG\nLocal-first music. Spotify and YouTube are used through their official APIs; ZENORA never scrapes protected streams or bypasses DRM.",
+                text = "ZENORA ${BuildConfig.VERSION_NAME} · created by AK0NG\nLocal-first music. Spotify and YouTube are used through their official APIs; ZENORA never scrapes protected streams or bypasses DRM.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextTertiary,
                 modifier = Modifier.padding(vertical = 10.dp)
             )
         }
+    }
+
+    if (showClearHistory) {
+        AlertDialog(
+            onDismissRequest = { showClearHistory = false },
+            title = { Text("Clear play history?") },
+            text = {
+                Text(
+                    "This removes the listening log used for statistics and " +
+                        "recently played. Tracks, favorites and playlists stay untouched."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.clearHistory()
+                        showClearHistory = false
+                    }
+                ) {
+                    Text("Clear", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearHistory = false }) { Text("Cancel") }
+            }
+        )
     }
 }

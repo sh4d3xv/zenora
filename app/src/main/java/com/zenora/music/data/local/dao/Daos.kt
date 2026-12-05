@@ -237,6 +237,9 @@ interface HistoryDao {
 
     @Query("DELETE FROM history WHERE playedAt < :cutoff")
     suspend fun deleteOlderThan(cutoff: Long)
+
+    @Query("DELETE FROM history")
+    suspend fun clearHistory()
 }
 
 @Dao

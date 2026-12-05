@@ -54,7 +54,9 @@ import com.zenora.music.ui.components.AlbumCard
 import com.zenora.music.ui.components.ArtistCard
 import com.zenora.music.ui.components.Artwork
 import com.zenora.music.ui.components.EmptyState
+import com.zenora.music.ui.components.GlassIconButton
 import com.zenora.music.ui.components.HorizontalTrackTile
+import com.zenora.music.ui.components.LiquidHeader
 import com.zenora.music.ui.components.PlaylistCard
 import com.zenora.music.ui.components.SectionHeader
 import com.zenora.music.ui.components.glassSurface
@@ -107,40 +109,23 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "ZENORA",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            letterSpacing = 4.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = "Your music, today",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = if (stats.localTracks > 0) {
-                            "${stats.localTracks} tracks · ${formatListeningTime(stats.listeningMs)} listened"
-                        } else {
-                            "Music without limits · AK0NG"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextTertiary
-                    )
-                }
-                IconButton(onClick = onOpenSettings) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
+            LiquidHeader(
+                title = "Your music, today",
+                eyebrow = "ZENORA",
+                subtitle = if (stats.localTracks > 0) {
+                    "${stats.localTracks} tracks · ${formatListeningTime(stats.listeningMs)} listened"
+                } else {
+                    "Music without limits · AK0NG"
+                },
+                trailing = {
+                    GlassIconButton(
+                        icon = Icons.Rounded.Settings,
                         contentDescription = "Settings",
-                        tint = TextSecondary
+                        onClick = onOpenSettings,
+                        size = 46.dp
                     )
                 }
-            }
+            )
         }
 
         if (!permissionGranted) {
@@ -181,6 +166,27 @@ fun HomeScreen(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(albums.take(10), key = { it.name }) { album ->
                         AlbumCard(album = album, onClick = { onAlbumClick(album.name) })
+                    }
+                }
+            }
+        }
+
+        if (favorites.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = "Favorites",
+                    subtitle = "Tracks you keep coming back to",
+                    actionLabel = "Library",
+                    onAction = onOpenLibrary
+                )
+            }
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(favorites.take(12), key = { it.id }) { track ->
+                        HorizontalTrackTile(
+                            track = track,
+                            onClick = { onPlay(favorites, favorites.indexOf(track)) }
+                        )
                     }
                 }
             }

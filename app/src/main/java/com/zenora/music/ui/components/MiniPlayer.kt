@@ -44,7 +44,7 @@ fun MiniPlayer(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(vertical = 2.dp)
             .glassSurface(RoundedCornerShape(22.dp), strong = true)
             .clickable(onClick = onOpen)
             .padding(horizontal = 10.dp, vertical = 8.dp)

@@ -13,6 +13,7 @@ val Blue = Color(0xFF3B6FE0)
 val Violet = Color(0xFF7C5CE0)
 val Silver = Color(0xFF7C8494)
 val Rose = Color(0xFFD9507E)
+val Emerald = Color(0xFF2FA37C)
 val ErrorRed = Color(0xFFD1435B)
 
 // Editorial neutrals (used by the theme builders, not directly by screens).

@@ -246,18 +246,130 @@ class PlaybackConnection @Inject constructor(
         scope.launch(Dispatchers.IO) { runCatching { playbackStateDao.clear() } }
     }
 
-    fun setSleepTimer(minutes: Int) {
+    /**
+     * Queue editing. The media controller owns the authoritative item list, so
+     * every mutation goes through it and the UI copy is updated in step.
+     */
+    fun playQueueItem(index: Int) {
+        val mediaController = controller ?: return
+        if (index !in _state.value.queue.indices) return
+        mediaController.seekToDefaultPosition(index)
+        mediaController.play()
+    }
+
+    fun removeQueueItem(index: Int) {
+        val mediaController = controller ?: return
+        if (index !in _state.value.queue.indices) return
+        mediaController.removeMediaItem(index)
+        val updated = _state.value.queue.toMutableList().apply { removeAt(index) }
+        if (updated.isEmpty()) {
+            stop()
+            return
+        }
+        _state.update { it.copy(queue = updated) }
+        // Removing an item before the playhead shifts its index without a
+        // media-item transition, so re-sync explicitly.
+        syncCurrentItem(recordPlay = false)
+    }
+
+    fun moveQueueItem(from: Int, to: Int) {
+        val mediaController = controller ?: return
+        val queue = _state.value.queue
+        if (from !in queue.indices || to !in queue.indices || from == to) return
+        mediaController.moveMediaItem(from, to)
+        val updated = queue.toMutableList().apply { add(to, removeAt(from)) }
+        _state.update { it.copy(queue = updated, queueIndex = mediaController.currentMediaItemIndex) }
+    }
+
+    fun clearQueue() {
+        val mediaController = controller ?: return
+        mediaController.pause()
+        mediaController.clearMediaItems()
+        _state.update {
+            it.copy(
+                queue = emptyList(),
+                queueIndex = -1,
+                current = null,
+                isPlaying = false,
+                positionMs = 0L,
+                durationMs = 0L
+            )
+        }
+        lastSavedPosition = -1L
+        scope.launch(Dispatchers.IO) { runCatching { playbackStateDao.clear() } }
+    }
+
+    /**
+     * Sleep timer with a short volume fade so playback does not cut off
+     * abruptly. Passing 0 cancels the timer and restores full volume.
+     */
+    fun setSleepTimer(minutes: Int, fadeOut: Boolean = true) {
         sleepJob?.cancel()
         if (minutes <= 0) {
             _state.update { it.copy(sleepTimerEndsAt = null) }
+            runCatching { controller?.volume = 1f }
             return
         }
         val endsAt = System.currentTimeMillis() + minutes * 60_000L
         _state.update { it.copy(sleepTimerEndsAt = endsAt) }
         sleepJob = scope.launch {
             delay(minutes * 60_000L)
-            controller?.pause()
+            if (fadeOut) fadeOutAndPause() else controller?.pause()
             _state.update { it.copy(sleepTimerEndsAt = null) }
+        }
+    }
+
+    /**
+     * Stops when the current song ends. The fade starts a few seconds early;
+     * if the user skips to a new item the watcher follows that item instead of
+     * pausing immediately.
+     */
+    fun setSleepAtEndOfTrack(fadeOut: Boolean = true) {
+        sleepJob?.cancel()
+        val mediaController = controller ?: return
+        val startIndex = mediaController.currentMediaItemIndex
+        val remaining = (mediaController.duration - mediaController.currentPosition)
+            .coerceAtLeast(0L)
+        _state.update {
+            it.copy(sleepTimerEndsAt = System.currentTimeMillis() + remaining)
+        }
+        sleepJob = scope.launch {
+            var index = startIndex
+            while (isActive) {
+                val current = controller ?: break
+                if (current.currentMediaItemIndex != index) {
+                    index = current.currentMediaItemIndex
+                }
+                val duration = current.duration
+                if (duration <= 0L) {
+                    delay(500)
+                    continue
+                }
+                val remainingMs = duration - current.currentPosition
+                if (remainingMs <= FADE_OUT_MS) {
+                    if (fadeOut) fadeOutAndPause(remainingMs) else current.pause()
+                    break
+                }
+                delay(500)
+            }
+            _state.update { it.copy(sleepTimerEndsAt = null) }
+        }
+    }
+
+    private suspend fun fadeOutAndPause(durationMs: Long = FADE_OUT_MS) {
+        val mediaController = controller ?: return
+        val steps = 24
+        val stepMs = (durationMs / steps).coerceAtLeast(50L)
+        PlaybackBridge.sleepFadeActive = true
+        try {
+            for (step in steps downTo 1) {
+                runCatching { mediaController.volume = step.toFloat() / steps }
+                delay(stepMs)
+            }
+            runCatching { mediaController.pause() }
+        } finally {
+            runCatching { mediaController.volume = 1f }
+            PlaybackBridge.sleepFadeActive = false
         }
     }
 
@@ -480,6 +592,7 @@ class PlaybackConnection @Inject constructor(
         const val MESSAGE_HOLD_MS = 4_000L
         const val ERROR_HOLD_MS = 8_000L
         const val SAVE_INTERVAL_MS = 5_000L
+        const val FADE_OUT_MS = 8_000L
         const val KEY_PROVIDER_TYPE = "providerType"
         const val KEY_PROVIDER_ID = "providerId"
         const val KEY_SOURCE = "source"

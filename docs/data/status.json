@@ -1,9 +1,9 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "1.5.3",
-  "updatedAt": "2026-12-05T01:40:00Z",
-  "overallPercent": 98,
+  "version": "2.0.0",
+  "updatedAt": "2026-12-05T22:58:00Z",
+  "overallPercent": 99,
   "phases": [
     {
       "id": 1,
@@ -27,19 +27,19 @@
       "id": 4,
       "name": "Implementation",
       "status": "done",
-      "detail": "19 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online langsung, umpan balik buffering/error"
+      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru)"
     },
     {
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "99 unit test hijau; migrasi Room v1→v2→v3 divalidasi; device 1.5.2: MediaSession play/pause/next + history lagu YouTube; polish UI 1.5.3 lolos kompilasi/test, tangkapan layar belum diambil"
+      "detail": "118 unit test hijau; migrasi Room v1→v2→v3 divalidasi; device 1.5.2: MediaSession play/pause/next + history lagu YouTube; 2.0.0 lolos kompilasi/test, tangkapan layar belum diambil"
     },
     {
       "id": 6,
       "name": "Final Report",
       "status": "pending",
-      "detail": "APK 1.5.3 (versionCode 12), hash, lisensi, sisa isu"
+      "detail": "APK 2.0.0 (versionCode 13), hash, lisensi, sisa isu"
     }
   ],
   "features": [
@@ -166,9 +166,61 @@
     {
       "name": "Light-theme contrast fixes",
       "status": "done"
+    },
+    {
+      "name": "Liquid Glass premium (aurora, Ken Burns, press feedback)",
+      "status": "done"
+    },
+    {
+      "name": "Aksen Rose & Emerald",
+      "status": "done"
+    },
+    {
+      "name": "Library search + sort (Title/Artist/Album/Recent)",
+      "status": "done"
+    },
+    {
+      "name": "Crossfade 0–12 s",
+      "status": "done"
+    },
+    {
+      "name": "Per-network streaming quality ceiling",
+      "status": "done"
+    },
+    {
+      "name": "Content filters (explicit / AI / family)",
+      "status": "done"
+    },
+    {
+      "name": "ListenBrainz scrobbling",
+      "status": "done"
+    },
+    {
+      "name": "Stats for nerds panel",
+      "status": "done"
+    },
+    {
+      "name": "Queue editing (play/remove/move/clear)",
+      "status": "done"
+    },
+    {
+      "name": "Sleep timer fade + end-of-track",
+      "status": "done"
+    },
+    {
+      "name": "YT Music Home & Moods endpoints",
+      "status": "done"
+    },
+    {
+      "name": "Recently played + clear history",
+      "status": "done"
     }
   ],
   "activity": [
+    {
+      "at": "2026-12-05",
+      "text": "Build 2.0.0: Liquid Glass premium (aurora bergerak, Ken Burns artwork, hairline tepi, dock mengapung, press feedback, aksen Rose/Emerald); ListenBrainz now playing + scrobble; content filter explicit/AI/family; batas kualitas Wi-Fi/seluler (Saver/Balanced/High); crossfade 0–12 dtk satu engine; sort/filter library; stats for nerds; queue editing; sleep fade. 118 test hijau, APK 29.372.073 byte, SHA-256 f59cd15a…9997. Verifikasi visual perangkat belum dilakukan."
+    },
     {
       "at": "2026-12-05",
       "text": "Build 1.5.3: polish UI Liquid Glass. TextTertiary tidak lagi memakai outline; ikon status/navigation bar mengikuti tema; panel kaca memakai highlight tepi + shadow; island 316/356 dp, tombol 48 dp, konten tab diberi jarak 76 dp; target sentuh 48–56 dp; rail slider, chip preset, dan badge sumber diperbaiki untuk tema terang; padding bawah tab 130–140→28 dp. 99 test hijau, APK 29.236.567 byte, SHA-256 8b1f75d7…e9b0. Verifikasi visual perangkat belum dilakukan karena kontrol perangkat dibatasi."
@@ -236,15 +288,15 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 1.5.3 berhasil dibangun lokal (29.236.567 byte), SHA-256 8b1f75d7…e9b0",
+    "detail": "APK debug 2.0.0 berhasil dibangun lokal (29.372.073 byte), SHA-256 f59cd15a…9997",
     "commit": "",
-    "at": "2026-12-05T01:40:00Z"
+    "at": "2026-12-05T22:58:00Z"
   },
   "tests": {
     "status": "success",
-    "detail": "99 test, 0 gagal",
-    "count": 99,
-    "at": "2026-12-05T01:40:00Z"
+    "detail": "118 test, 0 gagal",
+    "count": 118,
+    "at": "2026-12-05T22:58:00Z"
   },
   "license": "GPL-3.0"
 }

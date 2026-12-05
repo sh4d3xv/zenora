@@ -29,6 +29,8 @@ fun accentFor(choice: AccentChoice): Color = when (choice) {
     AccentChoice.VIOLET -> Violet
     AccentChoice.BLUE -> Blue
     AccentChoice.SILVER -> Silver
+    AccentChoice.ROSE -> Rose
+    AccentChoice.EMERALD -> Emerald
 }
 
 private fun darkScheme(accent: Color, pureBlack: Boolean) = darkColorScheme(

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -18,9 +19,12 @@ import kotlinx.coroutines.flow.map
 
 val Context.zenoraDataStore: DataStore<Preferences> by preferencesDataStore(name = "zenora_settings")
 
-enum class AccentChoice { CYAN, VIOLET, BLUE, SILVER }
+enum class AccentChoice { CYAN, VIOLET, BLUE, SILVER, ROSE, EMERALD }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** Per-network streaming ceiling, mirroring BitChord/Metrolist's data saver. */
+enum class AudioQuality { DATA_SAVER, BALANCED, HIGH }
 
 /** Third-party lyric translation engines. OFF keeps everything local. */
 enum class TranslationProvider { OFF, DEEPL, OPENAI }
@@ -42,6 +46,14 @@ data class AppSettings(
     val translationModel: String = "gpt-4o-mini",
     val lastFmConnected: Boolean = false,
     val lastFmUsername: String = "",
+    val listenBrainzConnected: Boolean = false,
+    val listenBrainzUsername: String = "",
+    val crossfadeSeconds: Int = 0,
+    val audioQualityWifi: AudioQuality = AudioQuality.BALANCED,
+    val audioQualityMobile: AudioQuality = AudioQuality.DATA_SAVER,
+    val blockExplicit: Boolean = false,
+    val hideAiGenerated: Boolean = false,
+    val familyFriendly: Boolean = false,
     val autoEqProfileName: String = "",
     val autoEqProfileText: String = ""
 )
@@ -69,6 +81,14 @@ class SettingsRepository @Inject constructor(
         val translationModel = stringPreferencesKey("translation_model")
         val lastFmConnected = booleanPreferencesKey("lastfm_connected")
         val lastFmUsername = stringPreferencesKey("lastfm_username")
+        val listenBrainzConnected = booleanPreferencesKey("listenbrainz_connected")
+        val listenBrainzUsername = stringPreferencesKey("listenbrainz_username")
+        val crossfadeSeconds = intPreferencesKey("crossfade_seconds")
+        val audioQualityWifi = stringPreferencesKey("audio_quality_wifi")
+        val audioQualityMobile = stringPreferencesKey("audio_quality_mobile")
+        val blockExplicit = booleanPreferencesKey("block_explicit")
+        val hideAiGenerated = booleanPreferencesKey("hide_ai_generated")
+        val familyFriendly = booleanPreferencesKey("family_friendly")
         val autoEqName = stringPreferencesKey("autoeq_name")
         val autoEqText = stringPreferencesKey("autoeq_text")
     }
@@ -102,6 +122,22 @@ class SettingsRepository @Inject constructor(
             translationModel = prefs[Keys.translationModel] ?: "gpt-4o-mini",
             lastFmConnected = prefs[Keys.lastFmConnected] ?: false,
             lastFmUsername = prefs[Keys.lastFmUsername].orEmpty(),
+            listenBrainzConnected = prefs[Keys.listenBrainzConnected] ?: false,
+            listenBrainzUsername = prefs[Keys.listenBrainzUsername].orEmpty(),
+            crossfadeSeconds = (prefs[Keys.crossfadeSeconds] ?: 0).coerceIn(0, 12),
+            audioQualityWifi = runCatching {
+                AudioQuality.valueOf(
+                    prefs[Keys.audioQualityWifi] ?: AudioQuality.BALANCED.name
+                )
+            }.getOrDefault(AudioQuality.BALANCED),
+            audioQualityMobile = runCatching {
+                AudioQuality.valueOf(
+                    prefs[Keys.audioQualityMobile] ?: AudioQuality.DATA_SAVER.name
+                )
+            }.getOrDefault(AudioQuality.DATA_SAVER),
+            blockExplicit = prefs[Keys.blockExplicit] ?: false,
+            hideAiGenerated = prefs[Keys.hideAiGenerated] ?: false,
+            familyFriendly = prefs[Keys.familyFriendly] ?: false,
             autoEqProfileName = prefs[Keys.autoEqName].orEmpty(),
             autoEqProfileText = prefs[Keys.autoEqText].orEmpty()
         )
@@ -139,6 +175,24 @@ class SettingsRepository @Inject constructor(
         it[Keys.lastFmConnected] = connected
         it[Keys.lastFmUsername] = username
     }
+
+    suspend fun setListenBrainzAccount(connected: Boolean, username: String) = edit {
+        it[Keys.listenBrainzConnected] = connected
+        it[Keys.listenBrainzUsername] = username
+    }
+
+    suspend fun setCrossfadeSeconds(value: Int) =
+        edit { it[Keys.crossfadeSeconds] = value.coerceIn(0, 12) }
+
+    suspend fun setAudioQualityWifi(value: AudioQuality) =
+        edit { it[Keys.audioQualityWifi] = value.name }
+
+    suspend fun setAudioQualityMobile(value: AudioQuality) =
+        edit { it[Keys.audioQualityMobile] = value.name }
+
+    suspend fun setBlockExplicit(value: Boolean) = edit { it[Keys.blockExplicit] = value }
+    suspend fun setHideAiGenerated(value: Boolean) = edit { it[Keys.hideAiGenerated] = value }
+    suspend fun setFamilyFriendly(value: Boolean) = edit { it[Keys.familyFriendly] = value }
 
     suspend fun setAutoEqProfile(name: String, text: String) = edit {
         it[Keys.autoEqName] = name.trim().ifBlank { "AutoEQ profile" }

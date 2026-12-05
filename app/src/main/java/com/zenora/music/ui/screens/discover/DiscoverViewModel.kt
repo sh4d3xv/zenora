@@ -52,7 +52,11 @@ class DiscoverViewModel @Inject constructor(
     private val _chartsState = MutableStateFlow<ChartsState>(ChartsState.Idle)
     val chartsState: StateFlow<ChartsState> = _chartsState.asStateFlow()
 
+    private val _homeState = MutableStateFlow<ChartsState>(ChartsState.Idle)
+    val homeState: StateFlow<ChartsState> = _homeState.asStateFlow()
+
     private var chartsLoaded = false
+    private var homeLoaded = false
 
     fun loadCharts(force: Boolean = false) {
         if (!force && chartsLoaded) return
@@ -71,6 +75,32 @@ class DiscoverViewModel @Inject constructor(
                 .onFailure {
                     _chartsState.value = ChartsState.Failed(
                         it.message ?: "YouTube Music charts are unavailable"
+                    )
+                }
+        }
+    }
+
+    /**
+     * Editorial YouTube Music shelves. Charts are the guaranteed baseline;
+     * this adds personalized/mood shelves when the endpoint answers.
+     */
+    fun loadHome(force: Boolean = false) {
+        if (!force && homeLoaded) return
+        if (_homeState.value is ChartsState.Loading) return
+        viewModelScope.launch {
+            _homeState.value = ChartsState.Loading
+            ytMusicRepository.home()
+                .onSuccess { page ->
+                    homeLoaded = true
+                    val sections = buildList {
+                        page.sections.forEach { if (it.items.isNotEmpty()) add(it) }
+                        if (page.tracks.isNotEmpty()) add(YtSection("For you", page.tracks))
+                    }
+                    _homeState.value = ChartsState.Success(sections)
+                }
+                .onFailure {
+                    _homeState.value = ChartsState.Failed(
+                        it.message ?: "YouTube Music home is unavailable"
                     )
                 }
         }

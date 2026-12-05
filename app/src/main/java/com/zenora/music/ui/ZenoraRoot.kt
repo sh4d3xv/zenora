@@ -2,10 +2,12 @@ package com.zenora.music.ui
 
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -14,11 +16,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,9 +35,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.zenora.music.ui.components.DockDestination
+import com.zenora.music.ui.components.LiquidBackdrop
+import com.zenora.music.ui.components.LiquidDock
 import com.zenora.music.ui.components.MiniPlayer
 import com.zenora.music.ui.components.NowPlayingIsland
-import com.zenora.music.ui.components.glassSurface
 import com.zenora.music.data.remote.ytmusic.YtItem
 import com.zenora.music.ui.screens.detail.AlbumDetailScreen
 import com.zenora.music.ui.screens.detail.ArtistDetailScreen
@@ -180,59 +180,53 @@ private fun MainShell(
         onOpenPlayer()
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glassSurface(
-                        RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-                        strong = true
-                    )
-            ) {
-                if (playerState.current != null) {
-                    MiniPlayer(
-                        state = playerState,
-                        onOpen = onOpenPlayer,
-                        onToggle = playerViewModel::togglePlayPause,
-                        onNext = playerViewModel::next
-                    )
-                }
-                NavigationBar(
-                    containerColor = Color.Transparent,
-                    tonalElevation = 0.dp
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Everything floats above a live aurora, so translucent panels have
+        // something to refract instead of reading as flat grey.
+        LiquidBackdrop(
+            artwork = playerState.current?.artworkUri,
+            intensity = if (playerState.current != null) 0.85f else 0.6f
+        )
+
+        Scaffold(
+            containerColor = Color.Transparent,
+            bottomBar = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp)
+                        .padding(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    tabs.forEach { tab ->
-                        val selected = currentRoute == tab.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                if (currentRoute != tab.route) {
-                                    tabNav.navigate(tab.route) {
-                                        popUpTo(tabNav.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                unselectedIconColor = TextSecondary,
-                                unselectedTextColor = TextSecondary,
-                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                            )
+                    if (playerState.current != null) {
+                        MiniPlayer(
+                            state = playerState,
+                            onOpen = onOpenPlayer,
+                            onToggle = playerViewModel::togglePlayPause,
+                            onNext = playerViewModel::next
                         )
                     }
+                    LiquidDock(
+                        destinations = tabs.map {
+                            DockDestination(route = it.route, label = it.label, icon = it.icon)
+                        },
+                        currentRoute = currentRoute,
+                        onSelect = { route ->
+                            if (currentRoute != route) {
+                                tabNav.navigate(route) {
+                                    popUpTo(tabNav.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        }
+                    )
                 }
             }
-        }
-    ) { padding ->
+        ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -306,6 +300,7 @@ private fun MainShell(
                     modifier = Modifier.align(Alignment.TopCenter)
                 )
             }
+        }
         }
     }
 }

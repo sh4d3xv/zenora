@@ -48,8 +48,11 @@ fun Modifier.glassSurface(
 ): Modifier {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
-    val topAlpha = if (strong) 0.95f else 0.70f
-    val bottomAlpha = if (strong) 0.80f else 0.50f
+    // Deliberately translucent: the moving backdrop should be visible through
+    // the panel, but the scrim keeps captions above the contrast threshold.
+    val topAlpha = if (strong) 0.84f else 0.60f
+    val midAlpha = if (strong) 0.78f else 0.52f
+    val bottomAlpha = if (strong) 0.70f else 0.44f
     // A light top edge and a soft drop shadow give the translucent panel depth
     // without the cost (and API 31 requirement) of a real backdrop blur.
     val highlight = if (dark) {
@@ -68,10 +71,9 @@ fun Modifier.glassSurface(
         .clip(shape)
         .background(
             Brush.verticalGradient(
-                listOf(
-                    scheme.surfaceVariant.copy(alpha = topAlpha),
-                    scheme.surfaceVariant.copy(alpha = bottomAlpha)
-                )
+                0f to scheme.surface.copy(alpha = topAlpha),
+                0.55f to scheme.surface.copy(alpha = midAlpha),
+                1f to scheme.surfaceVariant.copy(alpha = bottomAlpha)
             )
         )
         .border(

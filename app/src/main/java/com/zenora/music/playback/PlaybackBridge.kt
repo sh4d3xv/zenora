@@ -20,11 +20,30 @@ data class EqualizerUiState(
     val preset: String? = null
 )
 
+/** Technical details of the audio currently decoded, for the stats panel. */
+data class PlaybackTechStats(
+    val available: Boolean = false,
+    val mimeType: String = "",
+    val codec: String = "",
+    val bitrateKbps: Int = 0,
+    val sampleRateHz: Int = 0,
+    val channelCount: Int = 0,
+    val bufferedMs: Long = 0L
+)
+
 /**
  * The playback service and the UI run in the same process. This bridge exposes the
  * audio-session effects without crossing a Binder boundary.
  */
 object PlaybackBridge {
+    /**
+     * True while the sleep timer is ramping the player to silence. The
+     * crossfade ramp stands down during it so the two do not write different
+     * volumes to the same player every few milliseconds.
+     */
+    @Volatile
+    var sleepFadeActive: Boolean = false
+
     private var equalizer: Equalizer? = null
     private var visualizer: Visualizer? = null
     private var sessionId: Int = 0
@@ -32,6 +51,13 @@ object PlaybackBridge {
 
     private val _equalizerState = MutableStateFlow(EqualizerUiState())
     val equalizerState: StateFlow<EqualizerUiState> = _equalizerState.asStateFlow()
+
+    private val _techStats = MutableStateFlow(PlaybackTechStats())
+    val techStats: StateFlow<PlaybackTechStats> = _techStats.asStateFlow()
+
+    fun publishTechStats(stats: PlaybackTechStats) {
+        _techStats.value = stats
+    }
 
     private val _waveform = MutableStateFlow(FloatArray(0))
     val waveform: StateFlow<FloatArray> = _waveform.asStateFlow()

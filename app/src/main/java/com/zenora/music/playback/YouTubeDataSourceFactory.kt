@@ -11,6 +11,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
+import com.zenora.music.data.remote.ytmusic.StreamQualityPolicy
 import com.zenora.music.data.remote.ytmusic.YouTubeStreamResolver
 import java.io.IOException
 import javax.inject.Inject
@@ -31,7 +32,8 @@ import javax.inject.Singleton
 @UnstableApi
 @Singleton
 class YouTubeDataSourceFactory @Inject constructor(
-    private val resolver: YouTubeStreamResolver
+    private val resolver: YouTubeStreamResolver,
+    private val qualityPolicy: StreamQualityPolicy
 ) {
 
     fun create(): DataSource.Factory {
@@ -47,8 +49,10 @@ class YouTubeDataSourceFactory @Inject constructor(
                 spec
             } else {
                 val videoId = spec.uri.host ?: spec.uri.schemeSpecificPart
-                val resolved = resolver.resolveStream(videoId)
-                    ?: throw IOException("This YouTube track cannot be streamed right now.")
+                val resolved = resolver.resolveStream(
+                    videoId,
+                    maxBitrate = qualityPolicy.ceilingBitrate()
+                ) ?: throw IOException("This YouTube track cannot be streamed right now.")
                 spec
                     .withUri(Uri.parse(resolved.url))
                     .withRequestHeaders(resolved.headers)

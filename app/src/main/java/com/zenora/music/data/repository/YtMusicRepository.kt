@@ -5,7 +5,9 @@ import com.zenora.music.data.local.dao.TrackDao
 import com.zenora.music.data.local.entity.PlaylistEntity
 import com.zenora.music.data.local.entity.PlaylistTrackEntity
 import com.zenora.music.data.local.entity.TrackEntity
+import com.zenora.music.data.prefs.SettingsRepository
 import com.zenora.music.data.remote.ytmusic.YtBrowsePage
+import com.zenora.music.data.remote.ytmusic.YtContentFilter
 import com.zenora.music.data.remote.ytmusic.YtItem
 import com.zenora.music.data.remote.ytmusic.YtItemType
 import com.zenora.music.data.remote.ytmusic.YtMusicClient
@@ -28,19 +30,43 @@ import kotlinx.coroutines.withContext
 class YtMusicRepository @Inject constructor(
     private val client: YtMusicClient,
     private val trackDao: TrackDao,
-    private val playlistDao: PlaylistDao
+    private val playlistDao: PlaylistDao,
+    private val settingsRepository: SettingsRepository
 ) {
 
     suspend fun search(query: String): Result<YtSearchPage> = withContext(Dispatchers.IO) {
-        runCatching { client.search(query) }
+        runCatching {
+            val settings = settingsRepository.settingsSnapshot()
+            YtContentFilter.filter(client.search(query), settings)
+        }
     }
 
     suspend fun charts(): Result<YtBrowsePage> = withContext(Dispatchers.IO) {
-        runCatching { client.charts() }
+        runCatching {
+            val settings = settingsRepository.settingsSnapshot()
+            YtContentFilter.filter(client.charts(), settings)
+        }
+    }
+
+    suspend fun home(): Result<YtBrowsePage> = withContext(Dispatchers.IO) {
+        runCatching {
+            val settings = settingsRepository.settingsSnapshot()
+            YtContentFilter.filter(client.home(), settings)
+        }
+    }
+
+    suspend fun moodsAndGenres(): Result<YtBrowsePage> = withContext(Dispatchers.IO) {
+        runCatching {
+            val settings = settingsRepository.settingsSnapshot()
+            YtContentFilter.filter(client.moodsAndGenres(), settings)
+        }
     }
 
     suspend fun browse(browseId: String): Result<YtBrowsePage> = withContext(Dispatchers.IO) {
-        runCatching { client.browse(browseId) }
+        runCatching {
+            val settings = settingsRepository.settingsSnapshot()
+            YtContentFilter.filter(client.browse(browseId), settings)
+        }
     }
 
     /** Saves a remote track into the local library so it can be favorited. */

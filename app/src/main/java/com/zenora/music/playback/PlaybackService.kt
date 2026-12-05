@@ -24,6 +24,7 @@ import com.zenora.music.data.audio.AutoEqProfile
 import com.zenora.music.data.prefs.SettingsRepository
 import com.zenora.music.data.repository.MusicRepository
 import com.zenora.music.data.repository.PlaylistRepository
+import com.zenora.music.data.remote.ytmusic.StreamQualityPolicy
 import com.zenora.music.domain.model.Track
 import com.zenora.music.domain.provider.ProviderType
 import dagger.hilt.android.AndroidEntryPoint
@@ -59,10 +60,17 @@ class PlaybackService : MediaLibraryService() {
     @Inject
     lateinit var playlistRepository: PlaylistRepository
 
+    @Inject
+    lateinit var streamQualityPolicy: StreamQualityPolicy
+
     private var mediaSession: MediaLibrarySession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var settingsJob: Job? = null
     private var appliedAutoEqText: String? = null
+    private var fadeController: SmoothFadeController? = null
+
+    @Volatile
+    private var crossfadeSeconds: Int = 0
 
     private val libraryCallback = object : MediaLibrarySession.Callback {
 
@@ -148,25 +156,41 @@ class PlaybackService : MediaLibraryService() {
             .build()
 
         settingsJob = scope.launch {
-            settingsRepository.settings.collect { settings ->
+            settingsRepository.settings.collect { appSettings ->
                 player.setPlaybackParameters(
-                    PlaybackParameters(settings.playbackSpeed, settings.playbackPitch)
+                    PlaybackParameters(appSettings.playbackSpeed, appSettings.playbackPitch)
                 )
-                player.skipSilenceEnabled = settings.skipSilence
-                if (settings.autoEqProfileText != appliedAutoEqText) {
-                    appliedAutoEqText = settings.autoEqProfileText
-                    val profile = settings.autoEqProfileText
+                player.skipSilenceEnabled = appSettings.skipSilence
+                crossfadeSeconds = appSettings.crossfadeSeconds
+                streamQualityPolicy.settings = appSettings
+                if (appSettings.autoEqProfileText != appliedAutoEqText) {
+                    appliedAutoEqText = appSettings.autoEqProfileText
+                    val profile = appSettings.autoEqProfileText
                         .takeIf { it.isNotBlank() }
-                        ?.let { AutoEqProfile.parse(it, settings.autoEqProfileName) }
+                        ?.let { AutoEqProfile.parse(it, appSettings.autoEqProfileName) }
                         ?.takeIf { AutoEqProfile.isUsable(it) }
                     PlaybackBridge.setAutoEqProfile(profile)
                 }
             }
         }
 
+        fadeController = SmoothFadeController(player, scope) { crossfadeSeconds }.also { it.start() }
+
         player.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 PlaybackBridge.onAudioSessionChanged(audioSessionId)
+            }
+
+            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                publishTechStats(player)
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                publishTechStats(player)
+            }
+
+            override fun onEvents(player: Player, events: Player.Events) {
+                publishTechStats(player)
             }
         })
 
@@ -198,6 +222,8 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         settingsJob?.cancel()
+        fadeController?.release()
+        fadeController = null
         scope.cancel()
         PlaybackBridge.release()
         mediaSession?.run {
@@ -308,6 +334,23 @@ class PlaybackService : MediaLibraryService() {
 
     private fun Track.isPlayable(): Boolean =
         playable || uri != null || resolvedProviderType == ProviderType.YOUTUBE
+
+    private fun publishTechStats(player: Player) {
+        val group = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO }
+        val format = group?.let { runCatching { it.getTrackFormat(0) }.getOrNull() }
+        val stats = PlaybackTechStats(
+            available = format != null,
+            mimeType = format?.sampleMimeType ?: format?.containerMimeType.orEmpty(),
+            codec = format?.codecs.orEmpty(),
+            bitrateKbps = ((format?.bitrate ?: 0) / 1000).coerceAtLeast(0),
+            sampleRateHz = format?.sampleRate ?: 0,
+            channelCount = format?.channelCount ?: 0,
+            bufferedMs = player.bufferedPosition.coerceAtLeast(0L)
+        )
+        if (stats != PlaybackBridge.techStats.value) {
+            PlaybackBridge.publishTechStats(stats)
+        }
+    }
 
     private fun List<Track>.playableOnly(): List<Track> = filter { it.isPlayable() }
 

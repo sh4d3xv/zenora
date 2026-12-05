@@ -35,6 +35,7 @@ import com.zenora.music.ui.components.Artwork
 import com.zenora.music.ui.components.EmptyState
 import com.zenora.music.ui.components.FilterPill
 import com.zenora.music.ui.components.HorizontalTrackTile
+import com.zenora.music.ui.components.LiquidHeader
 import com.zenora.music.ui.components.PlaylistCard
 import com.zenora.music.ui.components.SectionHeader
 import com.zenora.music.ui.components.glassSurface
@@ -60,8 +61,12 @@ fun DiscoverScreen(
     val newReleases by viewModel.newReleases.collectAsStateWithLifecycle()
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val chartsState by viewModel.chartsState.collectAsStateWithLifecycle()
+    val homeState by viewModel.homeState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) { viewModel.loadCharts() }
+    LaunchedEffect(Unit) {
+        viewModel.loadCharts()
+        viewModel.loadHome()
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -69,15 +74,10 @@ fun DiscoverScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            Text(
-                text = "Discover",
-                style = MaterialTheme.typography.headlineLarge,
-                color = TextPrimary
-            )
-            Text(
-                text = "Your library plus live public charts",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextTertiary
+            LiquidHeader(
+                title = "Discover",
+                eyebrow = "EXPLORE",
+                subtitle = "Your library plus live public YouTube Music charts"
             )
         }
 
@@ -139,6 +139,23 @@ fun DiscoverScreen(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val playable = section.items.take(12)
                     items(playable, key = { it.stableId }) { item ->
+                        ChartCard(item) { onPlayRemote(playable, playable.indexOf(item)) }
+                    }
+                }
+            }
+        }
+
+        (homeState as? ChartsState.Success)?.sections?.take(3)?.forEach { section ->
+            item {
+                SectionHeader(
+                    title = section.title ?: "For you",
+                    subtitle = "YouTube Music · editorial shelf"
+                )
+            }
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val playable = section.items.take(12)
+                    items(playable, key = { "home-${it.stableId}" }) { item ->
                         ChartCard(item) { onPlayRemote(playable, playable.indexOf(item)) }
                     }
                 }
@@ -227,7 +244,7 @@ fun DiscoverScreen(
         item {
             Text(
                 text = "Charts and search come from YouTube Music's public catalogue. " +
-                    "ZENORA does not download or stream YouTube audio.",
+                    "Streams are resolved on demand; ZENORA does not download audio or bypass DRM.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextTertiary
             )

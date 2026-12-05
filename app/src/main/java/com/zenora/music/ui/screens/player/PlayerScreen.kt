@@ -29,9 +29,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Pause
@@ -69,16 +73,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import com.zenora.music.data.audio.EqualizerPresets
 import com.zenora.music.playback.PlayerUiState
-import com.zenora.music.ui.components.AmbientBackground
+import com.zenora.music.ui.components.LiquidBackdrop
 import com.zenora.music.ui.components.Artwork
 import com.zenora.music.ui.components.AudioWaveform
 import com.zenora.music.ui.components.EmptyState
+import com.zenora.music.ui.components.GlassIconButton
 import com.zenora.music.ui.components.SourceBadge
 import com.zenora.music.ui.components.ZenoraButton
 import com.zenora.music.ui.components.glassSurface
@@ -103,11 +109,13 @@ fun PlayerScreen(
     val translationState by viewModel.translation.collectAsStateWithLifecycle()
     val romanizationState by viewModel.romanization.collectAsStateWithLifecycle()
     val visualizerRunning by viewModel.visualizerRunning.collectAsStateWithLifecycle()
+    val techStats by viewModel.techStats.collectAsStateWithLifecycle()
 
     var showQueue by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
+    var showStats by remember { mutableStateOf(false) }
     var dragPosition by remember { mutableStateOf<Float?>(null) }
 
     val recordPermissionLauncher = rememberLauncherForActivityResult(
@@ -126,7 +134,11 @@ fun PlayerScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        AmbientBackground(artwork = track?.artworkUri, modifier = Modifier.fillMaxSize())
+        LiquidBackdrop(
+            artwork = track?.artworkUri,
+            intensity = 1f,
+            modifier = Modifier.fillMaxSize()
+        )
 
         if (track == null) {
             Column(
@@ -159,18 +171,18 @@ fun PlayerScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = "Close player",
-                        tint = TextPrimary
-                    )
-                }
+                GlassIconButton(
+                    icon = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = "Close player",
+                    onClick = onBack,
+                    size = 46.dp
+                )
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "NOW PLAYING",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextTertiary
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp),
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
                         text = if (state.isPlaying) "Playing" else "Paused",
@@ -178,13 +190,19 @@ fun PlayerScreen(
                         color = TextSecondary
                     )
                 }
-                IconButton(onClick = { showQueue = true }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
-                        contentDescription = "Queue",
-                        tint = TextPrimary
-                    )
-                }
+                GlassIconButton(
+                    icon = Icons.Rounded.Info,
+                    contentDescription = "Stats for nerds",
+                    onClick = { showStats = true },
+                    size = 46.dp
+                )
+                Spacer(Modifier.width(8.dp))
+                GlassIconButton(
+                    icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                    contentDescription = "Queue",
+                    onClick = { showQueue = true },
+                    size = 46.dp
+                )
             }
 
             Spacer(Modifier.weight(0.7f))
@@ -261,8 +279,14 @@ fun PlayerScreen(
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
 
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassSurface(RoundedCornerShape(30.dp), strong = true)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -337,11 +361,15 @@ fun PlayerScreen(
                     )
                 }
             }
+            }
 
             Spacer(Modifier.height(6.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassSurface(RoundedCornerShape(24.dp))
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 PlayerAction(
@@ -424,33 +452,51 @@ fun PlayerScreen(
                     .padding(horizontal = 18.dp)
                     .padding(bottom = 28.dp)
             ) {
-                Text(
-                    text = "Queue",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = TextPrimary
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Queue",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "${state.queue.size} tracks",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextTertiary
+                        )
+                    }
+                    if (state.queue.isNotEmpty()) {
+                        TextButton(onClick = { viewModel.clearQueue(); showQueue = false }) {
+                            Text("Clear", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
-                    itemsIndexed(state.queue) { index, item ->
+                    itemsIndexed(state.queue, key = { index, item -> "$index-${item.id}" }) { index, item ->
+                        val active = index == state.queueIndex
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
+                                .background(
+                                    if (active) {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                                    } else {
+                                        Color.Transparent
+                                    }
+                                )
                                 .clickable {
-                                    viewModel.playQueue(state.queue, index)
+                                    viewModel.playQueueItem(index)
                                     showQueue = false
                                 }
-                                .padding(vertical = 10.dp, horizontal = 8.dp),
+                                .padding(vertical = 6.dp, horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (index == state.queueIndex) "▶" else "${index + 1}",
+                                text = if (active) "▶" else "${index + 1}",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (index == state.queueIndex) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    TextTertiary
-                                },
+                                color = if (active) MaterialTheme.colorScheme.primary else TextTertiary,
                                 modifier = Modifier.width(24.dp)
                             )
                             Artwork(model = item.artworkUri, size = 42.dp, corner = 10.dp)
@@ -469,6 +515,45 @@ fun PlayerScreen(
                                     color = TextSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.moveQueueItem(index, index - 1) },
+                                enabled = index > 0,
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ArrowUpward,
+                                    contentDescription = "Move up",
+                                    tint = if (index > 0) TextSecondary else TextTertiary.copy(alpha = 0.3f),
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.moveQueueItem(index, index + 1) },
+                                enabled = index < state.queue.lastIndex,
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ArrowDownward,
+                                    contentDescription = "Move down",
+                                    tint = if (index < state.queue.lastIndex) {
+                                        TextSecondary
+                                    } else {
+                                        TextTertiary.copy(alpha = 0.3f)
+                                    },
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.removeQueueItem(index) },
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Remove from queue",
+                                    tint = TextTertiary,
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
                         }
@@ -581,12 +666,71 @@ fun PlayerScreen(
         }
     }
 
+    val currentTrack = track
+    if (showStats && currentTrack != null) {
+        AlertDialog(
+            onDismissRequest = { showStats = false },
+            title = { Text("Stats for nerds") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StatRow("Title", currentTrack.title)
+                    StatRow("Artist", currentTrack.artistOrUnknown)
+                    StatRow("Album", currentTrack.albumOrUnknown)
+                    StatRow("Source", currentTrack.source.name.lowercase())
+                    StatRow("Provider", currentTrack.resolvedProviderType.name.lowercase())
+                    StatRow("Duration", formatDuration(currentTrack.durationMs))
+                    StatRow(
+                        "Format",
+                        techStats.mimeType.ifBlank { "—" }
+                            .substringAfter('/')
+                            .substringBefore(';')
+                    )
+                    StatRow("Codec", techStats.codec.ifBlank { "—" })
+                    StatRow(
+                        "Bitrate",
+                        if (techStats.bitrateKbps > 0) "${techStats.bitrateKbps} kbps" else "—"
+                    )
+                    StatRow(
+                        "Sample rate",
+                        if (techStats.sampleRateHz > 0) {
+                            String.format(
+                                java.util.Locale.US,
+                                "%.1f kHz",
+                                techStats.sampleRateHz / 1000.0
+                            )
+                        } else {
+                            "—"
+                        }
+                    )
+                    StatRow(
+                        "Channels",
+                        if (techStats.channelCount > 0) {
+                            if (techStats.channelCount == 1) "Mono" else "Stereo ×${techStats.channelCount}"
+                        } else {
+                            "—"
+                        }
+                    )
+                    StatRow("Buffered", formatDuration(techStats.bufferedMs.coerceAtLeast(0L)))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showStats = false }) { Text("Close") }
+            }
+        )
+    }
+
     if (showSleep) {
         AlertDialog(
             onDismissRequest = { showSleep = false },
             title = { Text("Sleep timer") },
             text = {
                 Column {
+                    Text(
+                        text = "Playback fades out over 8 seconds so it stops gently.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    )
                     listOf(15, 30, 45, 60).forEach { minutes ->
                         Row(
                             modifier = Modifier
@@ -601,6 +745,28 @@ fun PlayerScreen(
                                 text = "$minutes minutes",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = TextPrimary
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                viewModel.setSleepAtEndOfTrack()
+                                showSleep = false
+                            }
+                            .padding(vertical = 12.dp)
+                    ) {
+                        Column {
+                            Text(
+                                text = "End of current track",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Waits for this song to finish, then fades out.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextTertiary
                             )
                         }
                     }
@@ -654,3 +820,25 @@ private fun PlayerAction(
 
 private fun formatFrequency(hz: Int): String =
     if (hz >= 1000) "${hz / 1000} kHz" else "$hz Hz"
+
+@Composable
+private fun StatRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = TextTertiary
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            color = TextPrimary,
+            textAlign = TextAlign.End,
+            modifier = Modifier.padding(start = 16.dp)
+        )
+    }
+}

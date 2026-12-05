@@ -82,6 +82,24 @@ class TokenStore @Inject constructor(
             .apply()
     }
 
+    // ---- ListenBrainz --------------------------------------------------
+    fun saveListenBrainz(token: String, username: String) {
+        prefs.edit()
+            .putString(KEY_LISTENBRAINZ_TOKEN, token.trim())
+            .putString(KEY_LISTENBRAINZ_USER, username)
+            .apply()
+    }
+
+    fun readListenBrainzToken(): String? = prefs.getString(KEY_LISTENBRAINZ_TOKEN, null)
+    fun readListenBrainzUser(): String? = prefs.getString(KEY_LISTENBRAINZ_USER, null)
+
+    fun clearListenBrainz() {
+        prefs.edit()
+            .remove(KEY_LISTENBRAINZ_TOKEN)
+            .remove(KEY_LISTENBRAINZ_USER)
+            .apply()
+    }
+
     // ---- Lyrics translation (user-supplied keys) -----------------------
     fun saveTranslationKey(provider: String, key: String) =
         prefs.edit().putString("translation_key_$provider", key.trim()).apply()
@@ -108,6 +126,8 @@ class TokenStore @Inject constructor(
         const val KEY_LASTFM_SESSION = "lastfm_session"
         const val KEY_LASTFM_USER = "lastfm_user"
         const val KEY_LASTFM_TOKEN = "lastfm_token"
+        const val KEY_LISTENBRAINZ_TOKEN = "listenbrainz_token"
+        const val KEY_LISTENBRAINZ_USER = "listenbrainz_user"
         const val KEY_TRANSLATION_BASE = "translation_base_url"
         const val KEY_VERIFIER = "spotify_verifier"
         const val KEY_STATE = "spotify_state"

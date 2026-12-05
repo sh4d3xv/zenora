@@ -9,11 +9,13 @@ import com.zenora.music.data.audio.AutoEqProfile
 import com.zenora.music.data.playlistimport.PlaylistImportRepository
 import com.zenora.music.data.prefs.AccentChoice
 import com.zenora.music.data.prefs.AppSettings
+import com.zenora.music.data.prefs.AudioQuality
 import com.zenora.music.data.prefs.SettingsRepository
 import com.zenora.music.data.prefs.ThemeMode
 import com.zenora.music.data.prefs.TranslationProvider
 import com.zenora.music.data.auth.TokenStore
 import com.zenora.music.data.scrobble.LastFmRepository
+import com.zenora.music.data.scrobble.ListenBrainzClient
 import com.zenora.music.data.remote.IntegrationConfig
 import com.zenora.music.data.repository.MusicRepository
 import com.zenora.music.data.repository.SpotifyRepository
@@ -37,6 +39,7 @@ class SettingsViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val spotifyRepository: SpotifyRepository,
     private val lastFmRepository: LastFmRepository,
+    private val listenBrainzClient: ListenBrainzClient,
     private val backupRepository: BackupRepository,
     private val playlistImportRepository: PlaylistImportRepository,
     private val tokenStore: TokenStore,
@@ -77,6 +80,16 @@ class SettingsViewModel @Inject constructor(
 
     private val _lastFmUsername = MutableStateFlow(lastFmRepository.username())
     val lastFmUsername: StateFlow<String> = _lastFmUsername.asStateFlow()
+
+    private val _listenBrainzConnected = MutableStateFlow(
+        !tokenStore.readListenBrainzToken().isNullOrBlank()
+    )
+    val listenBrainzConnected: StateFlow<Boolean> = _listenBrainzConnected.asStateFlow()
+
+    private val _listenBrainzUsername = MutableStateFlow(
+        tokenStore.readListenBrainzUser().orEmpty()
+    )
+    val listenBrainzUsername: StateFlow<String> = _listenBrainzUsername.asStateFlow()
 
     private val _authUrl = MutableStateFlow<String?>(null)
     val authUrl: StateFlow<String?> = _authUrl.asStateFlow()
@@ -155,6 +168,24 @@ class SettingsViewModel @Inject constructor(
     fun setSkipSilence(value: Boolean) = launchSetting { settingsRepository.setSkipSilence(value) }
     fun setAutoRadio(value: Boolean) = launchSetting { settingsRepository.setAutoRadio(value) }
 
+    fun setCrossfadeSeconds(value: Int) =
+        launchSetting { settingsRepository.setCrossfadeSeconds(value) }
+
+    fun setAudioQualityWifi(value: AudioQuality) =
+        launchSetting { settingsRepository.setAudioQualityWifi(value) }
+
+    fun setAudioQualityMobile(value: AudioQuality) =
+        launchSetting { settingsRepository.setAudioQualityMobile(value) }
+
+    fun setBlockExplicit(value: Boolean) =
+        launchSetting { settingsRepository.setBlockExplicit(value) }
+
+    fun setHideAiGenerated(value: Boolean) =
+        launchSetting { settingsRepository.setHideAiGenerated(value) }
+
+    fun setFamilyFriendly(value: Boolean) =
+        launchSetting { settingsRepository.setFamilyFriendly(value) }
+
     fun setTranslationProvider(value: TranslationProvider) {
         viewModelScope.launch {
             settingsRepository.setTranslationProvider(value)
@@ -208,6 +239,35 @@ class SettingsViewModel @Inject constructor(
     fun refreshLastFm() {
         _lastFmConnected.value = lastFmRepository.isConnected()
         _lastFmUsername.value = lastFmRepository.username()
+    }
+
+    fun connectListenBrainz(token: String) {
+        viewModelScope.launch {
+            listenBrainzClient.validateToken(token)
+                .onSuccess { user ->
+                    tokenStore.saveListenBrainz(token, user)
+                    settingsRepository.setListenBrainzAccount(true, user)
+                    _listenBrainzConnected.value = true
+                    _listenBrainzUsername.value = user
+                    _message.value = "ListenBrainz connected as $user."
+                }
+                .onFailure { _message.value = it.message ?: "ListenBrainz connection failed" }
+        }
+    }
+
+    fun disconnectListenBrainz() {
+        viewModelScope.launch {
+            tokenStore.clearListenBrainz()
+            settingsRepository.setListenBrainzAccount(false, "")
+            _listenBrainzConnected.value = false
+            _listenBrainzUsername.value = ""
+            _message.value = "ListenBrainz disconnected."
+        }
+    }
+
+    fun refreshListenBrainz() {
+        _listenBrainzConnected.value = !tokenStore.readListenBrainzToken().isNullOrBlank()
+        _listenBrainzUsername.value = tokenStore.readListenBrainzUser().orEmpty()
     }
 
     fun clearSearchHistory() {

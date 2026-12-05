@@ -7,6 +7,7 @@ import com.zenora.music.data.lyrics.LyricsResult
 import com.zenora.music.data.lyrics.romanization.RomanizationRepository
 import com.zenora.music.data.lyrics.translation.LyricsTranslationRepository
 import com.zenora.music.data.prefs.SettingsRepository
+import com.zenora.music.data.remote.ytmusic.StreamQualityPolicy
 import com.zenora.music.data.remote.ytmusic.YtItem
 import com.zenora.music.data.remote.ytmusic.YtItemType
 import com.zenora.music.data.remote.ytmusic.YouTubeStreamResolver
@@ -37,6 +38,7 @@ class PlayerViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val ytMusicRepository: YtMusicRepository,
     private val streamResolver: YouTubeStreamResolver,
+    private val qualityPolicy: StreamQualityPolicy,
     private val lyricsRepository: LyricsRepository,
     private val translationRepository: LyricsTranslationRepository,
     private val romanizationRepository: RomanizationRepository,
@@ -56,6 +58,7 @@ class PlayerViewModel @Inject constructor(
     val equalizer = PlaybackBridge.equalizerState
     val waveform = PlaybackBridge.waveform
     val visualizerRunning = PlaybackBridge.visualizerRunning
+    val techStats = PlaybackBridge.techStats
 
     private val _lyrics = MutableStateFlow<LyricsUiState>(LyricsUiState.Idle)
     val lyrics: StateFlow<LyricsUiState> = _lyrics.asStateFlow()
@@ -181,11 +184,19 @@ class PlayerViewModel @Inject constructor(
     fun toggleShuffle() = connection.toggleShuffle()
     fun cycleRepeat() = connection.cycleRepeat()
     fun stop() = connection.stop()
-    fun setSleepTimer(minutes: Int) = connection.setSleepTimer(minutes)
+    fun setSleepTimer(minutes: Int, fadeOut: Boolean = true) =
+        connection.setSleepTimer(minutes, fadeOut)
+    fun setSleepAtEndOfTrack(fadeOut: Boolean = true) =
+        connection.setSleepAtEndOfTrack(fadeOut)
     fun clearMessage() = connection.clearMessage()
 
     fun playQueue(tracks: List<com.zenora.music.domain.model.Track>, startIndex: Int) =
         connection.playQueue(tracks, startIndex)
+
+    fun playQueueItem(index: Int) = connection.playQueueItem(index)
+    fun removeQueueItem(index: Int) = connection.removeQueueItem(index)
+    fun moveQueueItem(from: Int, to: Int) = connection.moveQueueItem(from, to)
+    fun clearQueue() = connection.clearQueue()
 
     /**
      * Turns a catalogue item or section into an internal ZENORA queue.
@@ -233,7 +244,8 @@ class PlayerViewModel @Inject constructor(
             // Resolving a YouTube URL takes one to three seconds. Warm the
             // tracks that follow, so "next" starts instantly instead of waiting.
             streamResolver.prefetch(
-                tracks.drop(start + 1).take(2).mapNotNull { it.providerId }
+                tracks.drop(start + 1).take(2).mapNotNull { it.providerId },
+                maxBitrate = qualityPolicy.ceilingBitrate()
             )
         }
     }

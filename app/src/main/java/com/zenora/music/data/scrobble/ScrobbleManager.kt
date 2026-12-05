@@ -16,16 +16,18 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 /**
- * Bridges playback state to Last.fm.
+ * Bridges playback state to Last.fm and ListenBrainz.
  *
- * One "now playing" update per track, and at most one scrobble per play of a
- * track, following Last.fm's own 50%/4-minute rule. Failures are swallowed:
- * scrobbling must never interrupt playback or surface a dialog.
+ * One "now playing" update per track, and at most one completed listen per play
+ * of a track, following Last.fm's own 50%/4-minute rule for both services.
+ * Failures are swallowed: scrobbling must never interrupt playback or surface a
+ * dialog.
  */
 @Singleton
 class ScrobbleManager @Inject constructor(
     private val connection: PlaybackConnection,
-    private val client: LastFmClient,
+    private val lastFmClient: LastFmClient,
+    private val listenBrainzClient: ListenBrainzClient,
     private val tokenStore: TokenStore,
     private val settingsRepository: SettingsRepository
 ) {
@@ -73,41 +75,78 @@ class ScrobbleManager @Inject constructor(
     }
 
     private suspend fun sendNowPlaying(track: Track) {
-        if (!enabled() || nowPlayingSent) return
+        if (nowPlayingSent) return
+        val settings = settingsSnapshot()
+        val lastFm = lastFmEnabled(settings)
+        val listenBrainz = listenBrainzEnabled(settings)
+        if (!lastFm && !listenBrainz) return
         nowPlayingSent = true
-        val session = tokenStore.readLastFmSession() ?: return
-        runCatching {
-            client.updateNowPlaying(
-                sessionKey = session,
-                artist = track.artist,
-                title = track.title,
-                album = track.album,
-                durationMs = track.durationMs
-            )
+
+        if (lastFm) {
+            val session = tokenStore.readLastFmSession()
+            if (session != null) {
+                runCatching {
+                    lastFmClient.updateNowPlaying(
+                        sessionKey = session,
+                        artist = track.artist,
+                        title = track.title,
+                        album = track.album,
+                        durationMs = track.durationMs
+                    )
+                }
+            }
+        }
+        if (listenBrainz) {
+            val token = tokenStore.readListenBrainzToken()
+            if (token != null) {
+                runCatching { listenBrainzClient.submitNowPlaying(token, track) }
+            }
         }
     }
 
     private suspend fun sendScrobble(track: Track) {
-        if (!enabled() || !ScrobbleRules.isScrobbable(track)) return
-        val session = tokenStore.readLastFmSession() ?: return
+        if (!ScrobbleRules.isScrobbable(track)) return
+        val settings = settingsSnapshot()
+        val lastFm = lastFmEnabled(settings)
+        val listenBrainz = listenBrainzEnabled(settings)
+        if (!lastFm && !listenBrainz) return
         val playedAt = (startedAtMs / 1000L).coerceAtLeast(1L)
-        runCatching {
-            client.scrobble(
-                sessionKey = session,
-                artist = track.artist,
-                title = track.title,
-                album = track.album,
-                durationMs = track.durationMs,
-                playedAtSeconds = playedAt
-            )
+
+        if (lastFm) {
+            val session = tokenStore.readLastFmSession()
+            if (session != null) {
+                runCatching {
+                    lastFmClient.scrobble(
+                        sessionKey = session,
+                        artist = track.artist,
+                        title = track.title,
+                        album = track.album,
+                        durationMs = track.durationMs,
+                        playedAtSeconds = playedAt
+                    )
+                }
+            }
+        }
+        if (listenBrainz) {
+            val token = tokenStore.readListenBrainzToken()
+            if (token != null) {
+                runCatching { listenBrainzClient.submitListen(token, track, playedAt) }
+            }
         }
     }
 
-    private suspend fun enabled(): Boolean = runCatching {
-        client.isConfigured() &&
-            !tokenStore.readLastFmSession().isNullOrBlank() &&
-            settingsRepository.settingsSnapshot().lastFmConnected
-    }.getOrDefault(false)
+    private suspend fun settingsSnapshot() = runCatching {
+        settingsRepository.settingsSnapshot()
+    }.getOrNull()
+
+    private fun lastFmEnabled(settings: com.zenora.music.data.prefs.AppSettings?): Boolean =
+        settings?.lastFmConnected == true &&
+            lastFmClient.isConfigured() &&
+            !tokenStore.readLastFmSession().isNullOrBlank()
+
+    private fun listenBrainzEnabled(settings: com.zenora.music.data.prefs.AppSettings?): Boolean =
+        settings?.listenBrainzConnected == true &&
+            !tokenStore.readListenBrainzToken().isNullOrBlank()
 
     private fun reset() {
         lastTrackId = null

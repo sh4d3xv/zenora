@@ -27,7 +27,6 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -79,25 +78,26 @@ class YouTubeStreamResolver @Inject constructor(
     /** Backwards-compatible convenience used by the data source factory. */
     fun resolve(videoId: String): String? = resolveStream(videoId)?.url
 
-    fun resolveStream(videoId: String): ResolvedAudioStream? {
+    fun resolveStream(videoId: String, maxBitrate: Int = Int.MAX_VALUE): ResolvedAudioStream? {
         if (videoId.isBlank()) return null
+        val key = "$maxBitrate:$videoId"
         val now = System.currentTimeMillis()
         synchronized(lock) {
-            cache[videoId]?.let { cached ->
+            cache[key]?.let { cached ->
                 if (cached.expiresAt > now) return cached.stream
             }
         }
 
         // NewPipeExtractor first: it applies YouTube's cipher and throttling
         // deobfuscation, so its URL serves the whole track.
-        val resolved = runCatching { resolveWithNewPipe(videoId) }
+        val resolved = runCatching { resolveWithNewPipe(videoId, maxBitrate) }
             .onFailure { Log.w(TAG, "NewPipe resolve failed for $videoId: ${it.message}") }
             .getOrNull()
-            ?: runCatching { resolveWithInnerTube(videoId) }
+            ?: runCatching { resolveWithInnerTube(videoId, maxBitrate) }
                 .onFailure { Log.w(TAG, "InnerTube resolve failed for $videoId: ${it.message}") }
                 .getOrNull()
 
-        store(videoId, resolved)
+        store(key, resolved)
         if (resolved != null) {
             Log.i(
                 TAG,
@@ -113,24 +113,24 @@ class YouTubeStreamResolver @Inject constructor(
      * takes one to three seconds, so paying it during playback makes skips feel
      * instant; the work is bounded and every call is deduplicated.
      */
-    fun prefetch(videoIds: List<String>) {
+    fun prefetch(videoIds: List<String>, maxBitrate: Int = Int.MAX_VALUE) {
         val now = System.currentTimeMillis()
         val targets = synchronized(lock) {
             videoIds
                 .filter { it.isNotBlank() }
                 .filter { id ->
-                    val cached = cache[id]
+                    val cached = cache["$maxBitrate:$id"]
                     cached == null || cached.expiresAt <= now || cached.stream == null
                 }
-                .filter { prefetching.add(it) }
+                .filter { prefetching.add("$maxBitrate:$it") }
                 .distinct()
                 .take(PREFETCH_LIMIT)
         }
         if (targets.isEmpty()) return
         scope.launch {
             for (id in targets) {
-                runCatching { resolveStream(id) }
-                synchronized(lock) { prefetching.remove(id) }
+                runCatching { resolveStream(id, maxBitrate) }
+                synchronized(lock) { prefetching.remove("$maxBitrate:$id") }
             }
         }
     }
@@ -150,7 +150,7 @@ class YouTubeStreamResolver @Inject constructor(
 
     // --------------------------------------------------------------- NewPipe
 
-    private fun resolveWithNewPipe(videoId: String): ResolvedAudioStream? {
+    private fun resolveWithNewPipe(videoId: String, maxBitrate: Int): ResolvedAudioStream? {
         ensureNewPipe()
         // NewPipeExtractor keeps shared caches and a JavaScript interpreter;
         // resolve one video at a time so a background prefetch can never race
@@ -165,7 +165,12 @@ class YouTubeStreamResolver @Inject constructor(
         // survives seeking without the container quirks of a bare WebM track.
         val aac = streams.filter { it.getFormat()?.mimeType.orEmpty().startsWith("audio/mp4") }
         val pool = aac.ifEmpty { streams }
-        val best = pool.maxByOrNull { it.averageBitrate } ?: return null
+        val target = AudioQualityCeiling.select(pool.map { it.averageBitrate }, maxBitrate)
+        val best = pool
+            .filter { it.averageBitrate == target }
+            .minByOrNull { it.averageBitrate }
+            ?: pool.minByOrNull { it.averageBitrate }
+            ?: return null
         val url = best.url ?: return null
         val client = clientFromUrl(url) ?: VISIONOS_CLIENT
         return ResolvedAudioStream(
@@ -228,7 +233,7 @@ class YouTubeStreamResolver @Inject constructor(
 
     // ------------------------------------------------------------- InnerTube
 
-    private fun resolveWithInnerTube(videoId: String): ResolvedAudioStream? {
+    private fun resolveWithInnerTube(videoId: String, maxBitrate: Int): ResolvedAudioStream? {
         for (client in CLIENTS) {
             val body = JsonObject().apply {
                 add("context", JsonObject().apply {
@@ -270,12 +275,16 @@ class YouTubeStreamResolver @Inject constructor(
                 continue
             }
 
-            return parseStream(root, client)
+            return parseStream(root, client, maxBitrate)
         }
         return null
     }
 
-    private fun parseStream(root: JsonObject, client: InnerTubeClient): ResolvedAudioStream? {
+    private fun parseStream(
+        root: JsonObject,
+        client: InnerTubeClient,
+        maxBitrate: Int
+    ): ResolvedAudioStream? {
         val streamingData = root.getAsJsonObject("streamingData") ?: return null
         val candidates = mutableListOf<JsonObject>()
         streamingData.getAsJsonArray("adaptiveFormats")?.forEach { element ->
@@ -291,14 +300,17 @@ class YouTubeStreamResolver @Inject constructor(
         }
         if (audio.isEmpty()) return null
 
-        val chosen = audio.sortedWith(
-            compareByDescending<JsonObject> { format ->
-                format.stringOrNull("mimeType").orEmpty().startsWith("audio/mp4")
-            }.thenBy { format ->
-                val bitrate = format.intOrNull("bitrate") ?: 0
-                abs(bitrate - TARGET_BITRATE)
-            }
-        ).first()
+        val aac = audio.filter {
+            it.stringOrNull("mimeType").orEmpty().startsWith("audio/mp4")
+        }
+        val pool = aac.ifEmpty { audio }
+        val target = AudioQualityCeiling.select(
+            pool.mapNotNull { it.intOrNull("bitrate") },
+            maxBitrate
+        )
+        val chosen = pool.firstOrNull { it.intOrNull("bitrate") == target }
+            ?: pool.minByOrNull { it.intOrNull("bitrate") ?: Int.MAX_VALUE }
+            ?: return null
 
         val url = chosen.stringOrNull("url") ?: return null
         val bitrate = chosen.intOrNull("bitrate") ?: 0
@@ -385,7 +397,6 @@ class YouTubeStreamResolver @Inject constructor(
         const val TAG = "ZenoraYT"
         const val PLAYER_URL = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
         const val WATCH_URL = "https://www.youtube.com/watch?v="
-        const val TARGET_BITRATE = 132_000
         const val MIN_SUCCESS_TTL_MS = 60_000L
         const val MAX_SUCCESS_TTL_MS = 20 * 60_000L
         const val EXPIRY_SAFETY_MS = 90_000L

@@ -59,6 +59,12 @@ class YtMusicClient @Inject constructor(
 
     suspend fun charts(): YtBrowsePage = browse("FEmusic_charts")
 
+    /** Editorial home shelves (mixes, moods, new releases) without an API key. */
+    suspend fun home(): YtBrowsePage = browse("FEmusic_home")
+
+    /** Mood and genre entry points used by the Discover screen. */
+    suspend fun moodsAndGenres(): YtBrowsePage = browse("FEmusic_moods_and_genres")
+
     /**
      * Resolve synced lyrics for a video id: the `next` endpoint exposes the
      * lyrics browse id, and the Android Music client renders timed lines.

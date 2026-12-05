@@ -51,6 +51,8 @@ import com.zenora.music.ui.components.AlbumCard
 import com.zenora.music.ui.components.ArtistCard
 import com.zenora.music.ui.components.EmptyState
 import com.zenora.music.ui.components.FilterPill
+import com.zenora.music.ui.components.GlassIconButton
+import com.zenora.music.ui.components.LiquidHeader
 import com.zenora.music.ui.components.PlaylistCard
 import com.zenora.music.ui.components.SectionHeader
 import com.zenora.music.ui.components.TrackRow
@@ -70,6 +72,13 @@ private enum class LibraryTab(val label: String) {
     PLAYLISTS("Playlists"),
     FAVORITES("Favorites"),
     IMPORTED("Imported")
+}
+
+private enum class SongSort(val label: String) {
+    TITLE("Title"),
+    ARTIST("Artist"),
+    ALBUM("Album"),
+    RECENT("Recent")
 }
 
 @Composable
@@ -96,6 +105,35 @@ fun LibraryScreen(
     var newName by remember { mutableStateOf("") }
     var trackForPlaylist by remember { mutableStateOf<Track?>(null) }
     var permissionGranted by remember { mutableStateOf(context.hasAudioPermission()) }
+    var songSort by remember { mutableStateOf(SongSort.TITLE) }
+    var songQuery by remember { mutableStateOf("") }
+
+    val visibleSongs = remember(tracks, songSort, songQuery) {
+        val needle = songQuery.trim().lowercase()
+        val filtered = if (needle.isEmpty()) {
+            tracks
+        } else {
+            tracks.filter { track ->
+                track.title.lowercase().contains(needle) ||
+                    track.artist.lowercase().contains(needle) ||
+                    track.album.lowercase().contains(needle)
+            }
+        }
+        when (songSort) {
+            SongSort.TITLE -> filtered.sortedBy { it.title.lowercase() }
+            SongSort.ARTIST -> filtered.sortedWith(
+                compareBy({ it.artist.lowercase() }, { it.title.lowercase() })
+            )
+            SongSort.ALBUM -> filtered.sortedWith(
+                compareBy(
+                    { it.album.lowercase() },
+                    { it.trackNumber },
+                    { it.title.lowercase() }
+                )
+            )
+            SongSort.RECENT -> filtered.sortedByDescending { it.dateAdded }
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -110,38 +148,32 @@ fun LibraryScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Library",
-                        style = MaterialTheme.typography.displayMedium,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "${tracks.size} local · ${favorites.size} favorites · ${playlists.size} playlists",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextTertiary
-                    )
+            LiquidHeader(
+                title = "Library",
+                eyebrow = "YOUR COLLECTION",
+                subtitle = "${tracks.size} local · ${favorites.size} favorites · ${playlists.size} playlists",
+                trailing = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (scanState is ScanState.Scanning) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        GlassIconButton(
+                            icon = Icons.Rounded.Refresh,
+                            contentDescription = "Scan library",
+                            onClick = {
+                                if (permissionGranted) viewModel.scan()
+                                else permissionLauncher.launch(audioPermission())
+                            },
+                            size = 46.dp
+                        )
+                    }
                 }
-                if (scanState is ScanState.Scanning) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.width(8.dp))
-                }
-                IconButton(onClick = {
-                    if (permissionGranted) viewModel.scan()
-                    else permissionLauncher.launch(audioPermission())
-                }) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Scan library",
-                        tint = TextSecondary
-                    )
-                }
-            }
+            )
         }
 
         item {
@@ -200,10 +232,44 @@ fun LibraryScreen(
                         )
                     }
                 } else {
-                    items(tracks, key = { it.id }) { track ->
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedTextField(
+                                value = songQuery,
+                                onValueChange = { songQuery = it },
+                                placeholder = { Text("Search songs, artists, albums") },
+                                singleLine = true,
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Search,
+                                        contentDescription = null
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(SongSort.entries) { sort ->
+                                    FilterPill(
+                                        label = sort.label,
+                                        selected = songSort == sort,
+                                        onClick = { songSort = sort }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (visibleSongs.isEmpty()) {
+                        item {
+                            EmptyState(
+                                title = "No matches",
+                                message = "Nothing in your library matches \"$songQuery\"."
+                            )
+                        }
+                    }
+                    items(visibleSongs, key = { it.id }) { track ->
                         TrackRow(
                             track = track,
-                            onClick = { onPlay(tracks, tracks.indexOf(track)) },
+                            onClick = { onPlay(visibleSongs, visibleSongs.indexOf(track)) },
                             onMore = { trackForPlaylist = track },
                             modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
                         )
