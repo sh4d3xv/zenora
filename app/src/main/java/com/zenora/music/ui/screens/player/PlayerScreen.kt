@@ -4,7 +4,11 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -69,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,8 +84,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import com.zenora.music.data.audio.EqualizerPresets
+import com.zenora.music.data.prefs.PlayerArtworkStyle
 import com.zenora.music.playback.PlayerUiState
 import com.zenora.music.ui.components.LiquidBackdrop
+import com.zenora.music.ui.components.rememberArtworkAccent
 import com.zenora.music.ui.components.Artwork
 import com.zenora.music.ui.components.AudioWaveform
 import com.zenora.music.ui.components.EmptyState
@@ -92,12 +99,15 @@ import com.zenora.music.ui.theme.TextPrimary
 import com.zenora.music.ui.theme.TextSecondary
 import com.zenora.music.ui.theme.TextTertiary
 import com.zenora.music.util.formatDuration
+import kotlinx.coroutines.isActive
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    dynamicArtworkColor: Boolean = true,
+    artworkStyle: PlayerArtworkStyle = PlayerArtworkStyle.GLASS,
     viewModel: PlayerViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -117,6 +127,8 @@ fun PlayerScreen(
     var showSleep by remember { mutableStateOf(false) }
     var showStats by remember { mutableStateOf(false) }
     var dragPosition by remember { mutableStateOf<Float?>(null) }
+    // Vinyl mode spins the cover while audio plays and freezes on pause.
+    val discRotation = remember { Animatable(0f) }
 
     val recordPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -126,6 +138,16 @@ fun PlayerScreen(
 
     val track = state.current
 
+    LaunchedEffect(state.isPlaying, track?.id, artworkStyle) {
+        if (!state.isPlaying || artworkStyle != PlayerArtworkStyle.VINYL) return@LaunchedEffect
+        while (isActive) {
+            discRotation.animateTo(
+                targetValue = discRotation.value + 360f,
+                animationSpec = tween(durationMillis = 24_000, easing = LinearEasing)
+            )
+        }
+    }
+
     LaunchedEffect(state.message) {
         if (state.message != null) {
             kotlinx.coroutines.delay(3_000)
@@ -134,9 +156,14 @@ fun PlayerScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
+        val artworkAccent = rememberArtworkAccent(
+            artwork = track?.artworkUri.takeIf { dynamicArtworkColor },
+            fallback = MaterialTheme.colorScheme.primary
+        )
         LiquidBackdrop(
             artwork = track?.artworkUri,
             intensity = 1f,
+            accent = artworkAccent,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -207,13 +234,82 @@ fun PlayerScreen(
 
             Spacer(Modifier.weight(0.7f))
 
-            Box(
-                modifier = Modifier
-                    .size(286.dp)
-                    .glassSurface(RoundedCornerShape(34.dp), strong = true)
-                    .padding(10.dp)
-            ) {
-                Artwork(model = track.artworkUri, size = 266.dp, corner = 28.dp)
+            when (artworkStyle) {
+                PlayerArtworkStyle.GLASS -> {
+                    Box(
+                        modifier = Modifier
+                            .size(286.dp)
+                            .glassSurface(RoundedCornerShape(34.dp), strong = true)
+                            .padding(10.dp)
+                    ) {
+                        Artwork(model = track.artworkUri, size = 266.dp, corner = 28.dp)
+                    }
+                }
+
+                PlayerArtworkStyle.VINYL -> {
+                    Box(
+                        modifier = Modifier.size(292.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(Color(0xFF33333A), Color(0xFF08080A))
+                                    )
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = Color.White.copy(alpha = 0.12f),
+                                    shape = CircleShape
+                                )
+                        )
+                        Artwork(
+                            model = track.artworkUri,
+                            size = 268.dp,
+                            circular = true,
+                            modifier = Modifier.graphicsLayer {
+                                rotationZ = discRotation.value
+                            }
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(74.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.90f),
+                                            Color(0xFF0B0B0D)
+                                        )
+                                    )
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = Color.White.copy(alpha = 0.20f),
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.85f))
+                            )
+                        }
+                    }
+                }
+
+                PlayerArtworkStyle.MINIMAL -> {
+                    Artwork(
+                        model = track.artworkUri,
+                        size = 286.dp,
+                        corner = 26.dp
+                    )
+                }
             }
 
             Spacer(Modifier.height(22.dp))
@@ -731,7 +827,21 @@ fun PlayerScreen(
                         color = TextSecondary,
                         modifier = Modifier.padding(bottom = 6.dp)
                     )
-                    listOf(15, 30, 45, 60).forEach { minutes ->
+                    state.sleepTimerEndsAt?.let { endsAt ->
+                        val minutesLeft =
+                            ((endsAt - System.currentTimeMillis()) / 60_000L).coerceAtLeast(0L)
+                        Text(
+                            text = if (minutesLeft > 0) {
+                                "Timer ends in about $minutesLeft minutes."
+                            } else {
+                                "Timer ends within a minute."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                    }
+                    listOf(5, 10, 15, 30, 45, 60, 90).forEach { minutes ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

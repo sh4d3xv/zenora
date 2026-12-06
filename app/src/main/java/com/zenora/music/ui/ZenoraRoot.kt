@@ -40,6 +40,7 @@ import com.zenora.music.ui.components.LiquidBackdrop
 import com.zenora.music.ui.components.LiquidDock
 import com.zenora.music.ui.components.MiniPlayer
 import com.zenora.music.ui.components.NowPlayingIsland
+import com.zenora.music.ui.components.rememberArtworkAccent
 import com.zenora.music.data.remote.ytmusic.YtItem
 import com.zenora.music.ui.screens.detail.AlbumDetailScreen
 import com.zenora.music.ui.screens.detail.ArtistDetailScreen
@@ -95,7 +96,8 @@ fun ZenoraRoot() {
     ZenoraTheme(
         accentChoice = settings.accent,
         pureBlack = settings.pureBlack,
-        themeMode = settings.themeMode
+        themeMode = settings.themeMode,
+        interfaceFont = settings.interfaceFont
     ) {
         Box(
             modifier = Modifier
@@ -106,6 +108,7 @@ fun ZenoraRoot() {
                 composable(Routes.MAIN) {
                     MainShell(
                         islandEnabled = settings.dynamicIslandEnabled,
+                        dynamicArtworkColor = settings.dynamicArtworkColor,
                         onOpenPlayer = { rootNav.navigate(Routes.PLAYER) },
                         onOpenSettings = { rootNav.navigate(Routes.SETTINGS) },
                         onAlbumClick = { rootNav.navigate(Routes.album(it)) },
@@ -115,7 +118,11 @@ fun ZenoraRoot() {
                     )
                 }
                 composable(Routes.PLAYER) {
-                    PlayerScreen(onBack = { rootNav.popBackStack() })
+                    PlayerScreen(
+                        onBack = { rootNav.popBackStack() },
+                        dynamicArtworkColor = settings.dynamicArtworkColor,
+                        artworkStyle = settings.playerArtworkStyle
+                    )
                 }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(onBack = { rootNav.popBackStack() })
@@ -155,6 +162,7 @@ fun ZenoraRoot() {
 @Composable
 private fun MainShell(
     islandEnabled: Boolean,
+    dynamicArtworkColor: Boolean,
     onOpenPlayer: () -> Unit,
     onOpenSettings: () -> Unit,
     onAlbumClick: (String) -> Unit,
@@ -183,9 +191,14 @@ private fun MainShell(
     Box(modifier = Modifier.fillMaxSize()) {
         // Everything floats above a live aurora, so translucent panels have
         // something to refract instead of reading as flat grey.
+        val backdropAccent = rememberArtworkAccent(
+            artwork = playerState.current?.artworkUri.takeIf { dynamicArtworkColor },
+            fallback = MaterialTheme.colorScheme.primary
+        )
         LiquidBackdrop(
             artwork = playerState.current?.artworkUri,
-            intensity = if (playerState.current != null) 0.85f else 0.6f
+            intensity = if (playerState.current != null) 0.85f else 0.6f,
+            accent = backdropAccent
         )
 
         Scaffold(

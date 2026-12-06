@@ -54,6 +54,22 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE uri = :location OR externalUrl = :location LIMIT 1")
     suspend fun findByLocation(location: String): TrackEntity?
 
+    /**
+     * A YouTube row imported from another client is matched by its video id,
+     * which is stored either in providerId or inside the external URL.
+     */
+    @Query(
+        """
+        SELECT * FROM tracks
+        WHERE providerId = :videoId
+           OR externalUrl LIKE '%' || :videoId || '%'
+           OR uri LIKE '%' || :videoId || '%'
+        LIMIT 1
+        """
+    )
+    suspend fun findByVideoId(videoId: String): TrackEntity?
+
+
     @Query("SELECT * FROM tracks WHERE title = :title COLLATE NOCASE ORDER BY artist LIMIT 1")
     suspend fun findByTitle(title: String): TrackEntity?
 

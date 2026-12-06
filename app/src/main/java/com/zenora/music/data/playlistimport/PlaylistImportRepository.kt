@@ -26,15 +26,18 @@ data class PlaylistImportReport(
 class PlaylistImportException(message: String) : Exception(message)
 
 /**
- * Import a playlist from a local file. Two formats are understood:
+ * Import a playlist from a local file. Understood formats:
  *
  *  - M3U / M3U8 (`#EXTINF` + location), the format ZENORA exports;
- *  - CSV with `title`, `artist`, `album`, `duration_ms`, `url` columns, which
- *    also covers the CSV exports of most streaming services.
+ *  - CSV, semicolon-CSV and TSV with or without a header row;
+ *  - JSON playlist dumps (Metrolist, RiMusic, InnerTune/OuterTune, YouTube
+ *    Music, Spotify and most "export playlist" tools);
+ *  - plain text lists: `Artist - Title`, `Title by Artist`, a YouTube URL or a
+ *    bare 11-character video id.
  *
- * Rows are matched against the local library by location first and then by
- * title/artist. Unmatched rows are reported instead of being turned into
- * fake playable tracks.
+ * Rows are matched against the local library by video id, then location, then
+ * title/artist. Unmatched rows are reported instead of being turned into fake
+ * playable tracks.
  */
 @Singleton
 class PlaylistImportRepository @Inject constructor(
@@ -79,6 +82,9 @@ class PlaylistImportRepository @Inject constructor(
     }
 
     private suspend fun match(row: ImportedRow): com.zenora.music.data.local.entity.TrackEntity? {
+        row.videoId?.takeIf { it.isNotBlank() }?.let { videoId ->
+            trackDao.findByVideoId(videoId)?.let { return it }
+        }
         row.location?.takeIf { it.isNotBlank() }?.let { location ->
             trackDao.findByLocation(location)?.let { return it }
         }

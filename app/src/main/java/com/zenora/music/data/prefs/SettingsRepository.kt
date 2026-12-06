@@ -23,6 +23,12 @@ enum class AccentChoice { CYAN, VIOLET, BLUE, SILVER, ROSE, EMERALD }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** System-font families for the interface, mirroring Metrolist's font choice. */
+enum class InterfaceFont { MODERN, SERIF, MONO, EXPRESSIVE }
+
+/** Cover presentation on the now-playing screen, mirroring Metrolist/BitChord. */
+enum class PlayerArtworkStyle { GLASS, VINYL, MINIMAL }
+
 /** Per-network streaming ceiling, mirroring BitChord/Metrolist's data saver. */
 enum class AudioQuality { DATA_SAVER, BALANCED, HIGH }
 
@@ -34,6 +40,9 @@ data class AppSettings(
     val pureBlack: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicIslandEnabled: Boolean = true,
+    val dynamicArtworkColor: Boolean = true,
+    val interfaceFont: InterfaceFont = InterfaceFont.MODERN,
+    val playerArtworkStyle: PlayerArtworkStyle = PlayerArtworkStyle.GLASS,
     val scanOnStart: Boolean = true,
     val spotifyConnected: Boolean = false,
     val searchHistory: List<String> = emptyList(),
@@ -67,6 +76,9 @@ class SettingsRepository @Inject constructor(
         val pureBlack = booleanPreferencesKey("pure_black")
         val themeMode = stringPreferencesKey("theme_mode")
         val dynamicIsland = booleanPreferencesKey("dynamic_island")
+        val dynamicArtworkColor = booleanPreferencesKey("dynamic_artwork_color")
+        val interfaceFont = stringPreferencesKey("interface_font")
+        val playerArtworkStyle = stringPreferencesKey("player_artwork_style")
         val scanOnStart = booleanPreferencesKey("scan_on_start")
         val spotifyConnected = booleanPreferencesKey("spotify_connected")
         /** Ordered history. The old set key is read once and then removed. */
@@ -103,6 +115,15 @@ class SettingsRepository @Inject constructor(
                 ThemeMode.valueOf(prefs[Keys.themeMode] ?: ThemeMode.SYSTEM.name)
             }.getOrDefault(ThemeMode.SYSTEM),
             dynamicIslandEnabled = prefs[Keys.dynamicIsland] ?: true,
+            dynamicArtworkColor = prefs[Keys.dynamicArtworkColor] ?: true,
+            interfaceFont = runCatching {
+                InterfaceFont.valueOf(prefs[Keys.interfaceFont] ?: InterfaceFont.MODERN.name)
+            }.getOrDefault(InterfaceFont.MODERN),
+            playerArtworkStyle = runCatching {
+                PlayerArtworkStyle.valueOf(
+                    prefs[Keys.playerArtworkStyle] ?: PlayerArtworkStyle.GLASS.name
+                )
+            }.getOrDefault(PlayerArtworkStyle.GLASS),
             scanOnStart = prefs[Keys.scanOnStart] ?: true,
             spotifyConnected = prefs[Keys.spotifyConnected] ?: false,
             searchHistory = SearchHistory.decode(
@@ -150,6 +171,14 @@ class SettingsRepository @Inject constructor(
     suspend fun setPureBlack(value: Boolean) = edit { it[Keys.pureBlack] = value }
     suspend fun setThemeMode(value: ThemeMode) = edit { it[Keys.themeMode] = value.name }
     suspend fun setDynamicIsland(value: Boolean) = edit { it[Keys.dynamicIsland] = value }
+    suspend fun setDynamicArtworkColor(value: Boolean) =
+        edit { it[Keys.dynamicArtworkColor] = value }
+
+    suspend fun setInterfaceFont(value: InterfaceFont) =
+        edit { it[Keys.interfaceFont] = value.name }
+
+    suspend fun setPlayerArtworkStyle(value: PlayerArtworkStyle) =
+        edit { it[Keys.playerArtworkStyle] = value.name }
     suspend fun setScanOnStart(value: Boolean) = edit { it[Keys.scanOnStart] = value }
     suspend fun setSpotifyConnected(value: Boolean) = edit { it[Keys.spotifyConnected] = value }
 

@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.zenora.music.data.prefs.AccentChoice
+import com.zenora.music.data.prefs.InterfaceFont
 import com.zenora.music.data.prefs.ThemeMode
 
 private val ZenoraShapes = Shapes(
@@ -86,6 +87,7 @@ fun ZenoraTheme(
     accentChoice: AccentChoice = AccentChoice.CYAN,
     pureBlack: Boolean = false,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    interfaceFont: InterfaceFont = InterfaceFont.MODERN,
     content: @Composable () -> Unit
 ) {
     val dark = when (themeMode) {
@@ -111,7 +113,7 @@ fun ZenoraTheme(
 
     MaterialTheme(
         colorScheme = scheme,
-        typography = ZenoraTypography,
+        typography = zenoraTypography(interfaceFont),
         shapes = ZenoraShapes,
         content = content
     )

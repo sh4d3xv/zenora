@@ -1,11 +1,41 @@
 # ZENORA — SESSION STATE
 
-Updated: 2026-12-05
-Current version: **2.0.0** (versionCode 13).
+Updated: 2026-12-06
+Current version: **2.1.0** (versionCode 14).
 
 > Dokumen ini adalah ringkasan sesi. Sumber kebenaran rinci ada di
 > `ZENORA_INTEGRATION_PROGRESS.md`. Bagian di bawah yang menyebut 1.2.0 adalah
 > riwayat dan tidak lagi menggambarkan kondisi source.
+
+## 2.1.0 — paritas impor + personalisasi visual
+
+| Check | Result |
+| --- | --- |
+| `:app:testDebugUnitTest` | 124 tests, 0 failures |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| APK | 29,267,529 bytes |
+| SHA-256 | `95081e4729f328b6729cdcdff568c0f63dc1d2a14b7a83819fead8562a20bf4c` |
+| Badging | versionCode 14, versionName 2.1.0, minSdk 26, targetSdk 35 |
+
+Perubahan utama:
+
+- **Import playlist universal** (`PlaylistFileParser`): JSON (array polos atau
+  objek `tracks`/`songs`/`items`/`data`, termasuk ekspor Metrolist, RiMusic,
+  InnerTune/OuterTune, Spotify), M3U/M3U8, CSV/semicolon/TSV dengan atau tanpa
+  header, dan teks biasa (`Artist - Title`, `Title by Artist`, URL YouTube,
+  video id 11 karakter). Baris YouTube dicocokkan ke library lewat `providerId`
+  atau `externalUrl`/`uri`, lalu lokasi, lalu judul/artis. Nomor daftar
+  (`1.`, `2)`) dibersihkan tanpa merusak judul seperti `4:44`.
+- **Warna dinamis dari artwork** (`rememberArtworkAccent`): palet 64 px
+  diekstrak di background, dicampur aksen tema, dipakai `LiquidBackdrop` untuk
+  aurora tiga warna di Home dan Player. Bisa dimatikan di Settings.
+- **Pilihan font antarmuka**: Modern / Serif / Mono / Expressive, diterapkan ke
+  seluruh skala tipografi Material 3 tanpa mengubah call site.
+- **Gaya cover player**: Glass (default), Vinyl (piringan berputar saat playing,
+  berhenti saat pause), Minimal. Dipilih di Settings → Appearance.
+- **Sleep timer**: preset 5/10/15/30/45/60/90 menit + indikator sisa waktu di
+  dialog, tetap memakai fade-out 8 detik dan opsi end-of-track.
+- **Verifikasi**: 124 test hijau, `assembleDebug` sukses, APK debug 2.1.0.
 
 ## 2.0.0 — Liquid Glass premium + fitur Metrolist/BitChord
 

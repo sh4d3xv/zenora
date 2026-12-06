@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -63,21 +64,24 @@ import com.zenora.music.ui.theme.TextSecondary
  *
  * The glass panels need something alive underneath, otherwise translucency just
  * looks like flat grey. This draws a slow aurora from the active accent colours
- * and optionally tints it with the current artwork. It is deliberately cheap:
+ * and optionally tints it with the current artwork. When [accent] is supplied
+ * (derived from the cover with [rememberArtworkAccent]) the aurora follows the
+ * album palette instead of the fixed theme accent. It is deliberately cheap:
  * three radial gradients and one vertical scrim, no blur pass on the main
- * surface and no bitmap sampling.
+ * surface and no bitmap sampling here.
  */
 @Composable
 fun LiquidBackdrop(
     modifier: Modifier = Modifier,
     artwork: String? = null,
-    intensity: Float = 0.9f
+    intensity: Float = 0.9f,
+    accent: Color? = null
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
-    val accent = scheme.primary
-    val secondary = scheme.secondary
-    val tertiary = scheme.tertiary
+    val accentColor = accent ?: scheme.primary
+    val secondaryColor = accent?.let { lerp(it, scheme.secondary, 0.35f) } ?: scheme.secondary
+    val tertiaryColor = accent?.let { lerp(it, scheme.tertiary, 0.45f) } ?: scheme.tertiary
     val transition = rememberInfiniteTransition(label = "liquid-aurora")
     val drift by transition.animateFloat(
         initialValue = -1f,
@@ -141,7 +145,7 @@ fun LiquidBackdrop(
                 .offset(x = (-170 + drift * 46).dp, y = (-130 + drift * 36).dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(accent.copy(alpha = 0.30f * intensity * glow), Color.Transparent),
+                        colors = listOf(accentColor.copy(alpha = 0.30f * intensity * glow), Color.Transparent),
                         radius = 760f
                     )
                 )
@@ -153,7 +157,7 @@ fun LiquidBackdrop(
                 .offset(x = (190 - drift * 58).dp, y = (40 + drift * 44).dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(secondary.copy(alpha = 0.24f * intensity * glow), Color.Transparent),
+                        colors = listOf(secondaryColor.copy(alpha = 0.24f * intensity * glow), Color.Transparent),
                         radius = 860f
                     )
                 )
@@ -165,7 +169,7 @@ fun LiquidBackdrop(
                 .offset(x = (-120 + drift * 30).dp, y = (150 - drift * 50).dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(tertiary.copy(alpha = 0.16f * intensity * glow), Color.Transparent),
+                        colors = listOf(tertiaryColor.copy(alpha = 0.16f * intensity * glow), Color.Transparent),
                         radius = 700f
                     )
                 )

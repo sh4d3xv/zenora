@@ -1,0 +1,81 @@
+ZENORA — LAPORAN RILIS 2.1.0
+===========================
+
+Tanggal      : 2026-12-06
+Paket        : com.zenora.music
+versionCode  : 14
+versionName  : 2.1.0
+minSdk       : 26
+targetSdk    : 35
+Lisensi      : GPL-3.0
+
+HASIL BUILD
+-----------
+- :app:testDebugUnitTest  : 124 test, 0 gagal, 0 error
+- :app:assembleDebug      : BUILD SUCCESSFUL
+- APK                     : app/build/outputs/apk/debug/app-debug.apk
+- Ukuran                  : 29.267.529 byte
+- SHA-256                 : 95081e4729f328b6729cdcdff568c0f63dc1d2a14b7a83819fead8562a20bf4c
+- Tanda tangan            : APK Signature Scheme v2, sertifikat debug
+
+PERUBAHAN 2.1.0
+---------------
+1. Import playlist universal
+   - JSON array polos atau objek dengan tracks/songs/items/data/entries/playlist.
+     Mencakup ekspor Metrolist, RiMusic, InnerTune/OuterTune, YouTube Music dan
+     Spotify.
+   - M3U/M3U8 dengan #EXTINF (durasi + "Artist - Title").
+   - CSV, CSV titik-koma dan TSV, dengan atau tanpa baris header.
+   - Teks biasa: "Artist - Title", "Title by Artist", URL YouTube
+     (youtube.com/watch, music.youtube.com, youtu.be) atau video id 11 karakter.
+   - Pencocokan ke library: video id (providerId/externalUrl/uri) -> lokasi ->
+     judul/artis. Baris tanpa judul dan tanpa referensi diabaikan.
+   - Nomor daftar (1., 2), [3]) dibersihkan tanpa merusak judul seperti 4:44.
+   - Batas 10.000 baris per file.
+2. Warna dinamis dari artwork
+   - Palet 64 px diekstrak di Dispatchers.IO memakai androidx.palette.
+   - Hasil dicampur 72% dengan aksen tema agar kontras teks tetap aman.
+   - LiquidBackdrop memakai warna ini untuk aurora tiga warna di Home dan Player.
+   - Dapat dimatikan: Settings -> Appearance -> Dynamic artwork colours.
+3. Pilihan font antarmuka
+   - Modern (SansSerif), Serif, Mono, Expressive (Cursive).
+   - Diterapkan ke seluruh skala tipografi Material 3.
+4. Gaya cover player
+   - Glass: frame kaca (default).
+   - Vinyl: piringan gelap, cover berputar 24 detik/putaran saat playing,
+     berhenti di posisi terakhir saat pause, label tengah beraksen.
+   - Minimal: cover datar tanpa frame.
+5. Sleep timer
+   - Preset 5/10/15/30/45/60/90 menit, tetap dengan fade-out 8 detik.
+   - Indikator sisa waktu di dialog.
+   - Opsi end-of-current-track dan turn off tetap ada.
+
+FILE UTAMA YANG BERUBAH
+-----------------------
+- app/build.gradle.kts
+- app/src/main/java/com/zenora/music/data/playlistimport/PlaylistFileParser.kt
+- app/src/main/java/com/zenora/music/data/playlistimport/PlaylistImportRepository.kt
+- app/src/main/java/com/zenora/music/data/local/dao/Daos.kt
+- app/src/main/java/com/zenora/music/data/prefs/SettingsRepository.kt
+- app/src/main/java/com/zenora/music/ui/components/ArtworkPalette.kt (baru)
+- app/src/main/java/com/zenora/music/ui/components/LiquidGlass.kt
+- app/src/main/java/com/zenora/music/ui/theme/Type.kt
+- app/src/main/java/com/zenora/music/ui/theme/Theme.kt
+- app/src/main/java/com/zenora/music/ui/ZenoraRoot.kt
+- app/src/main/java/com/zenora/music/ui/screens/player/PlayerScreen.kt
+- app/src/main/java/com/zenora/music/ui/screens/settings/SettingsScreen.kt
+- app/src/main/java/com/zenora/music/ui/screens/settings/SettingsViewModel.kt
+- app/src/test/java/com/zenora/music/data/playlistimport/PlaylistFileParserTest.kt
+- README.md, SESSION_STATE.md, docs/PROGRESS.md,
+  ZENORA_INTEGRATION_PROGRESS.md, docs/data/status.json
+
+CATATAN JUJUR
+-------------
+- Verifikasi visual di perangkat fisik belum dilakukan. Build, unit test, dan
+  kompilasi hijau; tampilan light/dark, font, dan cover vinyl perlu dicek manual.
+- Crossfade tetap fade-out/fade-in pada satu engine Media3, bukan overlap dua
+  decoder. Overlap butuh ExoPlayer kedua dan handoff MediaSession.
+- Import playlist sudah diuji sebagai parser murni; pemilih SAF dan pencocokan
+  ke library nyata belum diuji di perangkat.
+- Fitur yang masih ditunda: Discord RPC, Shazam, Cast, Listen Together, unduhan
+  offline, video, podcast, widget, USB bit-perfect, dan normalisasi loudness.

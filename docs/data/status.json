@@ -1,8 +1,8 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "2.0.0",
-  "updatedAt": "2026-12-05T22:58:00Z",
+  "version": "2.1.0",
+  "updatedAt": "2026-12-06T00:00:00Z",
   "overallPercent": 99,
   "phases": [
     {
@@ -27,19 +27,19 @@
       "id": 4,
       "name": "Implementation",
       "status": "done",
-      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru)"
+      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru; 2.1.0 (import playlist universal JSON/M3U/CSV/TSV/teks, warna dinamis dari artwork, pilihan font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit)"
     },
     {
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "118 unit test hijau; migrasi Room v1→v2→v3 divalidasi; device 1.5.2: MediaSession play/pause/next + history lagu YouTube; 2.0.0 lolos kompilasi/test, tangkapan layar belum diambil"
+      "detail": "124 unit test hijau; migrasi Room v1→v2→v3 divalidasi; device 1.5.2: MediaSession play/pause/next + history lagu YouTube; 2.0.0/2.1.0 lolos kompilasi/test, tangkapan layar belum diambil"
     },
     {
       "id": 6,
       "name": "Final Report",
       "status": "pending",
-      "detail": "APK 2.0.0 (versionCode 13), hash, lisensi, sisa isu"
+      "detail": "APK 2.1.0 (versionCode 14), hash, lisensi, sisa isu"
     }
   ],
   "features": [
@@ -214,9 +214,29 @@
     {
       "name": "Recently played + clear history",
       "status": "done"
+    },
+    {
+      "name": "Universal playlist import (JSON/M3U/CSV/TSV/plain text + YouTube URLs)",
+      "status": "done"
+    },
+    {
+      "name": "Dynamic artwork colours for the glass backdrop",
+      "status": "done"
+    },
+    {
+      "name": "Interface font choice (Modern/Serif/Mono/Expressive)",
+      "status": "done"
+    },
+    {
+      "name": "Player cover styles (Glass/Vinyl/Minimal)",
+      "status": "done"
     }
   ],
   "activity": [
+    {
+      "at": "2026-12-06",
+      "text": "2.1.0: import playlist universal (JSON Metrolist/RiMusic/InnerTune, M3U, CSV/TSV, teks, URL YouTube), warna backdrop dari artwork, font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit, 124 test hijau."
+    },
     {
       "at": "2026-12-05",
       "text": "Build 2.0.0: Liquid Glass premium (aurora bergerak, Ken Burns artwork, hairline tepi, dock mengapung, press feedback, aksen Rose/Emerald); ListenBrainz now playing + scrobble; content filter explicit/AI/family; batas kualitas Wi-Fi/seluler (Saver/Balanced/High); crossfade 0–12 dtk satu engine; sort/filter library; stats for nerds; queue editing; sleep fade. 118 test hijau, APK 29.372.073 byte, SHA-256 f59cd15a…9997. Verifikasi visual perangkat belum dilakukan."
@@ -288,15 +308,15 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 2.0.0 berhasil dibangun lokal (29.372.073 byte), SHA-256 f59cd15a…9997",
+    "detail": "APK debug 2.1.0 berhasil dibangun lokal (29.267.529 byte), SHA-256 95081e47…bf4c",
     "commit": "",
-    "at": "2026-12-05T22:58:00Z"
+    "at": "2026-12-06T00:00:00Z"
   },
   "tests": {
     "status": "success",
-    "detail": "118 test, 0 gagal",
-    "count": 118,
-    "at": "2026-12-05T22:58:00Z"
+    "detail": "124 test, 0 gagal",
+    "count": 124,
+    "at": "2026-12-06T00:00:00Z"
   },
   "license": "GPL-3.0"
 }

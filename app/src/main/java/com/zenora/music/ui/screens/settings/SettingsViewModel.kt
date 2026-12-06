@@ -10,6 +10,8 @@ import com.zenora.music.data.playlistimport.PlaylistImportRepository
 import com.zenora.music.data.prefs.AccentChoice
 import com.zenora.music.data.prefs.AppSettings
 import com.zenora.music.data.prefs.AudioQuality
+import com.zenora.music.data.prefs.InterfaceFont
+import com.zenora.music.data.prefs.PlayerArtworkStyle
 import com.zenora.music.data.prefs.SettingsRepository
 import com.zenora.music.data.prefs.ThemeMode
 import com.zenora.music.data.prefs.TranslationProvider
@@ -120,6 +122,12 @@ class SettingsViewModel @Inject constructor(
     fun setPureBlack(value: Boolean) = launchSetting { settingsRepository.setPureBlack(value) }
     fun setThemeMode(value: ThemeMode) = launchSetting { settingsRepository.setThemeMode(value) }
     fun setDynamicIsland(value: Boolean) = launchSetting { settingsRepository.setDynamicIsland(value) }
+    fun setDynamicArtworkColor(value: Boolean) =
+        launchSetting { settingsRepository.setDynamicArtworkColor(value) }
+    fun setInterfaceFont(value: InterfaceFont) =
+        launchSetting { settingsRepository.setInterfaceFont(value) }
+    fun setPlayerArtworkStyle(value: PlayerArtworkStyle) =
+        launchSetting { settingsRepository.setPlayerArtworkStyle(value) }
     fun setScanOnStart(value: Boolean) = launchSetting { settingsRepository.setScanOnStart(value) }
 
     fun scanLibrary() {

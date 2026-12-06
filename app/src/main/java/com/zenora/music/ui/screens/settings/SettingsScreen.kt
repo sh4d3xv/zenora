@@ -44,6 +44,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zenora.music.BuildConfig
 import com.zenora.music.data.prefs.AccentChoice
 import com.zenora.music.data.prefs.AudioQuality
+import com.zenora.music.data.prefs.InterfaceFont
+import com.zenora.music.data.prefs.PlayerArtworkStyle
 import com.zenora.music.data.prefs.ThemeMode
 import com.zenora.music.data.prefs.TranslationProvider
 import com.zenora.music.domain.ScanState
@@ -190,6 +192,49 @@ fun SettingsScreen(
                             }
                         }
 
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            "Interface font",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            InterfaceFont.entries.forEach { font ->
+                                ThemeChip(
+                                    label = when (font) {
+                                        InterfaceFont.MODERN -> "Modern"
+                                        InterfaceFont.SERIF -> "Serif"
+                                        InterfaceFont.MONO -> "Mono"
+                                        InterfaceFont.EXPRESSIVE -> "Expressive"
+                                    },
+                                    selected = settings.interfaceFont == font,
+                                    onClick = { viewModel.setInterfaceFont(font) }
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            "Player cover",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PlayerArtworkStyle.entries.forEach { style ->
+                                ThemeChip(
+                                    label = when (style) {
+                                        PlayerArtworkStyle.GLASS -> "Glass"
+                                        PlayerArtworkStyle.VINYL -> "Vinyl"
+                                        PlayerArtworkStyle.MINIMAL -> "Minimal"
+                                    },
+                                    selected = settings.playerArtworkStyle == style,
+                                    onClick = { viewModel.setPlayerArtworkStyle(style) }
+                                )
+                            }
+                        }
+
                         if (settings.themeMode != ThemeMode.LIGHT) {
                             Spacer(Modifier.height(10.dp))
                             SettingSwitch(
@@ -204,6 +249,12 @@ fun SettingsScreen(
                             subtitle = "Show the expandable pill below the status bar",
                             checked = settings.dynamicIslandEnabled,
                             onChange = viewModel::setDynamicIsland
+                        )
+                        SettingSwitch(
+                            title = "Dynamic artwork colours",
+                            subtitle = "Tint the glass backdrop from the current cover",
+                            checked = settings.dynamicArtworkColor,
+                            onChange = viewModel::setDynamicArtworkColor
                         )
                     }
                 }
@@ -615,7 +666,7 @@ fun SettingsScreen(
                         }
                         Spacer(Modifier.height(12.dp))
                         ZenoraButton(
-                            label = "Import playlist (M3U/CSV)",
+                            label = "Import playlist (M3U/CSV/JSON)",
                             onClick = {
                                 importPlaylistLauncher.launch(
                                     arrayOf(
