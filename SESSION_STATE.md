@@ -13,8 +13,8 @@ Current version: **2.1.0** (versionCode 14).
 | --- | --- |
 | `:app:testDebugUnitTest` | 124 tests, 0 failures |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
-| APK | 29,267,529 bytes |
-| SHA-256 | `95081e4729f328b6729cdcdff568c0f63dc1d2a14b7a83819fead8562a20bf4c` |
+| APK | 29,356,225 bytes |
+| SHA-256 | `8a728fdbb27c3d9a6ecc2a09ef26f081452eb6da1be2aa216daaadb59f6188b5` |
 | Badging | versionCode 14, versionName 2.1.0, minSdk 26, targetSdk 35 |
 
 Perubahan utama:
@@ -35,6 +35,8 @@ Perubahan utama:
   berhenti saat pause), Minimal. Dipilih di Settings → Appearance.
 - **Sleep timer**: preset 5/10/15/30/45/60/90 menit + indikator sisa waktu di
   dialog, tetap memakai fade-out 8 detik dan opsi end-of-track.
+- **Discover**: shelf Moods & genres dari YouTube Music, dimuat bersama charts
+  dan home; kartu playlist/mix dibrowse ke antrean internal ZENORA.
 - **Verifikasi**: 124 test hijau, `assembleDebug` sukses, APK debug 2.1.0.
 
 ## 2.0.0 — Liquid Glass premium + fitur Metrolist/BitChord

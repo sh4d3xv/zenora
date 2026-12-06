@@ -62,10 +62,12 @@ fun DiscoverScreen(
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val chartsState by viewModel.chartsState.collectAsStateWithLifecycle()
     val homeState by viewModel.homeState.collectAsStateWithLifecycle()
+    val moodsState by viewModel.moodsState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.loadCharts()
         viewModel.loadHome()
+        viewModel.loadMoods()
     }
 
     LazyColumn(
@@ -156,6 +158,23 @@ fun DiscoverScreen(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val playable = section.items.take(12)
                     items(playable, key = { "home-${it.stableId}" }) { item ->
+                        ChartCard(item) { onPlayRemote(playable, playable.indexOf(item)) }
+                    }
+                }
+            }
+        }
+
+        (moodsState as? ChartsState.Success)?.sections?.take(3)?.forEach { section ->
+            item {
+                SectionHeader(
+                    title = section.title ?: "Moods & genres",
+                    subtitle = "YouTube Music · pick a mood, play it here"
+                )
+            }
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val playable = section.items.take(12)
+                    items(playable, key = { "mood-${it.stableId}" }) { item ->
                         ChartCard(item) { onPlayRemote(playable, playable.indexOf(item)) }
                     }
                 }

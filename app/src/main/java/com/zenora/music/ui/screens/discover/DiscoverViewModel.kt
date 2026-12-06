@@ -55,8 +55,12 @@ class DiscoverViewModel @Inject constructor(
     private val _homeState = MutableStateFlow<ChartsState>(ChartsState.Idle)
     val homeState: StateFlow<ChartsState> = _homeState.asStateFlow()
 
+    private val _moodsState = MutableStateFlow<ChartsState>(ChartsState.Idle)
+    val moodsState: StateFlow<ChartsState> = _moodsState.asStateFlow()
+
     private var chartsLoaded = false
     private var homeLoaded = false
+    private var moodsLoaded = false
 
     fun loadCharts(force: Boolean = false) {
         if (!force && chartsLoaded) return
@@ -101,6 +105,32 @@ class DiscoverViewModel @Inject constructor(
                 .onFailure {
                     _homeState.value = ChartsState.Failed(
                         it.message ?: "YouTube Music home is unavailable"
+                    )
+                }
+        }
+    }
+
+    /**
+     * Mood and genre entry points from YouTube Music. Cards are playlists or
+     * mixes, so tapping one browses it into the same internal queue as charts.
+     */
+    fun loadMoods(force: Boolean = false) {
+        if (!force && moodsLoaded) return
+        if (_moodsState.value is ChartsState.Loading) return
+        viewModelScope.launch {
+            _moodsState.value = ChartsState.Loading
+            ytMusicRepository.moodsAndGenres()
+                .onSuccess { page ->
+                    moodsLoaded = true
+                    val sections = buildList {
+                        page.sections.forEach { if (it.items.isNotEmpty()) add(it) }
+                        if (page.tracks.isNotEmpty()) add(YtSection("Moods & genres", page.tracks))
+                    }
+                    _moodsState.value = ChartsState.Success(sections)
+                }
+                .onFailure {
+                    _moodsState.value = ChartsState.Failed(
+                        it.message ?: "YouTube Music moods are unavailable"
                     )
                 }
         }

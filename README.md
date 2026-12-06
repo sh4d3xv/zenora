@@ -49,7 +49,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 | ListenBrainz | User-token scrobbling (now playing + completed listens), token encrypted on device |
 | Spotify (account) | OAuth 2.0 PKCE; imports playlist and saved-track **metadata**; tokens refresh and can be disconnected |
 | Spotify (public) | Link resolution for track/album/playlist/artist via the public embed payload, 30 s preview URL, playlist import |
-| YouTube Music | Public catalogue search, charts, playlist browse; tracks play **inside ZENORA** through Media3 |
+| YouTube Music | Public catalogue search, charts, editorial home, moods & genres, playlist browse; tracks play **inside ZENORA** through Media3 |
 | Backend (optional) | Supabase Edge Functions for `/config` and a server-side YouTube Data API proxy |
 | Providers | `MusicProvider` abstraction + `ProviderRegistry`; local, Spotify and YouTube adapters |
 
@@ -258,8 +258,8 @@ fallback is not enabled.
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
 | `:app:testDebugUnitTest` | 124 tests, 0 failures |
 | Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3 matches exported schema, sample rows preserved |
-| APK | 29,267,529 bytes |
-| SHA-256 | `95081e4729f328b6729cdcdff568c0f63dc1d2a14b7a83819fead8562a20bf4c` |
+| APK | 29,356,225 bytes |
+| SHA-256 | `8a728fdbb27c3d9a6ecc2a09ef26f081452eb6da1be2aa216daaadb59f6188b5` |
 | Badging | `com.zenora.music`, versionCode 14, versionName 2.1.0, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 

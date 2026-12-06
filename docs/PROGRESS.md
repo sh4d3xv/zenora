@@ -13,7 +13,7 @@ selesai.
 | Build status terakhir | Lokal **SUCCESS** (2.1.0) + GitHub Actions |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
 | Unit test | **124 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.267.529 byte, SHA-256 `95081e47…bf4c` |
+| APK terakhir | `app-debug.apk` 29.356.225 byte, SHA-256 `8a728fdb…88b5` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---

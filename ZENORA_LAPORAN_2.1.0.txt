@@ -14,8 +14,8 @@ HASIL BUILD
 - :app:testDebugUnitTest  : 124 test, 0 gagal, 0 error
 - :app:assembleDebug      : BUILD SUCCESSFUL
 - APK                     : app/build/outputs/apk/debug/app-debug.apk
-- Ukuran                  : 29.267.529 byte
-- SHA-256                 : 95081e4729f328b6729cdcdff568c0f63dc1d2a14b7a83819fead8562a20bf4c
+- Ukuran                  : 29.356.225 byte
+- SHA-256                 : 8a728fdbb27c3d9a6ecc2a09ef26f081452eb6da1be2aa216daaadb59f6188b5
 - Tanda tangan            : APK Signature Scheme v2, sertifikat debug
 
 PERUBAHAN 2.1.0
@@ -49,6 +49,9 @@ PERUBAHAN 2.1.0
    - Preset 5/10/15/30/45/60/90 menit, tetap dengan fade-out 8 detik.
    - Indikator sisa waktu di dialog.
    - Opsi end-of-current-track dan turn off tetap ada.
+6. Discover: shelf Moods & genres
+   - Memakai endpoint FEmusic_moods_and_genres yang sudah ada.
+   - Kartu playlist/mix dibrowse ke antrean internal ZENORA.
 
 FILE UTAMA YANG BERUBAH
 -----------------------

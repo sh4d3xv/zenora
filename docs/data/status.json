@@ -27,7 +27,7 @@
       "id": 4,
       "name": "Implementation",
       "status": "done",
-      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru; 2.1.0 (import playlist universal JSON/M3U/CSV/TSV/teks, warna dinamis dari artwork, pilihan font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit)"
+      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru; 2.1.0 (import playlist universal JSON/M3U/CSV/TSV/teks, warna dinamis dari artwork, pilihan font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit, shelf Moods & genres YouTube Music)"
     },
     {
       "id": 5,
@@ -230,12 +230,16 @@
     {
       "name": "Player cover styles (Glass/Vinyl/Minimal)",
       "status": "done"
+    },
+    {
+      "name": "YouTube Music moods & genres shelf on Discover",
+      "status": "done"
     }
   ],
   "activity": [
     {
       "at": "2026-12-06",
-      "text": "2.1.0: import playlist universal (JSON Metrolist/RiMusic/InnerTune, M3U, CSV/TSV, teks, URL YouTube), warna backdrop dari artwork, font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit, 124 test hijau."
+      "text": "2.1.0: import playlist universal (JSON Metrolist/RiMusic/InnerTune, M3U, CSV/TSV, teks, URL YouTube), warna backdrop dari artwork, font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit, shelf Moods & genres dari YouTube Music, 124 test hijau."
     },
     {
       "at": "2026-12-05",
@@ -308,7 +312,7 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 2.1.0 berhasil dibangun lokal (29.267.529 byte), SHA-256 95081e47…bf4c",
+    "detail": "APK debug 2.1.0 berhasil dibangun lokal (29.356.225 byte), SHA-256 8a728fdb…88b5",
     "commit": "",
     "at": "2026-12-06T00:00:00Z"
   },
