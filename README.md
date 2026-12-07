@@ -9,7 +9,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 **Live progress dashboard:** https://sh4d3xv.github.io/zenora/
 
 - Package: `com.zenora.music`
-- Version: **2.1.0** (versionCode 14) — Liquid Glass premium, universal playlist import, dynamic artwork colours, interface fonts, player cover styles, ListenBrainz, content filters, per-network quality, crossfade, stats for nerds
+- Version: **2.2.0** (versionCode 15) — Liquid Glass premium, home-screen widget, shared track actions, playlist reorder, quick picks & forgotten favourites, pause-on-mute, skip-on-error, universal playlist import, dynamic artwork colours, interface fonts, player cover styles, ListenBrainz, content filters, per-network quality, crossfade, stats for nerds
 - minSdk 26 · targetSdk 35 · compileSdk 35
 - Kotlin 2.0.21 · Jetpack Compose (Material 3) · Media3 1.5.0 · Room 2.6.1 ·
   Hilt 2.52 · DataStore · OkHttp
@@ -22,7 +22,11 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 | --- | --- |
 | Local library | MediaStore scan → Room (`tracks`, `favorites`, `history`, `playlists`, `playlist_tracks`) |
 | Playback | ExoPlayer inside a `MediaSessionService`; `MediaController` in the UI process |
-| Playback tuning | Speed 0.5–2×, pitch 0.85–1.15×, skip-silence, sleep timer, crossfade 0–12 s |
+| Playback tuning | Speed 0.5–2×, pitch 0.85–1.15×, skip-silence, sleep timer, crossfade 0–12 s, pause-on-mute, skip-on-error |
+| Home-screen widget | Compact artwork widget with play/pause/prev/next routed to the existing Media3 service |
+| Track actions | Shared sheet: play next, add to queue, start radio, favourite, add to playlist, open album/artist, share |
+| Playlist editing | Reorder tracks up/down; save the live queue as a new playlist |
+| Home shelves | Quick picks and forgotten favourites alongside recent, favourites and moods |
 | Streaming quality | Separate Wi-Fi / mobile ceilings (Saver, Balanced, High) applied by the YouTube resolver |
 | Content filters | Optional explicit / AI-generated / family-friendly filtering of the public YouTube Music catalogue |
 | Library | Live search and Title/Artist/Album/Recent sorting on the Songs tab |
@@ -35,7 +39,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 | Android Auto | `MediaLibraryService` browse tree (songs, favorites, playlists, artists, albums, recent) with the same provider-aware MediaItem mapper as the phone UI |
 | Queue | `setMediaItems` with playlist, shuffle, repeat off/all/one |
 | Equalizer / visualizer | `android.media.audiofx` bound to the live audio session, plus 10 interpolated presets that adapt to the device band layout and AutoEQ `ParametricEQ.txt` import |
-| Playlist import | JSON (Metrolist/RiMusic/InnerTune-style dumps), M3U/M3U8, CSV/semicolon/TSV and plain text through the Storage Access Framework, matched by YouTube id, location then title/artist |
+| Playlist import | JSON (Metrolist/RiMusic/InnerTune-style dumps), M3U/M3U8, CSV/semicolon/TSV, plain text and YouTube/YouTube Music playlist URLs through the Storage Access Framework or Search, matched by YouTube id, location then title/artist |
 | Playlist sharing | M3U export through the Android share sheet |
 | Stats | Play history → top tracks, top artists, total plays, listening time |
 | Search | Local Room search + live YouTube Music search + Spotify link import |
@@ -251,23 +255,24 @@ fallback is not enabled.
 
 ---
 
-## 7. Verification (2.1.0)
+## 7. Verification (2.2.0)
 
 | Check | Result |
 | --- | --- |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
-| `:app:testDebugUnitTest` | 124 tests, 0 failures |
+| `:app:testDebugUnitTest` | 135 tests, 0 failures |
 | Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3 matches exported schema, sample rows preserved |
-| APK | 29,356,225 bytes |
-| SHA-256 | `8a728fdbb27c3d9a6ecc2a09ef26f081452eb6da1be2aa216daaadb59f6188b5` |
-| Badging | `com.zenora.music`, versionCode 14, versionName 2.1.0, minSdk 26, targetSdk 35 |
+| APK | 29,358,120 bytes |
+| SHA-256 | `ed0b487d99b092c081d596f17fb5bebe8472fe19d0319933e82b2e6bf6c04b41` |
+| Badging | `com.zenora.music`, versionCode 15, versionName 2.2.0, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 
 Unit coverage includes the LRC/Enhanced-LRC/TTML parsers, YouTube Music
 parser, Spotify embed parser, lyric matching and provider helpers (KuGou
 credits, lrc.red matching, LyricsPlus syllable merge), backup round-trip
 (now including the AutoEQ profile), universal playlist parsing (M3U, CSV/TSV,
-JSON and plain text), equalizer
+JSON and plain text), YouTube playlist URL parsing, pause-on-mute policy,
+equalizer
 preset interpolation/clamping, AutoEQ profile parsing and biquad response,
 scrobble rules, Last.fm request signing, ListenBrainz payloads, YouTube
 content filtering, audio-quality ceiling selection, fade curve, translation
@@ -279,7 +284,7 @@ so an entity change without a matching migration fails the build.
 
 ---
 
-## 8. Known limits (2.1.0)
+## 8. Known limits (2.2.0)
 
 - No Supabase project, Spotify app, Last.fm application or YouTube key was
   available while building, so the backend ships as deployable code and the
@@ -317,17 +322,19 @@ so an entity change without a matching migration fails the build.
   `tracks` row: history 50→53, tracks 86→87). The favorite button, lyrics,
   equalizer, sleep timer and headset/Bluetooth were not re-run on device
   because the device was locked during validation.
-- The 2.1.0 UI is compile- and test-verified only. Screenshot-level checks on
+- The 2.2.0 UI is compile- and test-verified only. Screenshot-level checks on
   the physical device were intentionally not run because the owner restricted
-  device control; light/dark appearance, the four fonts and the vinyl cover
-  should be reviewed manually.
-- Crossfade in 2.1.0 is a fade-out/fade-in on the single Media3 player, not a
+  device control; light/dark appearance, the four fonts, the vinyl cover, the
+  home-screen widget, pause-on-mute and skip-on-error should be reviewed
+  manually.
+- Crossfade in 2.2.0 is a fade-out/fade-in on the single Media3 player, not a
   true two-decoder overlap. Overlap needs a second ExoPlayer and a MediaSession
   handoff, which cannot be verified without a device.
 - ListenBrainz is verified by unit tests for the payload and token flow; it was
   not exercised against a live account because no token was available.
-- Podcasts, downloads, listening-together, widgets, music recognition and
-  alarms are not implemented in 2.1.0.
+- Podcasts, downloads, listening-together, music recognition and alarms are not
+  implemented in 2.2.0. The home-screen widget controls playback only; it does
+  not browse the library.
 
 ---
 

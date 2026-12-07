@@ -53,6 +53,7 @@ import com.zenora.music.ui.components.EmptyState
 import com.zenora.music.ui.components.FilterPill
 import com.zenora.music.ui.components.GlassIconButton
 import com.zenora.music.ui.components.LiquidHeader
+import com.zenora.music.ui.components.LocalTrackActions
 import com.zenora.music.ui.components.PlaylistCard
 import com.zenora.music.ui.components.SectionHeader
 import com.zenora.music.ui.components.TrackRow
@@ -92,6 +93,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val openTrackActions = LocalTrackActions.current
     val tracks by viewModel.tracks.collectAsStateWithLifecycle()
     val albums by viewModel.albums.collectAsStateWithLifecycle()
     val artists by viewModel.artists.collectAsStateWithLifecycle()
@@ -270,7 +272,7 @@ fun LibraryScreen(
                         TrackRow(
                             track = track,
                             onClick = { onPlay(visibleSongs, visibleSongs.indexOf(track)) },
-                            onMore = { trackForPlaylist = track },
+                            onMore = { openTrackActions(track) },
                             modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
                         )
                     }

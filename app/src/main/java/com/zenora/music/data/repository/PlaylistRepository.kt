@@ -68,5 +68,16 @@ class PlaylistRepository @Inject constructor(
         playlistDao.touch(playlistId, System.currentTimeMillis())
     }
 
+    /** Moves one row inside a playlist and rewrites the dense position order. */
+    suspend fun moveTrack(playlistId: Long, from: Int, to: Int) {
+        val ids = playlistDao.trackIds(playlistId).toMutableList()
+        if (from !in ids.indices || to !in ids.indices || from == to) return
+        ids.add(to, ids.removeAt(from))
+        ids.forEachIndexed { index, trackId ->
+            playlistDao.updatePosition(playlistId, trackId, index)
+        }
+        playlistDao.touch(playlistId, System.currentTimeMillis())
+    }
+
     suspend fun get(id: Long): PlaylistEntity? = playlistDao.getPlaylist(id)
 }

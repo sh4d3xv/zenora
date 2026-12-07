@@ -256,6 +256,24 @@ fun SettingsScreen(
                             checked = settings.dynamicArtworkColor,
                             onChange = viewModel::setDynamicArtworkColor
                         )
+                        SettingSwitch(
+                            title = "Reduce motion",
+                            subtitle = "Stop the aurora drift and vinyl spin",
+                            checked = settings.reduceMotion,
+                            onChange = viewModel::setReduceMotion
+                        )
+                        SettingSwitch(
+                            title = "Reduce transparency",
+                            subtitle = "Near-opaque panels for higher contrast",
+                            checked = settings.reduceTransparency,
+                            onChange = viewModel::setReduceTransparency
+                        )
+                        SettingSwitch(
+                            title = "Crop album art",
+                            subtitle = "Fill the frame instead of letterboxing the cover",
+                            checked = settings.cropArtwork,
+                            onChange = viewModel::setCropArtwork
+                        )
                     }
                 }
             }
@@ -504,6 +522,24 @@ fun SettingsScreen(
                             subtitle = "Jump over silent gaps in local files",
                             checked = settings.skipSilence,
                             onChange = viewModel::setSkipSilence
+                        )
+                        SettingSwitch(
+                            title = "Pause on mute",
+                            subtitle = "Pause when the media stream is muted and resume when it returns",
+                            checked = settings.pauseOnMute,
+                            onChange = viewModel::setPauseOnMute
+                        )
+                        SettingSwitch(
+                            title = "Skip to next on error",
+                            subtitle = "Continue the queue when a track cannot be played",
+                            checked = settings.skipOnError,
+                            onChange = viewModel::setSkipOnError
+                        )
+                        SettingSwitch(
+                            title = "Keep screen on",
+                            subtitle = "Leave the display awake while the player is open",
+                            checked = settings.keepScreenOn,
+                            onChange = viewModel::setKeepScreenOn
                         )
                         SettingSwitch(
                             title = "Auto radio",

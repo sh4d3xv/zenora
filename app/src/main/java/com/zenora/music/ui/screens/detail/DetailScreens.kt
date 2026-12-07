@@ -43,6 +43,7 @@ import com.zenora.music.data.export.PlaylistExport
 import com.zenora.music.domain.model.Track
 import com.zenora.music.ui.components.Artwork
 import com.zenora.music.ui.components.EmptyState
+import com.zenora.music.ui.components.LocalTrackActions
 import com.zenora.music.ui.components.TrackRow
 import com.zenora.music.ui.components.ZenoraButton
 import com.zenora.music.ui.components.ZenoraTopBar
@@ -175,18 +176,38 @@ fun PlaylistDetailScreen(
     }
 
     removeTarget?.let { track ->
+        val index = tracks.indexOf(track)
         AlertDialog(
             onDismissRequest = { removeTarget = null },
-            title = { Text("Remove track?") },
-            text = { Text("Remove \"${track.title}\" from this playlist?") },
+            title = { Text("Manage track") },
+            text = {
+                Text(
+                    "\"${track.title}\" is at position ${index + 1} of ${tracks.size}."
+                )
+            },
             confirmButton = {
+                Row {
+                    TextButton(
+                        enabled = index > 0,
+                        onClick = {
+                            viewModel.moveTrack(index, index - 1)
+                            removeTarget = null
+                        }
+                    ) { Text("Move up") }
+                    TextButton(
+                        enabled = index >= 0 && index < tracks.lastIndex,
+                        onClick = {
+                            viewModel.moveTrack(index, index + 1)
+                            removeTarget = null
+                        }
+                    ) { Text("Move down") }
+                }
+            },
+            dismissButton = {
                 TextButton(onClick = {
                     viewModel.removeTrack(track.id)
                     removeTarget = null
-                }) { Text("Remove") }
-            },
-            dismissButton = {
-                TextButton(onClick = { removeTarget = null }) { Text("Cancel") }
+                }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
             }
         )
     }
@@ -199,6 +220,7 @@ fun AlbumDetailScreen(
     viewModel: AlbumDetailViewModel = hiltViewModel()
 ) {
     val tracks by viewModel.tracks.collectAsStateWithLifecycle()
+    val openTrackActions = LocalTrackActions.current
     Column(modifier = modifier.fillMaxSize().statusBarsPadding()) {
         ZenoraTopBar(title = "Album", subtitle = viewModel.album, onBack = onBack)
         LazyColumn(
@@ -218,6 +240,7 @@ fun AlbumDetailScreen(
                 TrackRow(
                     track = track,
                     onClick = { viewModel.play(tracks.indexOf(track)) },
+                    onMore = { openTrackActions(track) },
                     modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
                 )
             }
@@ -232,6 +255,7 @@ fun ArtistDetailScreen(
     viewModel: ArtistDetailViewModel = hiltViewModel()
 ) {
     val tracks by viewModel.tracks.collectAsStateWithLifecycle()
+    val openTrackActions = LocalTrackActions.current
     Column(modifier = modifier.fillMaxSize().statusBarsPadding()) {
         ZenoraTopBar(title = "Artist", subtitle = viewModel.artist, onBack = onBack)
         LazyColumn(
@@ -251,6 +275,7 @@ fun ArtistDetailScreen(
                 TrackRow(
                     track = track,
                     onClick = { viewModel.play(tracks.indexOf(track)) },
+                    onMore = { openTrackActions(track) },
                     modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
                 )
             }
@@ -265,6 +290,7 @@ fun GenreDetailScreen(
     viewModel: GenreDetailViewModel = hiltViewModel()
 ) {
     val tracks by viewModel.tracks.collectAsStateWithLifecycle()
+    val openTrackActions = LocalTrackActions.current
     Column(modifier = modifier.fillMaxSize().statusBarsPadding()) {
         ZenoraTopBar(title = viewModel.genre, subtitle = "Genre", onBack = onBack)
         LazyColumn(
@@ -284,6 +310,7 @@ fun GenreDetailScreen(
                 TrackRow(
                     track = track,
                     onClick = { viewModel.play(tracks.indexOf(track)) },
+                    onMore = { openTrackActions(track) },
                     modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
                 )
             }

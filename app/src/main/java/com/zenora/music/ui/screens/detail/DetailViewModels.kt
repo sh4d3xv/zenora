@@ -40,6 +40,10 @@ class PlaylistDetailViewModel @Inject constructor(
         viewModelScope.launch { playlistRepository.removeTrack(playlistId, trackId) }
     }
 
+    fun moveTrack(from: Int, to: Int) {
+        viewModelScope.launch { playlistRepository.moveTrack(playlistId, from, to) }
+    }
+
     fun rename(newName: String) {
         viewModelScope.launch {
             playlistRepository.rename(playlistId, newName, null)

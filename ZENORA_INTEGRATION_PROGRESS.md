@@ -6,14 +6,14 @@ selesai.
 
 | Field | Nilai |
 | --- | --- |
-| Update terakhir | 2026-12-06 (2.1.0) |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–26 + build 2.1.0 |
+| Update terakhir | 2026-12-07 (2.2.0) |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–26 + build 2.2.0 |
 | Fase aktif | PHASE 5 — verifikasi runtime di device |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (2.1.0) + GitHub Actions |
+| Build status terakhir | Lokal **SUCCESS** (2.2.0) + GitHub Actions |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
-| Unit test | **124 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.356.225 byte, SHA-256 `8a728fdb…88b5` |
+| Unit test | **135 test, 0 failure** |
+| APK terakhir | `app-debug.apk` 29.358.120 byte, SHA-256 `ed0b487d…4b41` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -25,8 +25,8 @@ selesai.
 | PHASE 1 — Project Audit | SELESAI | `ZENORA_PHASE1_AUDIT.md` |
 | PHASE 2 — Source Audit | SELESAI | `ZENORA_INTEGRATION_PLAN.md` §2 |
 | PHASE 3 — Integration Plan | SELESAI | `ZENORA_INTEGRATION_PLAN.md` |
-| PHASE 4 — Implementation | SELESAI (1–22) | dokumen ini §5 |
-| PHASE 5 — Testing | SEBAGIAN | unit + build + migrasi hijau; playback 1.5.1 lolos device, fix 1.5.2 lolos MediaSession; 2.0.0 baru lolos kompilasi/118 test, tangkapan layar belum |
+| PHASE 4 — Implementation | SELESAI (1–26) | dokumen ini §5 |
+| PHASE 5 — Testing | SEBAGIAN | unit + build + migrasi hijau; playback 1.5.1 lolos device, fix 1.5.2 lolos MediaSession; 2.0.0–2.2.0 lolos kompilasi/135 test, tangkapan layar belum |
 | PHASE 6 — Final Report | BERJALAN | README + dashboard |
 
 ---
@@ -605,7 +605,7 @@ refactor dua ExoPlayer dan belum bisa diverifikasi tanpa perangkat.
   + receiver app id; tidak ada kredensial/device untuk verifikasi.
 - Discord RPC (Metrolist) — ditunda: butuh aplikasi Discord terpasang dan app id.
 - Video playback & podcast (Metrolist) — ditunda: di luar fokus audio ZENORA.
-- Widget, alarm — di luar lingkup batch ini.
+- Alarm — di luar lingkup batch ini.
 
 ---
 

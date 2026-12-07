@@ -202,6 +202,87 @@ class PlaybackConnection @Inject constructor(
 
     fun playTrack(track: Track) = playQueue(listOf(track), 0)
 
+    /**
+     * Queues a track right after the current item. When nothing is playing the
+     * track starts immediately, which is what users expect from "Play next".
+     */
+    fun playNext(track: Track) {
+        if (!track.isPlayableInZenora()) {
+            _state.update { it.copy(message = "This track is unavailable in ZENORA.") }
+            return
+        }
+        val mediaController = controller ?: return
+        if (mediaController.mediaItemCount == 0) {
+            playQueue(listOf(track), 0)
+            return
+        }
+        val insertAt = (mediaController.currentMediaItemIndex + 1)
+            .coerceIn(0, _state.value.queue.size)
+        mediaController.addMediaItem(insertAt, track.toPlaybackMediaItem())
+        val updated = _state.value.queue.toMutableList().apply { add(insertAt, track) }
+        _state.update { it.copy(queue = updated, queueIndex = mediaController.currentMediaItemIndex) }
+        postMessage("“${track.title}” plays next")
+    }
+
+    /** Appends one or more playable tracks to the end of the current queue. */
+    fun addToQueue(tracks: List<Track>) {
+        val playable = tracks.filter { it.isPlayableInZenora() }
+        if (playable.isEmpty()) {
+            _state.update { it.copy(message = "Nothing to add to the queue.") }
+            return
+        }
+        val mediaController = controller ?: return
+        mediaController.addMediaItems(playable.map { it.toPlaybackMediaItem() })
+        _state.update { it.copy(queue = it.queue + playable) }
+        postMessage(
+            if (playable.size == 1) "“${playable.first().title}” added to queue"
+            else "${playable.size} tracks added to queue"
+        )
+    }
+
+    fun addToQueue(track: Track) = addToQueue(listOf(track))
+
+    /**
+     * Starts a local radio around [seed]: the seed first, then tracks sharing
+     * its artist or genre. This never invents remote URLs; when the library has
+     * no related material the user gets a clear message instead.
+     */
+    fun startRadio(seed: Track) {
+        if (!seed.isPlayableInZenora()) {
+            _state.update { it.copy(message = "This track is unavailable in ZENORA.") }
+            return
+        }
+        scope.launch {
+            val extras = runCatching {
+                musicRepository.radioCandidates(seed, limit = 25)
+            }.getOrDefault(emptyList())
+            val playable = (listOf(seed) + extras).filter { it.isPlayableInZenora() }
+            val mediaController = controller ?: return@launch
+            _state.update {
+                it.copy(
+                    queue = playable,
+                    queueIndex = 0,
+                    current = playable.first(),
+                    durationMs = playable.first().durationMs,
+                    positionMs = 0L,
+                    isPlaying = true,
+                    buffering = true
+                )
+            }
+            mediaController.setMediaItems(
+                playable.map { it.toPlaybackMediaItem() },
+                0,
+                0L
+            )
+            mediaController.prepare()
+            mediaController.play()
+            postMessage(
+                if (playable.size > 1) "Radio started from “${seed.title}”"
+                else "Playing “${seed.title}” — no similar local tracks yet"
+            )
+        }
+    }
+
     fun togglePlayPause() {
         val mediaController = controller ?: return
         if (mediaController.isPlaying) mediaController.pause() else mediaController.play()

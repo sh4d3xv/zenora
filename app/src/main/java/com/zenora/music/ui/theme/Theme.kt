@@ -8,6 +8,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -16,6 +17,8 @@ import androidx.core.view.WindowCompat
 import com.zenora.music.data.prefs.AccentChoice
 import com.zenora.music.data.prefs.InterfaceFont
 import com.zenora.music.data.prefs.ThemeMode
+import com.zenora.music.ui.components.LocalCropArtwork
+import com.zenora.music.ui.components.LocalReduceTransparency
 
 private val ZenoraShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
@@ -88,6 +91,8 @@ fun ZenoraTheme(
     pureBlack: Boolean = false,
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     interfaceFont: InterfaceFont = InterfaceFont.MODERN,
+    reduceTransparency: Boolean = false,
+    cropArtwork: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val dark = when (themeMode) {
@@ -111,10 +116,15 @@ fun ZenoraTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = scheme,
-        typography = zenoraTypography(interfaceFont),
-        shapes = ZenoraShapes,
-        content = content
-    )
+    CompositionLocalProvider(
+        LocalReduceTransparency provides reduceTransparency,
+        LocalCropArtwork provides cropArtwork
+    ) {
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = zenoraTypography(interfaceFont),
+            shapes = ZenoraShapes,
+            content = content
+        )
+    }
 }

@@ -128,6 +128,14 @@ class SettingsViewModel @Inject constructor(
         launchSetting { settingsRepository.setInterfaceFont(value) }
     fun setPlayerArtworkStyle(value: PlayerArtworkStyle) =
         launchSetting { settingsRepository.setPlayerArtworkStyle(value) }
+    fun setReduceMotion(value: Boolean) =
+        launchSetting { settingsRepository.setReduceMotion(value) }
+    fun setReduceTransparency(value: Boolean) =
+        launchSetting { settingsRepository.setReduceTransparency(value) }
+    fun setCropArtwork(value: Boolean) =
+        launchSetting { settingsRepository.setCropArtwork(value) }
+    fun setKeepScreenOn(value: Boolean) =
+        launchSetting { settingsRepository.setKeepScreenOn(value) }
     fun setScanOnStart(value: Boolean) = launchSetting { settingsRepository.setScanOnStart(value) }
 
     fun scanLibrary() {
@@ -174,6 +182,8 @@ class SettingsViewModel @Inject constructor(
     fun setPlaybackSpeed(value: Float) = launchSetting { settingsRepository.setPlaybackSpeed(value) }
     fun setPlaybackPitch(value: Float) = launchSetting { settingsRepository.setPlaybackPitch(value) }
     fun setSkipSilence(value: Boolean) = launchSetting { settingsRepository.setSkipSilence(value) }
+    fun setPauseOnMute(value: Boolean) = launchSetting { settingsRepository.setPauseOnMute(value) }
+    fun setSkipOnError(value: Boolean) = launchSetting { settingsRepository.setSkipOnError(value) }
     fun setAutoRadio(value: Boolean) = launchSetting { settingsRepository.setAutoRadio(value) }
 
     fun setCrossfadeSeconds(value: Int) =

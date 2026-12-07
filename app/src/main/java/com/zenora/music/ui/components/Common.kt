@@ -24,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +42,12 @@ import com.zenora.music.ui.theme.TextPrimary
 import com.zenora.music.ui.theme.TextSecondary
 import com.zenora.music.ui.theme.TextTertiary
 
+/** Set by the theme when the user asks for opaque panels (reduce transparency). */
+val LocalReduceTransparency = staticCompositionLocalOf { false }
+
+/** When false, artwork is letterboxed instead of cropped. */
+val LocalCropArtwork = staticCompositionLocalOf { true }
+
 @Composable
 fun Modifier.glassSurface(
     shape: RoundedCornerShape = RoundedCornerShape(20.dp),
@@ -48,11 +55,26 @@ fun Modifier.glassSurface(
 ): Modifier {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
+    val solid = LocalReduceTransparency.current
     // Deliberately translucent: the moving backdrop should be visible through
     // the panel, but the scrim keeps captions above the contrast threshold.
-    val topAlpha = if (strong) 0.84f else 0.60f
-    val midAlpha = if (strong) 0.78f else 0.52f
-    val bottomAlpha = if (strong) 0.70f else 0.44f
+    // Reduce transparency turns the same surfaces nearly opaque for users who
+    // need the extra contrast or are sensitive to busy backgrounds.
+    val topAlpha = when {
+        solid -> 0.99f
+        strong -> 0.84f
+        else -> 0.60f
+    }
+    val midAlpha = when {
+        solid -> 0.97f
+        strong -> 0.78f
+        else -> 0.52f
+    }
+    val bottomAlpha = when {
+        solid -> 0.95f
+        strong -> 0.70f
+        else -> 0.44f
+    }
     // A light top edge and a soft drop shadow give the translucent panel depth
     // without the cost (and API 31 requirement) of a real backdrop blur.
     val highlight = if (dark) {

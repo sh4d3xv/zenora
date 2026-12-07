@@ -43,12 +43,18 @@ data class AppSettings(
     val dynamicArtworkColor: Boolean = true,
     val interfaceFont: InterfaceFont = InterfaceFont.MODERN,
     val playerArtworkStyle: PlayerArtworkStyle = PlayerArtworkStyle.GLASS,
+    val reduceMotion: Boolean = false,
+    val reduceTransparency: Boolean = false,
+    val cropArtwork: Boolean = true,
+    val keepScreenOn: Boolean = false,
     val scanOnStart: Boolean = true,
     val spotifyConnected: Boolean = false,
     val searchHistory: List<String> = emptyList(),
     val playbackSpeed: Float = 1f,
     val playbackPitch: Float = 1f,
     val skipSilence: Boolean = false,
+    val pauseOnMute: Boolean = false,
+    val skipOnError: Boolean = false,
     val autoRadio: Boolean = false,
     val translationProvider: TranslationProvider = TranslationProvider.OFF,
     val translationTargetLanguage: String = "",
@@ -79,6 +85,10 @@ class SettingsRepository @Inject constructor(
         val dynamicArtworkColor = booleanPreferencesKey("dynamic_artwork_color")
         val interfaceFont = stringPreferencesKey("interface_font")
         val playerArtworkStyle = stringPreferencesKey("player_artwork_style")
+        val reduceMotion = booleanPreferencesKey("reduce_motion")
+        val reduceTransparency = booleanPreferencesKey("reduce_transparency")
+        val cropArtwork = booleanPreferencesKey("crop_artwork")
+        val keepScreenOn = booleanPreferencesKey("keep_screen_on")
         val scanOnStart = booleanPreferencesKey("scan_on_start")
         val spotifyConnected = booleanPreferencesKey("spotify_connected")
         /** Ordered history. The old set key is read once and then removed. */
@@ -87,6 +97,8 @@ class SettingsRepository @Inject constructor(
         val playbackSpeed = floatPreferencesKey("playback_speed")
         val playbackPitch = floatPreferencesKey("playback_pitch")
         val skipSilence = booleanPreferencesKey("skip_silence")
+        val pauseOnMute = booleanPreferencesKey("pause_on_mute")
+        val skipOnError = booleanPreferencesKey("skip_on_error")
         val autoRadio = booleanPreferencesKey("auto_radio")
         val translationProvider = stringPreferencesKey("translation_provider")
         val translationLanguage = stringPreferencesKey("translation_language")
@@ -124,6 +136,10 @@ class SettingsRepository @Inject constructor(
                     prefs[Keys.playerArtworkStyle] ?: PlayerArtworkStyle.GLASS.name
                 )
             }.getOrDefault(PlayerArtworkStyle.GLASS),
+            reduceMotion = prefs[Keys.reduceMotion] ?: false,
+            reduceTransparency = prefs[Keys.reduceTransparency] ?: false,
+            cropArtwork = prefs[Keys.cropArtwork] ?: true,
+            keepScreenOn = prefs[Keys.keepScreenOn] ?: false,
             scanOnStart = prefs[Keys.scanOnStart] ?: true,
             spotifyConnected = prefs[Keys.spotifyConnected] ?: false,
             searchHistory = SearchHistory.decode(
@@ -133,6 +149,8 @@ class SettingsRepository @Inject constructor(
             playbackSpeed = (prefs[Keys.playbackSpeed] ?: 1f).coerceIn(0.5f, 2f),
             playbackPitch = (prefs[Keys.playbackPitch] ?: 1f).coerceIn(0.85f, 1.15f),
             skipSilence = prefs[Keys.skipSilence] ?: false,
+            pauseOnMute = prefs[Keys.pauseOnMute] ?: false,
+            skipOnError = prefs[Keys.skipOnError] ?: false,
             autoRadio = prefs[Keys.autoRadio] ?: false,
             translationProvider = runCatching {
                 TranslationProvider.valueOf(
@@ -179,6 +197,13 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setPlayerArtworkStyle(value: PlayerArtworkStyle) =
         edit { it[Keys.playerArtworkStyle] = value.name }
+
+    suspend fun setReduceMotion(value: Boolean) = edit { it[Keys.reduceMotion] = value }
+    suspend fun setReduceTransparency(value: Boolean) =
+        edit { it[Keys.reduceTransparency] = value }
+
+    suspend fun setCropArtwork(value: Boolean) = edit { it[Keys.cropArtwork] = value }
+    suspend fun setKeepScreenOn(value: Boolean) = edit { it[Keys.keepScreenOn] = value }
     suspend fun setScanOnStart(value: Boolean) = edit { it[Keys.scanOnStart] = value }
     suspend fun setSpotifyConnected(value: Boolean) = edit { it[Keys.spotifyConnected] = value }
 
@@ -189,6 +214,8 @@ class SettingsRepository @Inject constructor(
         edit { it[Keys.playbackPitch] = value.coerceIn(0.85f, 1.15f) }
 
     suspend fun setSkipSilence(value: Boolean) = edit { it[Keys.skipSilence] = value }
+    suspend fun setPauseOnMute(value: Boolean) = edit { it[Keys.pauseOnMute] = value }
+    suspend fun setSkipOnError(value: Boolean) = edit { it[Keys.skipOnError] = value }
     suspend fun setAutoRadio(value: Boolean) = edit { it[Keys.autoRadio] = value }
 
     suspend fun setTranslationProvider(value: TranslationProvider) =

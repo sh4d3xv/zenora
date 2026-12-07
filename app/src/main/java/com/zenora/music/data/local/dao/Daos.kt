@@ -80,6 +80,46 @@ interface TrackDao {
     suspend fun random(limit: Int): List<TrackEntity>
 
     /**
+     * Quick Picks: a fresh, deterministic-at-load library mix that prefers
+     * favorites but still surfaces deep cuts. Randomised once per refresh so
+     * the shelf does not reshuffle on every Room invalidation.
+     */
+    @Query(
+        """
+        SELECT * FROM tracks
+        WHERE playable = 1
+        ORDER BY
+            CASE WHEN id IN (SELECT trackId FROM favorites) THEN 0 ELSE 1 END,
+            RANDOM()
+        LIMIT :limit
+        """
+    )
+    suspend fun quickPickCandidates(limit: Int): List<TrackEntity>
+
+    /**
+     * Forgotten favorites: saved tracks whose last play (or save date when
+     * never played) is older than [cutoff], oldest first. History and favorites
+     * changes invalidate the Flow automatically.
+     */
+    @Query(
+        """
+        SELECT t.* FROM tracks t
+        JOIN favorites f ON f.trackId = t.id
+        WHERE t.playable = 1
+          AND COALESCE(
+                (SELECT MAX(h.playedAt) FROM history h WHERE h.trackId = t.id),
+                f.addedAt
+              ) < :cutoff
+        ORDER BY COALESCE(
+                (SELECT MAX(h.playedAt) FROM history h WHERE h.trackId = t.id),
+                f.addedAt
+              ) ASC
+        LIMIT :limit
+        """
+    )
+    fun observeForgottenFavorites(cutoff: Long, limit: Int): Flow<List<TrackEntity>>
+
+    /**
      * Offline "radio": more local tracks by the same artist, then the same
      * genre, never the seed track itself.
      */
@@ -329,6 +369,15 @@ interface PlaylistDao {
 
     @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM playlist_tracks WHERE playlistId = :playlistId")
     suspend fun nextPosition(playlistId: Long): Int
+
+    @Query("SELECT trackId FROM playlist_tracks WHERE playlistId = :playlistId ORDER BY position")
+    suspend fun trackIds(playlistId: Long): List<String>
+
+    @Query(
+        "UPDATE playlist_tracks SET position = :position " +
+            "WHERE playlistId = :playlistId AND trackId = :trackId"
+    )
+    suspend fun updatePosition(playlistId: Long, trackId: String, position: Int)
 
     @Query("SELECT * FROM playlists")
     suspend fun allOnce(): List<PlaylistEntity>

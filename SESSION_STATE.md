@@ -1,11 +1,46 @@
 # ZENORA — SESSION STATE
 
-Updated: 2026-12-06
-Current version: **2.1.0** (versionCode 14).
+Updated: 2026-12-07
+Current version: **2.2.0** (versionCode 15).
 
 > Dokumen ini adalah ringkasan sesi. Sumber kebenaran rinci ada di
 > `ZENORA_INTEGRATION_PROGRESS.md`. Bagian di bawah yang menyebut 1.2.0 adalah
 > riwayat dan tidak lagi menggambarkan kondisi source.
+
+## 2.2.0 — widget, aksi track, dan paritas pemakaian harian
+
+| Check | Result |
+| --- | --- |
+| `:app:testDebugUnitTest` | 135 tests, 0 failures |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| APK | 29,358,120 bytes |
+| SHA-256 | `ed0b487d99b092c081d596f17fb5bebe8472fe19d0319933e82b2e6bf6c04b41` |
+| Badging | versionCode 15, versionName 2.2.0, minSdk 26, targetSdk 35 |
+
+Perubahan utama:
+
+- **Widget layar utama** (`MusicWidgetProvider`): snapshot lagu aktif
+  (judul, artis, artwork) disimpan `PlaybackService`, dimuat Coil, tombol
+  play/pause/prev/next mengirim `ACTION_MEDIA_BUTTON` ke `PlaybackService`
+  yang sama (tidak ada engine kedua).
+- **Pause saat mikrofon dibisukan**: `PauseOnMuteGate` (policy murni) +
+  `ContentObserver` pada `Settings.System.CONTENT_URI`; ada sakelar di
+  Settings.
+- **Lewati ke lagu berikut saat error**: `PlaybackService.onPlayerError`
+  otomatis maju bila diaktifkan.
+- **Shelf Home baru**: Quick picks dan Forgotten favorites (DAO + repository +
+  UI).
+- **Aksi track bersama** (`TrackActions.kt`): play next, tambah ke antrean,
+  mulai radio, favorit, tambah ke playlist, buka album/artis, bagikan; dipakai
+  Home, Library, Search, dan detail Album/Artist/Genre.
+- **Simpan antrean sebagai playlist** dari sheet antrean player.
+- **Urut ulang track playlist** (naik/turun) via DAO `trackIds` +
+  `updatePosition`, `PlaylistRepository.moveTrack`.
+- **Impor playlist YouTube/YouTube Music** dari URL di Search lewat
+  `YouTubePlaylistLinks`.
+- **Preferensi aksesibilitas/perilaku**: reduce motion, reduce transparency,
+  crop artwork, keep screen on.
+- **Verifikasi**: 135 test hijau, `assembleDebug` sukses, APK debug 2.2.0.
 
 ## 2.1.0 — paritas impor + personalisasi visual
 

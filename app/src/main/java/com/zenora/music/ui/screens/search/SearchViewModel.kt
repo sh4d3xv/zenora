@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zenora.music.data.prefs.SettingsRepository
 import com.zenora.music.data.remote.ytmusic.YtItem
+import com.zenora.music.data.remote.ytmusic.YouTubePlaylistLinks
 import com.zenora.music.data.remote.ytmusic.YtSearchPage
 import com.zenora.music.data.repository.MusicRepository
 import com.zenora.music.data.repository.PlaylistRepository
@@ -45,7 +46,7 @@ sealed interface OnlineState {
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     musicRepository: MusicRepository,
-    playlistRepository: PlaylistRepository,
+    private val playlistRepository: PlaylistRepository,
     private val settingsRepository: SettingsRepository,
     private val ytMusicRepository: YtMusicRepository,
     private val spotifyPublicRepository: SpotifyPublicRepository
@@ -91,10 +92,30 @@ class SearchViewModel @Inject constructor(
         val value = _query.value.trim()
         if (value.length < 2) return
         viewModelScope.launch { settingsRepository.addSearchTerm(value) }
-        if (value.contains("spotify", ignoreCase = true)) {
-            importSpotifyLink(value)
-        } else {
-            searchOnline(value)
+        when {
+            value.contains("spotify", ignoreCase = true) -> importSpotifyLink(value)
+            YouTubePlaylistLinks.playlistId(value) != null -> importYouTubePlaylist(value)
+            else -> searchOnline(value)
+        }
+    }
+
+    /** Imports a public YouTube / YouTube Music playlist pasted into search. */
+    fun importYouTubePlaylist(link: String) {
+        val browseId = YouTubePlaylistLinks.browseId(link) ?: return
+        viewModelScope.launch {
+            _spotifyMessage.value = "Importing YouTube playlist…"
+            ytMusicRepository.importPlaylist(
+                YtItem(
+                    type = com.zenora.music.data.remote.ytmusic.YtItemType.PLAYLIST,
+                    title = "YouTube playlist",
+                    browseId = browseId
+                )
+            ).onSuccess { id ->
+                val name = playlistRepository.get(id)?.name ?: "the playlist"
+                _spotifyMessage.value = "Imported “$name” into your playlists"
+            }.onFailure {
+                _spotifyMessage.value = it.message ?: "Could not import the playlist"
+            }
         }
     }
 

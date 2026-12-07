@@ -12,6 +12,7 @@ import com.zenora.music.data.remote.ytmusic.YtItem
 import com.zenora.music.data.remote.ytmusic.YtItemType
 import com.zenora.music.data.remote.ytmusic.YouTubeStreamResolver
 import com.zenora.music.data.repository.MusicRepository
+import com.zenora.music.data.repository.PlaylistRepository
 import com.zenora.music.data.repository.YtMusicRepository
 import com.zenora.music.domain.model.Track
 import com.zenora.music.playback.PlaybackBridge
@@ -36,6 +37,7 @@ import kotlinx.coroutines.launch
 class PlayerViewModel @Inject constructor(
     private val connection: PlaybackConnection,
     private val musicRepository: MusicRepository,
+    private val playlistRepository: PlaylistRepository,
     private val ytMusicRepository: YtMusicRepository,
     private val streamResolver: YouTubeStreamResolver,
     private val qualityPolicy: StreamQualityPolicy,
@@ -255,6 +257,17 @@ class PlayerViewModel @Inject constructor(
     fun toggleFavorite() {
         val track = state.value.current ?: return
         viewModelScope.launch { musicRepository.toggleFavorite(track) }
+    }
+
+    /** Snapshots the current queue into a brand-new local playlist. */
+    fun saveQueueAsPlaylist(name: String, onDone: (String) -> Unit) {
+        val tracks = state.value.queue.take(1000)
+        if (tracks.isEmpty()) return
+        viewModelScope.launch {
+            val id = playlistRepository.create(name)
+            tracks.forEach { playlistRepository.addTrack(id, it.id) }
+            onDone("Saved ${tracks.size} tracks to “$name”")
+        }
     }
 
     fun setEqualizerEnabled(enabled: Boolean) = PlaybackBridge.setEqualizerEnabled(enabled)

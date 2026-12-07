@@ -60,6 +60,7 @@ fun Artwork(
     circular: Boolean = false
 ) {
     val shape = if (circular) CircleShape else RoundedCornerShape(corner)
+    val crop = LocalCropArtwork.current
     Box(
         modifier = modifier
             .size(size)
@@ -77,7 +78,7 @@ fun Artwork(
             AsyncImage(
                 model = model,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
+                contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
                 modifier = Modifier.fillMaxWidth().height(size)
             )
         } else {
@@ -329,7 +330,8 @@ fun HorizontalTrackTile(
     track: Track,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    width: Dp = 148.dp
+    width: Dp = 148.dp,
+    onMore: (() -> Unit)? = null
 ) {
     Column(
         modifier = modifier
@@ -338,7 +340,27 @@ fun HorizontalTrackTile(
             .clickable(onClick = onClick)
             .padding(2.dp)
     ) {
-        Artwork(model = track.artworkUri, size = width, corner = 20.dp)
+        Box {
+            Artwork(model = track.artworkUri, size = width, corner = 20.dp)
+            if (onMore != null) {
+                IconButton(
+                    onClick = onMore,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.38f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = "More actions",
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Text(
             text = track.title,

@@ -1,9 +1,16 @@
 package com.zenora.music.playback
 
+import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -27,6 +34,7 @@ import com.zenora.music.data.repository.PlaylistRepository
 import com.zenora.music.data.remote.ytmusic.StreamQualityPolicy
 import com.zenora.music.domain.model.Track
 import com.zenora.music.domain.provider.ProviderType
+import com.zenora.music.widget.MusicWidgetProvider
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -71,6 +79,24 @@ class PlaybackService : MediaLibraryService() {
 
     @Volatile
     private var crossfadeSeconds: Int = 0
+
+    @Volatile
+    private var pauseOnMuteEnabled: Boolean = false
+
+    @Volatile
+    private var skipOnErrorEnabled: Boolean = false
+
+    private val pauseOnMuteGate = PauseOnMuteGate()
+
+    private val audioManager: AudioManager? by lazy {
+        getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    }
+
+    private val volumeMuteObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            handleVolumeChange()
+        }
+    }
 
     private val libraryCallback = object : MediaLibrarySession.Callback {
 
@@ -155,12 +181,26 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
+        // Volume changes are a system setting. A content observer avoids a
+        // protected-broadcast registration and works on every supported API.
+        pauseOnMuteGate.reset(currentMuted())
+        contentResolver.registerContentObserver(
+            Settings.System.CONTENT_URI,
+            true,
+            volumeMuteObserver
+        )
+
         settingsJob = scope.launch {
             settingsRepository.settings.collect { appSettings ->
                 player.setPlaybackParameters(
                     PlaybackParameters(appSettings.playbackSpeed, appSettings.playbackPitch)
                 )
                 player.skipSilenceEnabled = appSettings.skipSilence
+                pauseOnMuteEnabled = appSettings.pauseOnMute
+                if (!pauseOnMuteEnabled) {
+                    pauseOnMuteGate.cancelResume()
+                }
+                skipOnErrorEnabled = appSettings.skipOnError
                 crossfadeSeconds = appSettings.crossfadeSeconds
                 streamQualityPolicy.settings = appSettings
                 if (appSettings.autoEqProfileText != appliedAutoEqText) {
@@ -181,6 +221,10 @@ class PlaybackService : MediaLibraryService() {
                 PlaybackBridge.onAudioSessionChanged(audioSessionId)
             }
 
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) pauseOnMuteGate.cancelResume()
+            }
+
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
                 publishTechStats(player)
             }
@@ -189,8 +233,19 @@ class PlaybackService : MediaLibraryService() {
                 publishTechStats(player)
             }
 
+            override fun onPlayerError(error: PlaybackException) {
+                if (!skipOnErrorEnabled) return
+                // Only continue an active session; a paused queue that fails
+                // should stay on the failed item so the user can retry it.
+                if (!player.playWhenReady || !player.hasNextMediaItem()) return
+                player.seekToNextMediaItem()
+                player.prepare()
+                player.play()
+            }
+
             override fun onEvents(player: Player, events: Player.Events) {
                 publishTechStats(player)
+                MusicWidgetProvider.publish(this@PlaybackService, player)
             }
         })
 
@@ -213,6 +268,26 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onGetSession(controllerInfo: ControllerInfo): MediaLibrarySession? = mediaSession
 
+    private fun currentMuted(): Boolean {
+        val audio = audioManager ?: return false
+        return audio.isStreamMute(AudioManager.STREAM_MUSIC) ||
+            audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+    }
+
+    /**
+     * Pause when the user mutes the media stream, and resume only if ZENORA was
+     * the one that paused. Manually pausing while muted never auto-resumes.
+     */
+    private fun handleVolumeChange() {
+        val muted = currentMuted()
+        val player = mediaSession?.player ?: return
+        when (pauseOnMuteGate.onVolumeChanged(muted, pauseOnMuteEnabled, player.isPlaying)) {
+            VolumeAction.PAUSE -> player.pause()
+            VolumeAction.RESUME -> player.play()
+            VolumeAction.NONE -> Unit
+        }
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = mediaSession?.player
         if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
@@ -222,6 +297,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         settingsJob?.cancel()
+        runCatching { contentResolver.unregisterContentObserver(volumeMuteObserver) }
         fadeController?.release()
         fadeController = null
         scope.cancel()

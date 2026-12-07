@@ -57,6 +57,7 @@ import com.zenora.music.ui.components.EmptyState
 import com.zenora.music.ui.components.GlassIconButton
 import com.zenora.music.ui.components.HorizontalTrackTile
 import com.zenora.music.ui.components.LiquidHeader
+import com.zenora.music.ui.components.LocalTrackActions
 import com.zenora.music.ui.components.PlaylistCard
 import com.zenora.music.ui.components.SectionHeader
 import com.zenora.music.ui.components.glassSurface
@@ -84,10 +85,14 @@ fun HomeScreen(
     val recentlyPlayed by viewModel.recentlyPlayed.collectAsStateWithLifecycle()
     val recentlyAdded by viewModel.recentlyAdded.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val quickPicks by viewModel.quickPicks.collectAsStateWithLifecycle()
+    val forgottenFavorites by viewModel.forgottenFavorites.collectAsStateWithLifecycle()
+    val shuffledForgotten = remember(forgottenFavorites) { forgottenFavorites.shuffled() }
     val albums by viewModel.albums.collectAsStateWithLifecycle()
     val artists by viewModel.artists.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val openTrackActions = LocalTrackActions.current
     val madeForYou by viewModel.madeForYou.collectAsStateWithLifecycle()
     val trending by viewModel.trending.collectAsStateWithLifecycle()
     val scanState by viewModel.scanState.collectAsStateWithLifecycle()
@@ -153,6 +158,52 @@ fun HomeScreen(
             item { ScanStatusRow(it.message, showSpinner = false, isError = true) }
         }
 
+        if (quickPicks.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = "Quick picks",
+                    subtitle = "A fresh mix from your library",
+                    actionLabel = "Refresh",
+                    onAction = viewModel::refreshQuickPicks
+                )
+            }
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(quickPicks, key = { it.id }) { track ->
+                        HorizontalTrackTile(
+                            track = track,
+                            onClick = { onPlay(quickPicks, quickPicks.indexOf(track)) },
+                            onMore = { openTrackActions(track) }
+                        )
+                    }
+                }
+            }
+        }
+
+        if (shuffledForgotten.isNotEmpty()) {
+            item {
+                SectionHeader(
+                    title = "Forgotten favorites",
+                    subtitle = "Saved but not played in 30 days",
+                    actionLabel = "Shuffle",
+                    onAction = { onPlay(shuffledForgotten, 0) }
+                )
+            }
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(shuffledForgotten, key = { it.id }) { track ->
+                        HorizontalTrackTile(
+                            track = track,
+                            onClick = {
+                                onPlay(shuffledForgotten, shuffledForgotten.indexOf(track))
+                            },
+                            onMore = { openTrackActions(track) }
+                        )
+                    }
+                }
+            }
+        }
+
         if (albums.isNotEmpty()) {
             item {
                 SectionHeader(
@@ -185,7 +236,8 @@ fun HomeScreen(
                     items(favorites.take(12), key = { it.id }) { track ->
                         HorizontalTrackTile(
                             track = track,
-                            onClick = { onPlay(favorites, favorites.indexOf(track)) }
+                            onClick = { onPlay(favorites, favorites.indexOf(track)) },
+                            onMore = { openTrackActions(track) }
                         )
                     }
                 }
@@ -204,7 +256,8 @@ fun HomeScreen(
                     items(madeForYou, key = { it.id }) { track ->
                         HorizontalTrackTile(
                             track = track,
-                            onClick = { onPlay(madeForYou, madeForYou.indexOf(track)) }
+                            onClick = { onPlay(madeForYou, madeForYou.indexOf(track)) },
+                            onMore = { openTrackActions(track) }
                         )
                     }
                 }
@@ -218,7 +271,8 @@ fun HomeScreen(
                     items(recentlyPlayed.take(12), key = { it.id }) { track ->
                         HorizontalTrackTile(
                             track = track,
-                            onClick = { onPlay(recentlyPlayed, recentlyPlayed.indexOf(track)) }
+                            onClick = { onPlay(recentlyPlayed, recentlyPlayed.indexOf(track)) },
+                            onMore = { openTrackActions(track) }
                         )
                     }
                 }

@@ -4,4 +4,10 @@
     <string name="app_tagline">Music without limits</string>
     <string name="playback_channel_name">Playback</string>
     <string name="playback_channel_description">Now playing controls</string>
+    <string name="widget_music_description">Now playing with playback controls</string>
+    <string name="widget_nothing_playing">Nothing playing yet</string>
+    <string name="widget_art_description">Album art</string>
+    <string name="widget_previous">Previous track</string>
+    <string name="widget_play_pause">Play or pause</string>
+    <string name="widget_next">Next track</string>
 </resources>

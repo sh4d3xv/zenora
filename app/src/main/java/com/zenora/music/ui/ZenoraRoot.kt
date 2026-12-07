@@ -20,7 +20,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,8 +42,10 @@ import androidx.navigation.navArgument
 import com.zenora.music.ui.components.DockDestination
 import com.zenora.music.ui.components.LiquidBackdrop
 import com.zenora.music.ui.components.LiquidDock
+import com.zenora.music.ui.components.LocalTrackActions
 import com.zenora.music.ui.components.MiniPlayer
 import com.zenora.music.ui.components.NowPlayingIsland
+import com.zenora.music.ui.components.TrackActionsHost
 import com.zenora.music.ui.components.rememberArtworkAccent
 import com.zenora.music.data.remote.ytmusic.YtItem
 import com.zenora.music.ui.screens.detail.AlbumDetailScreen
@@ -97,8 +103,14 @@ fun ZenoraRoot() {
         accentChoice = settings.accent,
         pureBlack = settings.pureBlack,
         themeMode = settings.themeMode,
-        interfaceFont = settings.interfaceFont
+        interfaceFont = settings.interfaceFont,
+        reduceTransparency = settings.reduceTransparency,
+        cropArtwork = settings.cropArtwork
     ) {
+        val actionTrack = remember { mutableStateOf<com.zenora.music.domain.model.Track?>(null) }
+        CompositionLocalProvider(
+            LocalTrackActions provides { track -> actionTrack.value = track }
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -109,6 +121,7 @@ fun ZenoraRoot() {
                     MainShell(
                         islandEnabled = settings.dynamicIslandEnabled,
                         dynamicArtworkColor = settings.dynamicArtworkColor,
+                        reduceMotion = settings.reduceMotion,
                         onOpenPlayer = { rootNav.navigate(Routes.PLAYER) },
                         onOpenSettings = { rootNav.navigate(Routes.SETTINGS) },
                         onAlbumClick = { rootNav.navigate(Routes.album(it)) },
@@ -121,7 +134,9 @@ fun ZenoraRoot() {
                     PlayerScreen(
                         onBack = { rootNav.popBackStack() },
                         dynamicArtworkColor = settings.dynamicArtworkColor,
-                        artworkStyle = settings.playerArtworkStyle
+                        artworkStyle = settings.playerArtworkStyle,
+                        reduceMotion = settings.reduceMotion,
+                        keepScreenOn = settings.keepScreenOn
                     )
                 }
                 composable(Routes.SETTINGS) {
@@ -155,6 +170,14 @@ fun ZenoraRoot() {
                     GenreDetailScreen(onBack = { rootNav.popBackStack() })
                 }
             }
+
+            TrackActionsHost(
+                track = actionTrack.value,
+                onDismiss = { actionTrack.value = null },
+                onAlbumClick = { rootNav.navigate(Routes.album(it)) },
+                onArtistClick = { rootNav.navigate(Routes.artist(it)) }
+            )
+        }
         }
     }
 }
@@ -163,6 +186,7 @@ fun ZenoraRoot() {
 private fun MainShell(
     islandEnabled: Boolean,
     dynamicArtworkColor: Boolean,
+    reduceMotion: Boolean,
     onOpenPlayer: () -> Unit,
     onOpenSettings: () -> Unit,
     onAlbumClick: (String) -> Unit,
@@ -198,7 +222,8 @@ private fun MainShell(
         LiquidBackdrop(
             artwork = playerState.current?.artworkUri,
             intensity = if (playerState.current != null) 0.85f else 0.6f,
-            accent = backdropAccent
+            accent = backdropAccent,
+            animate = !reduceMotion
         )
 
         Scaffold(

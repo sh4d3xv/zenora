@@ -52,6 +52,13 @@ class HomeViewModel @Inject constructor(
     val favorites: StateFlow<List<Track>> = musicRepository.favorites
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Saved tracks that have not been played for a month, oldest first. */
+    val forgottenFavorites: StateFlow<List<Track>> = musicRepository.forgottenFavorites()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _quickPicks = MutableStateFlow<List<Track>>(emptyList())
+    val quickPicks: StateFlow<List<Track>> = _quickPicks.asStateFlow()
+
     val albums: StateFlow<List<Album>> = musicRepository.albums
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -88,6 +95,14 @@ class HomeViewModel @Inject constructor(
             }
         }
         loadTrending()
+        refreshQuickPicks()
+    }
+
+    /** Reshuffles the Quick picks shelf without waiting for a library change. */
+    fun refreshQuickPicks() {
+        viewModelScope.launch {
+            _quickPicks.value = musicRepository.quickPicks()
+        }
     }
 
     fun loadTrending(force: Boolean = false) {
@@ -127,7 +142,10 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             _scanState.value = ScanState.Scanning
             musicRepository.refreshLibrary()
-                .onSuccess { _scanState.value = ScanState.Done(it) }
+                .onSuccess {
+                    _scanState.value = ScanState.Done(it)
+                    refreshQuickPicks()
+                }
                 .onFailure { _scanState.value = ScanState.Failed(it.message ?: "Library scan failed") }
         }
     }

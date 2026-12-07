@@ -1,6 +1,9 @@
 package com.zenora.music.ui.screens.player
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -63,6 +66,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,6 +87,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
+import android.view.WindowManager
 import com.zenora.music.data.audio.EqualizerPresets
 import com.zenora.music.data.prefs.PlayerArtworkStyle
 import com.zenora.music.playback.PlayerUiState
@@ -108,6 +113,8 @@ fun PlayerScreen(
     modifier: Modifier = Modifier,
     dynamicArtworkColor: Boolean = true,
     artworkStyle: PlayerArtworkStyle = PlayerArtworkStyle.GLASS,
+    reduceMotion: Boolean = false,
+    keepScreenOn: Boolean = false,
     viewModel: PlayerViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -122,6 +129,8 @@ fun PlayerScreen(
     val techStats by viewModel.techStats.collectAsStateWithLifecycle()
 
     var showQueue by remember { mutableStateOf(false) }
+    var showSaveQueue by remember { mutableStateOf(false) }
+    var queueName by remember { mutableStateOf("") }
     var showLyrics by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
@@ -138,8 +147,21 @@ fun PlayerScreen(
 
     val track = state.current
 
-    LaunchedEffect(state.isPlaying, track?.id, artworkStyle) {
-        if (!state.isPlaying || artworkStyle != PlayerArtworkStyle.VINYL) return@LaunchedEffect
+    // Keep the display awake only while the full player is on screen.
+    val activity = remember(context) { context.findActivity() }
+    DisposableEffect(keepScreenOn, activity) {
+        if (keepScreenOn) {
+            activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    LaunchedEffect(state.isPlaying, track?.id, artworkStyle, reduceMotion) {
+        if (!state.isPlaying || reduceMotion || artworkStyle != PlayerArtworkStyle.VINYL) {
+            return@LaunchedEffect
+        }
         while (isActive) {
             discRotation.animateTo(
                 targetValue = discRotation.value + 360f,
@@ -164,6 +186,7 @@ fun PlayerScreen(
             artwork = track?.artworkUri,
             intensity = 1f,
             accent = artworkAccent,
+            animate = !reduceMotion,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -562,6 +585,12 @@ fun PlayerScreen(
                         )
                     }
                     if (state.queue.isNotEmpty()) {
+                        TextButton(onClick = {
+                            queueName = "Queue ${java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date())}"
+                            showSaveQueue = true
+                        }) {
+                            Text("Save")
+                        }
                         TextButton(onClick = { viewModel.clearQueue(); showQueue = false }) {
                             Text("Clear", color = MaterialTheme.colorScheme.error)
                         }
@@ -657,6 +686,36 @@ fun PlayerScreen(
                 }
             }
         }
+    }
+
+    if (showSaveQueue) {
+        AlertDialog(
+            onDismissRequest = { showSaveQueue = false },
+            title = { Text("Save queue as playlist") },
+            text = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = queueName,
+                    onValueChange = { queueName = it },
+                    singleLine = true,
+                    label = { Text("Playlist name") }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val name = queueName.trim().ifBlank { "Saved queue" }
+                        viewModel.saveQueueAsPlaylist(name) { message ->
+                            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                        showSaveQueue = false
+                        showQueue = false
+                    }
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveQueue = false }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showLyrics) {
@@ -930,6 +989,15 @@ private fun PlayerAction(
 
 private fun formatFrequency(hz: Int): String =
     if (hz >= 1000) "${hz / 1000} kHz" else "$hz Hz"
+
+private fun Context.findActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
+}
 
 @Composable
 private fun StatRow(label: String, value: String) {

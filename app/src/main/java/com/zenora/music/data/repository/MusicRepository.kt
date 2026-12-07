@@ -54,6 +54,17 @@ class MusicRepository @Inject constructor(
     val recentlyPlayed: Flow<List<Track>> =
         historyDao.observeRecentlyPlayed(20).map { rows -> rows.map { it.toDomain() } }
 
+    /**
+     * Favorites that have not been played for [days]; never-played favorites are
+     * dated by when they were saved. The cutoff is evaluated when the Flow is
+     * built (screen open), which is precise enough for a 30-day window.
+     */
+    fun forgottenFavorites(days: Int = 30, limit: Int = 20): Flow<List<Track>> {
+        val cutoff = System.currentTimeMillis() - days.coerceAtLeast(1) * 86_400_000L
+        return trackDao.observeForgottenFavorites(cutoff, limit)
+            .map { rows -> rows.map { it.toDomain() } }
+    }
+
     val topTracks: Flow<List<TopTrack>> =
         historyDao.observeTopTracks(10).map { rows -> rows.map { it.toDomain() } }
 
@@ -145,6 +156,10 @@ class MusicRepository @Inject constructor(
 
     suspend fun randomTracks(limit: Int): List<Track> =
         trackDao.random(limit).map { it.toDomain() }
+
+    /** Load-once library mix for the Quick picks shelf. */
+    suspend fun quickPicks(limit: Int = 16): List<Track> =
+        trackDao.quickPickCandidates(limit.coerceIn(1, 50)).map { it.toDomain() }
 
     /**
      * Local-only radio: extend the queue with tracks sharing the seed artist or

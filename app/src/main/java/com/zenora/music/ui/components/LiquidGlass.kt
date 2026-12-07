@@ -75,23 +75,29 @@ fun LiquidBackdrop(
     modifier: Modifier = Modifier,
     artwork: String? = null,
     intensity: Float = 0.9f,
-    accent: Color? = null
+    accent: Color? = null,
+    animate: Boolean = true
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
     val accentColor = accent ?: scheme.primary
     val secondaryColor = accent?.let { lerp(it, scheme.secondary, 0.35f) } ?: scheme.secondary
     val tertiaryColor = accent?.let { lerp(it, scheme.tertiary, 0.45f) } ?: scheme.tertiary
-    val transition = rememberInfiniteTransition(label = "liquid-aurora")
-    val drift by transition.animateFloat(
-        initialValue = -1f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(22_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "drift"
-    )
+    val drift = if (animate) {
+        val transition = rememberInfiniteTransition(label = "liquid-aurora")
+        val value by transition.animateFloat(
+            initialValue = -1f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(22_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "drift"
+        )
+        value
+    } else {
+        0f
+    }
     val glow = if (dark) 1f else 0.55f
 
     Box(

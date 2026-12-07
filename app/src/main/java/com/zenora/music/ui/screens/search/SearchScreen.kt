@@ -47,6 +47,7 @@ import com.zenora.music.ui.components.Artwork
 import com.zenora.music.ui.components.EmptyState
 import com.zenora.music.ui.components.FilterPill
 import com.zenora.music.ui.components.LiquidHeader
+import com.zenora.music.ui.components.LocalTrackActions
 import com.zenora.music.ui.components.SectionHeader
 import com.zenora.music.ui.components.TrackRow
 import com.zenora.music.ui.components.glassSurface
@@ -65,6 +66,7 @@ fun SearchScreen(
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val openTrackActions = LocalTrackActions.current
     val query by viewModel.query.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
@@ -314,6 +316,7 @@ fun SearchScreen(
                                         ).show()
                                     }
                                 },
+                                onMore = { openTrackActions(track) },
                                 modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
                             )
                         }
