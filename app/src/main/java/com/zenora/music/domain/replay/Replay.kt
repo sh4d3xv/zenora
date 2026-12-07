@@ -150,13 +150,13 @@ object ReplayAggregator {
  */
 fun buildReplayShareText(period: ReplayPeriod, summary: ReplaySummary): String {
     if (summary.isEmpty) {
-        return "ZENORA Replay · ${period.label}\nNo listening history yet."
+        return "ZENORA Replay, ${period.label}\nNo listening history yet."
     }
     val minutes = summary.listeningMs / 60_000
     return buildString {
-        appendLine("ZENORA Replay · ${period.label}")
-        appendLine("$minutes min listened · ${summary.plays} plays")
-        appendLine("${summary.uniqueArtists} artists · ${summary.uniqueTracks} tracks")
+        appendLine("ZENORA Replay, ${period.label}")
+        appendLine("$minutes min listened, ${summary.plays} plays")
+        appendLine("${summary.uniqueArtists} artists, ${summary.uniqueTracks} tracks")
         if (summary.topArtists.isNotEmpty()) {
             appendLine()
             appendLine("Top artists")
@@ -172,6 +172,6 @@ fun buildReplayShareText(period: ReplayPeriod, summary: ReplaySummary): String {
             }
         }
         appendLine()
-        append("ZENORA · music without limits")
+        append("ZENORA, music without limits")
     }
 }

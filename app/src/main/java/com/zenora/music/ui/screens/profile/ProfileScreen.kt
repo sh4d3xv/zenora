@@ -2,6 +2,7 @@ package com.zenora.music.ui.screens.profile
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,7 @@ fun ProfileScreen(
     onOpenReplay: () -> Unit,
     onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier,
+    onPlay: (List<com.zenora.music.domain.model.Track>, Int) -> Unit = { _, _ -> },
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -89,42 +91,26 @@ fun ProfileScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(62.dp)
+                        .size(56.dp)
                         .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.secondary
-                                )
-                            )
-                        ),
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "A",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = Color(0xFF03121A),
-                        fontWeight = FontWeight.Bold
+                        color = TextPrimary
                     )
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "PROFILE",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            letterSpacing = 3.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = MaterialTheme.colorScheme.primary
-                    )
                     Text(
                         text = "AK0NG",
                         style = MaterialTheme.typography.headlineLarge,
                         color = TextPrimary
                     )
                     Text(
-                        text = "ZENORA · Music without limits",
+                        text = "Your library, on this device",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -133,7 +119,7 @@ fun ProfileScreen(
                     icon = Icons.Rounded.Settings,
                     contentDescription = "Settings",
                     onClick = onOpenSettings,
-                    size = 46.dp
+                    size = 44.dp
                 )
             }
         }
@@ -142,12 +128,12 @@ fun ProfileScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatTile(
                     value = stats.localTracks.toString(),
-                    label = "LOCAL TRACKS",
+                    label = "Local tracks",
                     modifier = Modifier.weight(1f)
                 )
                 StatTile(
                     value = stats.favorites.toString(),
-                    label = "FAVORITES",
+                    label = "Favorites",
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -156,17 +142,17 @@ fun ProfileScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatTile(
                     value = formatListeningTime(stats.listeningMs),
-                    label = "LISTENING TIME",
+                    label = "Listening time",
                     modifier = Modifier.weight(1f)
                 )
                 StatTile(
                     value = stats.totalPlays.toString(),
-                    label = "PLAYS",
+                    label = "Plays",
                     modifier = Modifier.weight(1f)
                 )
                 StatTile(
                     value = stats.playlists.toString(),
-                    label = "PLAYLISTS",
+                    label = "Playlists",
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -188,7 +174,7 @@ fun ProfileScreen(
                         )
                     }
                     Text(
-                        text = "OPEN",
+                        text = "Open",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -212,7 +198,7 @@ fun ProfileScreen(
                         )
                     }
                     Text(
-                        text = "OPEN",
+                        text = "Open",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -231,10 +217,14 @@ fun ProfileScreen(
             }
             items(recentlyPlayed.take(8), key = { it.id }) { track ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onPlay(recentlyPlayed, recentlyPlayed.indexOf(track)) }
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Artwork(model = track.artworkUri, size = 44.dp, corner = 12.dp)
+                    Artwork(model = track.artworkUri, size = 44.dp, corner = 6.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -266,7 +256,7 @@ fun ProfileScreen(
                     )
                     Text(
                         text = if (settings.spotifyConnected) {
-                            "Connected · playlist metadata import enabled"
+                            "Connected. Playlist metadata import enabled"
                         } else if (!spotifyConfigured) {
                             "Spotify is not configured in this build"
                         } else {
@@ -321,7 +311,7 @@ fun ProfileScreen(
                         color = TextPrimary
                     )
                     Text(
-                        text = "Public catalogue · search, charts and lyrics without an API key. " +
+                        text = "Public catalogue: search, charts and lyrics without an API key. " +
                             "Tracks stream inside ZENORA through the Media3 session.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
@@ -387,7 +377,7 @@ fun ProfileScreen(
 
         item {
             Text(
-                text = "ZENORA ${BuildConfig.VERSION_NAME} · created by AK0NG\nLocal-first music. Spotify and YouTube are used through their official APIs; ZENORA never scrapes protected streams or bypasses DRM.",
+                text = "ZENORA ${BuildConfig.VERSION_NAME}, built by AK0NG.\nLocal-first music. Spotify and YouTube are used through their official APIs; ZENORA never scrapes protected streams or bypasses DRM.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextTertiary,
                 modifier = Modifier.padding(vertical = 10.dp)

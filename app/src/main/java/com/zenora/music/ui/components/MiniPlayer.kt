@@ -2,7 +2,6 @@ package com.zenora.music.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -24,14 +22,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zenora.music.playback.PlayerUiState
 import com.zenora.music.ui.theme.TextPrimary
 import com.zenora.music.ui.theme.TextSecondary
 
+/**
+ * The now-playing shelf. It belongs to the bottom rail: same surface, same
+ * hairline, and the progress rail is the divider between content and
+ * navigation. Nothing floats, nothing glows.
+ */
 @Composable
 fun MiniPlayer(
     state: PlayerUiState,
@@ -41,17 +42,40 @@ fun MiniPlayer(
     modifier: Modifier = Modifier
 ) {
     val track = state.current ?: return
+    val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp)
-            .glassSurface(RoundedCornerShape(22.dp), strong = true)
+            .background(
+                if (LocalReduceTransparency.current) {
+                    scheme.background
+                } else {
+                    scheme.background.copy(alpha = 0.97f)
+                }
+            )
             .clickable(onClick = onOpen)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Artwork(model = track.artworkUri, size = 44.dp, corner = 12.dp)
-            Spacer(Modifier.width(10.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(scheme.outline.copy(alpha = 0.45f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(state.progress.coerceIn(0f, 1f))
+                    .height(2.dp)
+                    .background(scheme.primary)
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Artwork(model = track.artworkUri, size = 40.dp, corner = 6.dp)
+            Spacer(Modifier.width(11.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = track.title,
@@ -63,57 +87,35 @@ fun MiniPlayer(
                 Text(
                     text = when {
                         state.message != null -> state.message
-                        state.buffering -> "Loading stream…"
+                        state.buffering -> "Loading"
                         else -> track.artistOrUnknown
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = when {
-                        state.message != null -> MaterialTheme.colorScheme.error
-                        state.buffering -> MaterialTheme.colorScheme.primary
+                        state.message != null -> scheme.error
+                        state.buffering -> scheme.primary
                         else -> TextSecondary
                     },
-                    // Errors are usually longer than a title; two lines keep
-                    // the reason readable instead of cutting it at the edge.
-                    maxLines = if (state.message != null) 2 else 1,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            IconButton(onClick = onToggle, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onToggle, modifier = Modifier.size(44.dp)) {
                 Icon(
                     imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = if (state.isPlaying) "Pause" else "Play",
-                    tint = TextPrimary
+                    tint = TextPrimary,
+                    modifier = Modifier.size(23.dp)
                 )
             }
-            IconButton(onClick = onNext, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onNext, modifier = Modifier.size(44.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.SkipNext,
                     contentDescription = "Next",
-                    tint = TextPrimary
+                    tint = TextPrimary,
+                    modifier = Modifier.size(22.dp)
                 )
             }
-        }
-        Spacer(Modifier.height(8.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.30f))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(state.progress.coerceIn(0f, 1f))
-                    .height(3.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary,
-                                MaterialTheme.colorScheme.secondary
-                            )
-                        )
-                    )
-            )
         }
     }
 }

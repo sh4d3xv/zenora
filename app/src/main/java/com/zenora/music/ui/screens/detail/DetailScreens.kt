@@ -126,8 +126,7 @@ fun PlaylistDetailScreen(
                     TrackRow(
                         track = track,
                         onClick = { viewModel.play(tracks.indexOf(track)) },
-                        onMore = { removeTarget = track },
-                        modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
+                        onMore = { removeTarget = track }
                     )
                 }
             }
@@ -240,8 +239,7 @@ fun AlbumDetailScreen(
                 TrackRow(
                     track = track,
                     onClick = { viewModel.play(tracks.indexOf(track)) },
-                    onMore = { openTrackActions(track) },
-                    modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
+                    onMore = { openTrackActions(track) }
                 )
             }
         }
@@ -275,8 +273,7 @@ fun ArtistDetailScreen(
                 TrackRow(
                     track = track,
                     onClick = { viewModel.play(tracks.indexOf(track)) },
-                    onMore = { openTrackActions(track) },
-                    modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
+                    onMore = { openTrackActions(track) }
                 )
             }
         }
@@ -310,8 +307,7 @@ fun GenreDetailScreen(
                 TrackRow(
                     track = track,
                     onClick = { viewModel.play(tracks.indexOf(track)) },
-                    onMore = { openTrackActions(track) },
-                    modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
+                    onMore = { openTrackActions(track) }
                 )
             }
         }
@@ -335,7 +331,7 @@ private fun CollectionHeader(
         Artwork(
             model = artwork,
             size = 190.dp,
-            corner = 28.dp,
+            corner = 10.dp,
             circular = circular
         )
         Spacer(Modifier.height(14.dp))

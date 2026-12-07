@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="zenora_background">#05070D</color>
-    <color name="zenora_surface">#0B1020</color>
-    <color name="zenora_cyan">#22D3EE</color>
-    <color name="zenora_violet">#8B5CF6</color>
+    <!-- Graphite ground, bone type, brass signal. These values are only used
+         before Compose draws; the app itself reads its palette from Color.kt. -->
+    <color name="zenora_background">#FF0A0B0D</color>
+    <color name="zenora_background_light">#FFF4F2EC</color>
+    <color name="zenora_surface">#FF131417</color>
+    <color name="zenora_accent">#FFC89A5C</color>
 </resources>

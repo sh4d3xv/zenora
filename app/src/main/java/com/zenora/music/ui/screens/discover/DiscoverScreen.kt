@@ -78,7 +78,6 @@ fun DiscoverScreen(
         item {
             LiquidHeader(
                 title = "Discover",
-                eyebrow = "EXPLORE",
                 subtitle = "Your library plus live public YouTube Music charts"
             )
         }
@@ -134,7 +133,7 @@ fun DiscoverScreen(
             item {
                 SectionHeader(
                     title = section.title ?: "Charts",
-                    subtitle = "YouTube Music · plays in ZENORA"
+                    subtitle = "From YouTube Music, played here"
                 )
             }
             item {
@@ -151,7 +150,7 @@ fun DiscoverScreen(
             item {
                 SectionHeader(
                     title = section.title ?: "For you",
-                    subtitle = "YouTube Music · editorial shelf"
+                    subtitle = "Editorial picks from YouTube Music"
                 )
             }
             item {
@@ -168,7 +167,7 @@ fun DiscoverScreen(
             item {
                 SectionHeader(
                     title = section.title ?: "Moods & genres",
-                    subtitle = "YouTube Music · pick a mood, play it here"
+                    subtitle = "Pick a mood from YouTube Music"
                 )
             }
             item {
@@ -279,7 +278,7 @@ private fun ChartCard(item: YtItem, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(2.dp)
     ) {
-        Artwork(model = item.thumbnail, size = 144.dp, corner = 16.dp)
+        Artwork(model = item.thumbnail, size = 144.dp, corner = 10.dp)
         Spacer(Modifier.height(6.dp))
         Text(
             text = item.title,

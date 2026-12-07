@@ -54,12 +54,13 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * Dynamic-Island-style now-playing pill.
+ * In-app now-playing pill.
  *
- * This is an in-app overlay, not a system status-bar replacement: Android has
- * no public API for that, and ZENORA does not pretend otherwise. It sits below
- * the status bar, never covers system icons, and mirrors the MediaSession state
- * that the playback service already publishes.
+ * This is an overlay inside ZENORA, not a system status-bar replacement:
+ * Android has no public API for that, and the app does not pretend otherwise.
+ * It sits below the status bar and mirrors the MediaSession state that the
+ * playback service already publishes. The styling is deliberately flat — a
+ * surface and a hairline, like the rest of the chrome.
  */
 @Composable
 fun NowPlayingIsland(
@@ -72,7 +73,8 @@ fun NowPlayingIsland(
     val track = state.current ?: return
     var expanded by rememberSaveable { mutableStateOf(false) }
 
-    val shape = RoundedCornerShape(if (expanded) 24.dp else 22.dp)
+    val shape = RoundedCornerShape(if (expanded) 16.dp else 13.dp)
+    val scheme = MaterialTheme.colorScheme
 
     Box(
         modifier = modifier.fillMaxWidth(),
@@ -81,21 +83,21 @@ fun NowPlayingIsland(
         Column(
             modifier = Modifier
                 .padding(top = 6.dp)
-                .width(if (expanded) 356.dp else 316.dp)
+                .width(if (expanded) 344.dp else 304.dp)
                 .animateContentSize()
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.98f))
-                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), shape)
+                .background(scheme.surface)
+                .border(1.dp, scheme.outline.copy(alpha = 0.85f), shape)
                 .clickable { expanded = !expanded }
-                .padding(horizontal = 10.dp, vertical = 8.dp)
+                .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Artwork(
                     model = track.artworkUri,
-                    size = if (expanded) 46.dp else 36.dp,
-                    corner = 10.dp
+                    size = if (expanded) 44.dp else 34.dp,
+                    corner = 5.dp
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = track.title,
@@ -115,10 +117,10 @@ fun NowPlayingIsland(
                 IslandWaveform(
                     playing = state.isPlaying,
                     modifier = Modifier
-                        .width(26.dp)
-                        .height(20.dp)
+                        .width(22.dp)
+                        .height(16.dp)
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(2.dp))
                 IslandIconButton(
                     icon = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     description = if (state.isPlaying) "Pause" else "Play",
@@ -137,36 +139,33 @@ fun NowPlayingIsland(
                     },
                     contentDescription = if (expanded) "Collapse" else "Expand",
                     tint = TextSecondary,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp)
+                        .size(16.dp)
                 )
             }
 
             if (expanded) {
-                Spacer(Modifier.height(10.dp))
-                IslandWaveform(
-                    playing = state.isPlaying,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(30.dp)
-                )
                 Spacer(Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(3.dp)
+                        .height(2.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                        .background(scheme.outline.copy(alpha = 0.45f))
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(state.progress.coerceIn(0f, 1f))
-                            .height(3.dp)
-                            .background(MaterialTheme.colorScheme.primary)
+                            .height(2.dp)
+                            .background(scheme.primary)
                     )
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -181,12 +180,12 @@ fun NowPlayingIsland(
                     Text(
                         text = "Open player",
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = scheme.primary,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(6.dp))
                             .clickable(onClick = onOpen)
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = 10.dp)
+                            .heightIn(min = 44.dp)
+                            .padding(horizontal = 8.dp, vertical = 12.dp)
                     )
                 }
             }
@@ -202,9 +201,7 @@ private fun IslandIconButton(
 ) {
     Box(
         modifier = Modifier
-            // 48dp keeps the control at the Android touch-target minimum while
-            // the icon stays 20dp so the pill does not look heavier.
-            .size(48.dp)
+            .size(44.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -213,7 +210,7 @@ private fun IslandIconButton(
             imageVector = icon,
             contentDescription = description,
             tint = TextPrimary,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(19.dp)
         )
     }
 }
@@ -225,7 +222,7 @@ private fun IslandWaveform(playing: Boolean, modifier: Modifier = Modifier) {
         initialValue = 0f,
         targetValue = (Math.PI * 2).toFloat(),
         animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = LinearEasing),
+            animation = tween(1200, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "island-phase"
@@ -233,18 +230,18 @@ private fun IslandWaveform(playing: Boolean, modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.primary
 
     Canvas(modifier = modifier) {
-        val bars = 7
+        val bars = 5
         val gap = size.width / bars
-        val barWidth = gap * 0.5f
+        val barWidth = gap * 0.42f
         for (i in 0 until bars) {
             val level = if (playing) {
-                0.25f + abs(sin(phase + i * 0.9f)) * 0.75f
+                0.22f + abs(sin(phase + i * 1.1f)) * 0.78f
             } else {
-                0.22f
+                0.20f
             }
             val barHeight = size.height * level
             drawRoundRect(
-                color = color.copy(alpha = if (playing) 0.95f else 0.45f),
+                color = color.copy(alpha = if (playing) 0.95f else 0.40f),
                 topLeft = Offset(
                     x = i * gap + (gap - barWidth) / 2f,
                     y = (size.height - barHeight) / 2f

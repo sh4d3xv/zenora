@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -60,15 +60,13 @@ import com.zenora.music.ui.theme.TextPrimary
 import com.zenora.music.ui.theme.TextSecondary
 
 /**
- * Full-screen liquid backdrop.
+ * Full-screen ground for the app.
  *
- * The glass panels need something alive underneath, otherwise translucency just
- * looks like flat grey. This draws a slow aurora from the active accent colours
- * and optionally tints it with the current artwork. When [accent] is supplied
- * (derived from the cover with [rememberArtworkAccent]) the aurora follows the
- * album palette instead of the fixed theme accent. It is deliberately cheap:
- * three radial gradients and one vertical scrim, no blur pass on the main
- * surface and no bitmap sampling here.
+ * This is a listening room, not a light show. The artwork is present at very
+ * low opacity so the room takes on the colour of the record, then a matte scrim
+ * brings everything back to the theme surface. There are no animated colour
+ * blobs: motion here would compete with the music and cost battery on a list
+ * screen that never changes.
  */
 @Composable
 fun LiquidBackdrop(
@@ -80,36 +78,34 @@ fun LiquidBackdrop(
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
-    val accentColor = accent ?: scheme.primary
-    val secondaryColor = accent?.let { lerp(it, scheme.secondary, 0.35f) } ?: scheme.secondary
-    val tertiaryColor = accent?.let { lerp(it, scheme.tertiary, 0.45f) } ?: scheme.tertiary
-    val drift = if (animate) {
-        val transition = rememberInfiniteTransition(label = "liquid-aurora")
+    val tint = accent ?: scheme.primary
+
+    // Only the artwork scales, and only by one percent. Anything more reads as
+    // a slideshow behind a list.
+    val drift = if (animate && artwork != null) {
+        val transition = rememberInfiniteTransition(label = "room-drift")
         val value by transition.animateFloat(
-            initialValue = -1f,
+            initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(22_000, easing = LinearEasing),
+                animation = tween(30_000, easing = LinearEasing),
                 repeatMode = RepeatMode.Reverse
             ),
-            label = "drift"
+            label = "room-scale"
         )
         value
     } else {
-        0f
+        0.5f
     }
-    val glow = if (dark) 1f else 0.55f
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(
-                        scheme.background,
-                        if (dark) scheme.surface else scheme.background,
-                        scheme.background
-                    )
+                    0f to lerp(scheme.background, tint, if (dark) 0.07f else 0.04f),
+                    0.45f to scheme.background,
+                    1f to scheme.background
                 )
             )
     ) {
@@ -118,16 +114,13 @@ fun LiquidBackdrop(
                 model = artwork,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                alpha = if (dark) 0.22f else 0.13f,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        // Slow Ken Burns drift so the canvas feels alive without
-                        // a blur pass or bitmap sampling on the main thread.
-                        val zoom = 1.06f + (drift + 1f) * 0.035f
-                        scaleX = zoom
-                        scaleY = zoom
-                        translationX = drift * 26f
-                        translationY = -drift * 18f
+                        val scale = 1.06f + drift * 0.012f
+                        scaleX = scale
+                        scaleY = scale
                     }
             )
             Box(
@@ -135,95 +128,56 @@ fun LiquidBackdrop(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            listOf(
-                                scheme.background.copy(alpha = if (dark) 0.40f else 0.72f),
-                                scheme.background.copy(alpha = if (dark) 0.76f else 0.88f),
-                                scheme.background.copy(alpha = 0.96f)
-                            )
+                            0f to scheme.background.copy(alpha = if (dark) 0.52f else 0.62f),
+                            0.42f to scheme.background.copy(alpha = if (dark) 0.82f else 0.88f),
+                            1f to scheme.background.copy(alpha = 0.99f)
                         )
                     )
             )
         }
 
-        Box(
-            modifier = Modifier
-                .size(460.dp)
-                .offset(x = (-170 + drift * 46).dp, y = (-130 + drift * 36).dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(accentColor.copy(alpha = 0.30f * intensity * glow), Color.Transparent),
-                        radius = 760f
-                    )
-                )
-        )
+        // One soft light source, top-right, tinted by the record. At this
+        // opacity it is a material hint, not a gradient.
         Box(
             modifier = Modifier
                 .size(520.dp)
-                .align(Alignment.CenterEnd)
-                .offset(x = (190 - drift * 58).dp, y = (40 + drift * 44).dp)
+                .align(Alignment.TopEnd)
+                .offset(x = 180.dp, y = (-260).dp)
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(secondaryColor.copy(alpha = 0.24f * intensity * glow), Color.Transparent),
-                        radius = 860f
-                    )
-                )
-        )
-        Box(
-            modifier = Modifier
-                .size(420.dp)
-                .align(Alignment.BottomStart)
-                .offset(x = (-120 + drift * 30).dp, y = (150 - drift * 50).dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(tertiaryColor.copy(alpha = 0.16f * intensity * glow), Color.Transparent),
-                        radius = 700f
-                    )
-                )
-        )
-
-        // A hairline of light at the top edge makes the surface read as glass.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            Color.Transparent,
-                            Color.White.copy(alpha = if (dark) 0.18f else 0.70f),
+                        colors = listOf(
+                            tint.copy(alpha = 0.13f * intensity),
                             Color.Transparent
-                        )
+                        ),
+                        radius = 720f
                     )
                 )
         )
     }
 }
 
+/**
+ * A quiet circular control. No blur, no floating shadow: a surface, a hairline
+ * and a press scale are enough to read as tappable on both themes.
+ */
 @Composable
 fun GlassIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = 48.dp,
+    size: Dp = 44.dp,
     tint: Color = TextPrimary,
-    iconSize: Dp = 21.dp
+    iconSize: Dp = 20.dp
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
-    val topFill = if (dark) Color.White.copy(alpha = 0.20f) else scheme.surface.copy(alpha = 0.82f)
-    val bottomFill = if (dark) Color.White.copy(alpha = 0.06f) else scheme.surfaceVariant.copy(alpha = 0.62f)
-    val border = if (dark) {
-        Color.White.copy(alpha = 0.24f)
-    } else {
-        Color.White.copy(alpha = 0.90f)
-    }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.90f else 1f,
-        animationSpec = tween(120),
-        label = "glass-press"
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = tween(110),
+        label = "icon-press"
     )
     Box(
         modifier = modifier
@@ -232,16 +186,15 @@ fun GlassIconButton(
                 scaleX = pressScale
                 scaleY = pressScale
             }
-            .shadow(
-                elevation = 8.dp,
-                shape = CircleShape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = if (dark) 0f else 0.12f),
-                spotColor = Color.Black.copy(alpha = if (dark) 0.35f else 0.18f)
-            )
             .clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(topFill, bottomFill)))
-            .border(1.dp, border, CircleShape)
+            .background(
+                if (LocalReduceTransparency.current) {
+                    scheme.surface
+                } else {
+                    scheme.surface.copy(alpha = if (dark) 0.74f else 0.86f)
+                }
+            )
+            .border(1.dp, scheme.outline.copy(alpha = 0.85f), CircleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -265,8 +218,11 @@ data class DockDestination(
 )
 
 /**
- * Floating glass navigation. Replaces the stock NavigationBar so the dock can
- * sit above the aurora with real translucency instead of an opaque slab.
+ * Bottom navigation as part of the page, not a card floating over it.
+ *
+ * The rail shares the background, separated by a hairline, so the content is
+ * the only thing that looks like a surface. The active destination is marked by
+ * a short brass tick over the icon; no pill, no glow.
  */
 @Composable
 fun LiquidDock(
@@ -275,103 +231,79 @@ fun LiquidDock(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(30.dp)
     val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminance() < 0.5f
-    val fillTop = if (dark) Color.White.copy(alpha = 0.17f) else scheme.surface.copy(alpha = 0.86f)
-    val fillBottom = if (dark) Color.White.copy(alpha = 0.05f) else scheme.surfaceVariant.copy(alpha = 0.70f)
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 18.dp,
-                shape = shape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = if (dark) 0f else 0.14f),
-                spotColor = Color.Black.copy(alpha = if (dark) 0.45f else 0.20f)
+            .background(
+                if (LocalReduceTransparency.current) {
+                    scheme.background
+                } else {
+                    scheme.background.copy(alpha = 0.97f)
+                }
             )
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(fillTop, fillBottom)))
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    listOf(
-                        if (dark) Color.White.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.95f),
-                        if (dark) Color.White.copy(alpha = 0.08f) else scheme.outline.copy(alpha = 0.22f)
-                    )
-                ),
-                shape = shape
-            )
-            .padding(horizontal = 7.dp, vertical = 7.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        destinations.forEach { destination ->
-            val selected = currentRoute == destination.route
-            val scale by animateFloatAsState(
-                targetValue = if (selected) 1f else 0.95f,
-                animationSpec = tween(180),
-                label = "dock-scale"
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                    }
-                    .heightIn(min = 54.dp)
-                    .clip(RoundedCornerShape(23.dp))
-                    .then(
-                        if (selected) {
-                            Modifier
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.26f),
-                                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f)
-                                        )
-                                    )
-                                )
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                                    RoundedCornerShape(23.dp)
-                                )
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .selectable(
-                        selected = selected,
-                        role = Role.Tab,
-                        onClick = { onSelect(destination.route) }
-                    )
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = destination.icon,
-                    contentDescription = destination.label,
-                    tint = if (selected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        TextSecondary
-                    },
-                    modifier = Modifier.size(21.dp)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(scheme.outline.copy(alpha = 0.65f))
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 3.dp)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            destinations.forEach { destination ->
+                val selected = currentRoute == destination.route
+                val tick by animateFloatAsState(
+                    targetValue = if (selected) 1f else 0f,
+                    animationSpec = tween(160),
+                    label = "dock-tick"
                 )
-                Text(
-                    text = destination.label,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 9.sp,
-                        letterSpacing = 0.3.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                    ),
-                    color = if (selected) TextPrimary else TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Clip
-                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 52.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .selectable(
+                            selected = selected,
+                            role = Role.Tab,
+                            onClick = { onSelect(destination.route) }
+                        )
+                        .padding(vertical = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        Modifier
+                            .width(16.dp)
+                            .height(2.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(scheme.primary.copy(alpha = tick))
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Icon(
+                        imageVector = destination.icon,
+                        contentDescription = destination.label,
+                        tint = if (selected) scheme.primary else TextSecondary,
+                        modifier = Modifier.size(21.dp)
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = destination.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            letterSpacing = 0.2.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                        ),
+                        color = if (selected) TextPrimary else TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip
+                    )
+                }
             }
         }
     }
@@ -396,14 +328,15 @@ fun LiquidHeader(
         Column(modifier = Modifier.weight(1f)) {
             eyebrow?.let {
                 Text(
-                    text = it.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        letterSpacing = 3.sp,
-                        fontWeight = FontWeight.Bold
+                    text = it,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 11.sp,
+                        letterSpacing = 0.1.sp,
+                        fontWeight = FontWeight.SemiBold
                     ),
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(5.dp))
             }
             Text(
                 text = title,
@@ -413,6 +346,7 @@ fun LiquidHeader(
                 overflow = TextOverflow.Ellipsis
             )
             subtitle?.let {
+                Spacer(Modifier.height(3.dp))
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodySmall,
@@ -438,25 +372,25 @@ fun LiquidTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {
-            GlassIconButton(
-                icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Back",
-                onClick = onBack,
-                size = 44.dp,
-                iconSize = 20.dp
-            )
-            Spacer(Modifier.width(12.dp))
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Back",
+                    tint = TextPrimary
+                )
+            }
+            Spacer(Modifier.width(4.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             eyebrow?.let {
                 Text(
-                    text = it.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.2.sp),
-                    color = MaterialTheme.colorScheme.primary
+                    text = it,
+                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.1.sp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)
                 )
             }
             Text(

@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -78,6 +79,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -184,7 +186,7 @@ fun PlayerScreen(
         )
         LiquidBackdrop(
             artwork = track?.artworkUri,
-            intensity = 1f,
+            intensity = 0.6f,
             accent = artworkAccent,
             animate = !reduceMotion,
             modifier = Modifier.fillMaxSize()
@@ -208,6 +210,16 @@ fun PlayerScreen(
             return@Box
         }
 
+        // The sleeve is the only element that may shrink. On a tall phone it
+        // gets as large as the width allows; on a short one it gives back just
+        // enough space that the transport controls never fall off the screen.
+        val configuration = LocalConfiguration.current
+        val coverSize = remember(configuration.screenHeightDp, configuration.screenWidthDp) {
+            val maxByWidth = configuration.screenWidthDp.dp - 46.dp
+            val byHeight = configuration.screenHeightDp.dp - 480.dp
+            byHeight.coerceIn(148.dp, minOf(maxByWidth, 330.dp))
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -221,38 +233,45 @@ fun PlayerScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassIconButton(
-                    icon = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = "Close player",
-                    onClick = onBack,
-                    size = 46.dp
-                )
-                Spacer(Modifier.width(12.dp))
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = "Close player",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+                Spacer(Modifier.width(4.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "NOW PLAYING",
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp),
+                        text = if (state.isPlaying) "Playing" else "Paused",
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = if (state.isPlaying) "Playing" else "Paused",
+                        text = track.albumOrUnknown,
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                GlassIconButton(
-                    icon = Icons.Rounded.Info,
-                    contentDescription = "Stats for nerds",
-                    onClick = { showStats = true },
-                    size = 46.dp
-                )
-                Spacer(Modifier.width(8.dp))
-                GlassIconButton(
-                    icon = Icons.AutoMirrored.Rounded.QueueMusic,
-                    contentDescription = "Queue",
-                    onClick = { showQueue = true },
-                    size = 46.dp
-                )
+                IconButton(onClick = { showStats = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = "Stats for nerds",
+                        tint = TextSecondary,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+                IconButton(onClick = { showQueue = true }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
+                        contentDescription = "Queue",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(23.dp)
+                    )
+                }
             }
 
             Spacer(Modifier.weight(0.7f))
@@ -261,17 +280,23 @@ fun PlayerScreen(
                 PlayerArtworkStyle.GLASS -> {
                     Box(
                         modifier = Modifier
-                            .size(286.dp)
-                            .glassSurface(RoundedCornerShape(34.dp), strong = true)
-                            .padding(10.dp)
+                            .size(coverSize)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(
+                                1.dp,
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.80f),
+                                RoundedCornerShape(12.dp)
+                            )
+                            .padding(7.dp)
                     ) {
-                        Artwork(model = track.artworkUri, size = 266.dp, corner = 28.dp)
+                        Artwork(model = track.artworkUri, size = coverSize - 14.dp, corner = 5.dp)
                     }
                 }
 
                 PlayerArtworkStyle.VINYL -> {
                     Box(
-                        modifier = Modifier.size(292.dp),
+                        modifier = Modifier.size(coverSize),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
@@ -280,18 +305,18 @@ fun PlayerScreen(
                                 .clip(CircleShape)
                                 .background(
                                     Brush.radialGradient(
-                                        listOf(Color(0xFF33333A), Color(0xFF08080A))
+                                        listOf(Color(0xFF26282C), Color(0xFF07080A))
                                     )
                                 )
                                 .border(
                                     width = 1.dp,
-                                    color = Color.White.copy(alpha = 0.12f),
+                                    color = Color.White.copy(alpha = 0.10f),
                                     shape = CircleShape
                                 )
                         )
                         Artwork(
                             model = track.artworkUri,
-                            size = 268.dp,
+                            size = coverSize - 24.dp,
                             circular = true,
                             modifier = Modifier.graphicsLayer {
                                 rotationZ = discRotation.value
@@ -299,26 +324,26 @@ fun PlayerScreen(
                         )
                         Box(
                             modifier = Modifier
-                                .size(74.dp)
+                                .size(coverSize * 0.24f)
                                 .clip(CircleShape)
                                 .background(
                                     Brush.radialGradient(
                                         listOf(
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.90f),
-                                            Color(0xFF0B0B0D)
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.92f),
+                                            Color(0xFF0A0B0D)
                                         )
                                     )
                                 )
                                 .border(
                                     width = 1.dp,
-                                    color = Color.White.copy(alpha = 0.20f),
+                                    color = Color.White.copy(alpha = 0.18f),
                                     shape = CircleShape
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
                             Box(
                                 Modifier
-                                    .size(10.dp)
+                                    .size(9.dp)
                                     .clip(CircleShape)
                                     .background(Color.Black.copy(alpha = 0.85f))
                             )
@@ -329,27 +354,35 @@ fun PlayerScreen(
                 PlayerArtworkStyle.MINIMAL -> {
                     Artwork(
                         model = track.artworkUri,
-                        size = 286.dp,
-                        corner = 26.dp
+                        size = coverSize,
+                        corner = 4.dp
                     )
                 }
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(18.dp))
 
+            // Liner-note typography: the title is set like a sleeve credit,
+            // flush with the artwork edge. Centred type is the default for
+            // players; left alignment lets a long title breathe instead of
+            // turning into a stack of centred lines.
             Text(
                 text = track.title,
                 style = MaterialTheme.typography.headlineLarge,
                 color = TextPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Start,
+                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.height(3.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = track.artistOrUnknown,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -362,10 +395,10 @@ fun PlayerScreen(
             AudioWaveform(
                 levels = waveform,
                 active = state.isPlaying,
-                height = 42.dp
+                height = 34.dp
             )
 
-            Spacer(Modifier.weight(0.4f))
+            Spacer(Modifier.weight(0.35f))
 
             Slider(
                 value = dragPosition ?: state.positionMs.toFloat(),
@@ -380,7 +413,7 @@ fun PlayerScreen(
                     activeTrackColor = MaterialTheme.colorScheme.primary,
                     // Deriving from the scheme keeps the rail visible in the
                     // light theme, where a white 12% overlay disappears.
-                    inactiveTrackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.30f)
+                    inactiveTrackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -398,73 +431,73 @@ fun PlayerScreen(
                 )
             }
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(2.dp))
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glassSurface(RoundedCornerShape(30.dp), strong = true)
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
-            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = viewModel::toggleShuffle) {
+                IconButton(
+                    onClick = viewModel::toggleShuffle,
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Shuffle,
                         contentDescription = "Shuffle",
-                        tint = if (state.shuffle) MaterialTheme.colorScheme.primary else TextSecondary
+                        tint = if (state.shuffle) MaterialTheme.colorScheme.primary else TextSecondary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-                IconButton(onClick = viewModel::previous) {
+                IconButton(
+                    onClick = viewModel::previous,
+                    modifier = Modifier.size(56.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.SkipPrevious,
                         contentDescription = "Previous",
                         tint = TextPrimary,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(33.dp)
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
+                        .size(64.dp)
                         .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.secondary
-                                )
-                            )
-                        )
+                        .background(MaterialTheme.colorScheme.primary)
                         .clickable(onClick = viewModel::togglePlayPause),
                     contentAlignment = Alignment.Center
                 ) {
                     if (state.buffering && !state.isPlaying) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(30.dp),
-                            color = Color(0xFF03121A),
+                            modifier = Modifier.size(26.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
                             strokeWidth = 3.dp
                         )
                     } else {
                         Icon(
                             imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = if (state.isPlaying) "Pause" else "Play",
-                            tint = Color(0xFF03121A),
-                            modifier = Modifier.size(38.dp)
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(34.dp)
                         )
                     }
                 }
-                IconButton(onClick = viewModel::next) {
+                IconButton(
+                    onClick = viewModel::next,
+                    modifier = Modifier.size(56.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.SkipNext,
                         contentDescription = "Next",
                         tint = TextPrimary,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(33.dp)
                     )
                 }
-                IconButton(onClick = viewModel::cycleRepeat) {
+                IconButton(
+                    onClick = viewModel::cycleRepeat,
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = if (state.repeatMode == Player.REPEAT_MODE_ONE) {
                             Icons.Rounded.RepeatOne
@@ -476,19 +509,20 @@ fun PlayerScreen(
                             MaterialTheme.colorScheme.primary
                         } else {
                             TextSecondary
-                        }
+                        },
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
-            }
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(2.dp))
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glassSurface(RoundedCornerShape(24.dp))
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                    .padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 PlayerAction(
@@ -603,7 +637,7 @@ fun PlayerScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(
                                     if (active) {
                                         MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
@@ -624,7 +658,7 @@ fun PlayerScreen(
                                 color = if (active) MaterialTheme.colorScheme.primary else TextTertiary,
                                 modifier = Modifier.width(24.dp)
                             )
-                            Artwork(model = item.artworkUri, size = 42.dp, corner = 10.dp)
+                            Artwork(model = item.artworkUri, size = 42.dp, corner = 6.dp)
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(

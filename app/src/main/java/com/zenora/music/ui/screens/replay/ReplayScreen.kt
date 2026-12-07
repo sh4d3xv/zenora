@@ -190,7 +190,7 @@ fun ReplayScreen(
                         ) {
                             summary.topGenres.forEach { genre ->
                                 FilterPill(
-                                    label = "${genre.genre} · ${genre.plays}",
+                                    label = "${genre.genre}, ${genre.plays} plays",
                                     selected = false,
                                     onClick = {}
                                 )
@@ -218,8 +218,8 @@ private fun ReplayHero(summary: ReplaySummary) {
     GlassCard {
         Column {
             Text(
-                text = "YOU LISTENED FOR",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                text = "You listened for",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.primary
             )
             Spacer(Modifier.height(4.dp))

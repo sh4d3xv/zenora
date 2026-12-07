@@ -9,7 +9,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 **Live progress dashboard:** https://sh4d3xv.github.io/zenora/
 
 - Package: `com.zenora.music`
-- Version: **2.2.2** (versionCode 17) — Liquid Glass premium, home-screen widget, shared track actions, playlist reorder, quick picks & forgotten favourites, pause-on-mute, skip-on-error, Listening Replay, play history, universal playlist import, dynamic artwork colours, interface fonts, player cover styles, ListenBrainz, content filters, per-network quality, crossfade, stats for nerds
+- Version: **2.3.0** (versionCode 18) — editorial redesign (matte graphite/paper, brass signal accent, hairline panels, adaptive player sleeve, native bottom rail), home-screen widget, shared track actions, playlist reorder, quick picks & forgotten favourites, pause-on-mute, skip-on-error, Listening Replay, play history, universal playlist import, dynamic artwork colours, interface fonts, player cover styles, ListenBrainz, content filters, per-network quality, crossfade, stats for nerds
 - minSdk 26 · targetSdk 35 · compileSdk 35
 - Kotlin 2.0.21 · Jetpack Compose (Material 3) · Media3 1.5.0 · Room 2.6.1 ·
   Hilt 2.52 · DataStore · OkHttp
@@ -33,9 +33,9 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 | Content filters | Optional explicit / AI-generated / family-friendly filtering of the public YouTube Music catalogue |
 | Library | Live search and Title/Artist/Album/Recent sorting on the Songs tab |
 | Stats for nerds | Player dialog with source, provider, format, codec, bitrate, sample rate, channels and buffer |
-| Liquid Glass | Animated aurora backdrop, artwork tint with Ken Burns drift, palette-derived accent colours, floating dock, press feedback, six accents |
+| Visual language | Matte graphite or paper ground, one brass signal accent (plus six alternatives), hairline panels instead of shadows, tight radii, artwork-tinted room with a single slow drift |
 | Player cover | Glass / Vinyl (spins while playing) / Minimal presentation |
-| Type & theme | System / light / dark, six accent colours, OLED pure-black, four interface font families |
+| Type & theme | System / light / dark, seven accent colours (brass default), OLED pure-black, four interface font families, adaptive player sleeve |
 | Auto radio | When the queue ends, appends more local tracks by the same artist or genre |
 | Background playback | Foreground media service + media notification + lock-screen/Bluetooth transport controls |
 | Android Auto | `MediaLibraryService` browse tree (songs, favorites, playlists, artists, albums, recent) with the same provider-aware MediaItem mapper as the phone UI |
@@ -45,8 +45,8 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 | Playlist sharing | M3U export through the Android share sheet |
 | Stats | Play history → top tracks, top artists, total plays, listening time |
 | Search | Local Room search + live YouTube Music search + Spotify link import |
-| Theme | System / light / dark, six accent colors, OLED pure-black mode |
-| Now-playing island | In-app expandable pill synced to the MediaSession state |
+| Theme | System / light / dark, seven accent colors (brass default), OLED pure-black mode |
+| Now-playing island | Opt-in expandable pill synced to the MediaSession state; off by default so the bottom shelf is the single piece of playback chrome |
 | Lyrics | Provider chain: SimpMusic → BetterLyrics → BiniLyrics → lrc.red → LyricsPlus → Unison → KuGou → Megalobiz → YouTube Music → LRCLIB → lyrics.ovh, Room cache, word highlight, auto-scroll, ±0.5 s offset |
 | Lyrics translation | Optional DeepL or OpenAI-compatible translation, per-line aligned, keys encrypted on device |
 | Romanization | On-device ICU transliteration (Han/kana/Hangul/Cyrillic/Arabic/Greek/Thai), cached per line |
@@ -208,27 +208,54 @@ block. Nothing is translated unless the user taps **Translate**.
 
 ## 5. UI
 
-- Apple Music-inspired editorial layout: compact ZENORA header, large artwork,
-  rounded cards, restrained typography (largest style 40 sp), minimal borders,
-  generous but not empty spacing.
-- Light and dark palettes, plus OLED pure black. No Apple assets, logos or
-  typefaces are used.
-- Liquid Glass surfaces now use a light top edge plus a soft shadow instead of a
-  flat translucent fill, so panels keep depth in both themes without a costly
-  backdrop blur.
+ZENORA 2.3.0 replaced the "glass kit" look with a deliberately restrained,
+editorial system. The rules live in `ui/theme` and are inherited by every
+screen, so a new screen cannot drift out of style by accident.
+
+**Ground and colour**
+
+- Dark theme is graphite (`#0A0B0D`), light theme is uncoated paper
+  (`#F4F2EC`); pure black stays available for OLED.
+- One signal accent, brass by default, marks the single active thing on screen
+  (now playing, selected tab, current filter). Six alternates remain in
+  Settings.
+- Artwork tints the room at very low opacity with one slow scale drift. There
+  is no coloured aurora, no animated blobs and no gradient button.
+
+**Surfaces**
+
+- Panels are matte: a fill a few percent from the page plus a single hairline.
+  Shadows were removed because a list of sixteen floating cards turns to grey
+  mud on OLED.
+- Radii are tight and consistent (4–22 dp; pills only for filter chips).
+- Track lists are rows, not per-row cards.
+
+**Type**
+
+- One family, five working sizes: 26 (screen), 18 (section), 15.5 (row
+  title), 13 (body), 10.5 (metadata), with display sizes reserved for the
+  player. Tracking tightens as type grows.
+- All-caps tracked eyebrows were removed; headers are sentence case.
+- Metadata uses commas and full sentences, not `·`-joined fragments.
+
+**Chrome**
+
+- Bottom navigation is a full-width rail that shares the page background,
+  separated by a hairline, with a short brass tick over the active tab.
+- The now-playing shelf sits on that rail: artwork, title, artist, thin
+  progress line, play/pause and next. The opt-in island replaces the shelf
+  instead of stacking on top of it.
+- The player is left-aligned like a sleeve credit, with a full-bleed cover
+  whose size adapts to the display (`coverSize` from screen height/width) so
+  the transport controls never fall off a short screen.
+
+**Other**
+
 - Text tokens derive from `onBackground` / `onSurfaceVariant`; captions and
-  durations no longer use the hairline `outline` colour. Status-bar and
-  navigation-bar icons follow the active theme.
-- Touch targets: quick actions 56 dp, icon buttons and filter/preset chips
-  48 dp.
-- Home sections: Featured albums, Made for you (library-derived), Recently
-  played, Trending (YouTube Music), Recommended playlists, Popular artists.
-- One compact permission banner, shown only while the audio permission is
-  actually missing. No duplicate permission buttons.
-- Now-playing island: in-app pill under the status bar with artwork, title,
-  artist, animated waveform, play/pause, next, expand/collapse and progress.
-  It is not a system status-bar replacement, and tab content starts below it.
-- Persistent mini player above the bottom navigation.
+  durations never use the hairline `outline` colour.
+- Touch targets: primary controls 44–64 dp, quick actions 44 dp.
+- Light/dark launch backgrounds and the adaptive launcher icon (bone Z with a
+  brass closing bar) match the in-app palette.
 - Playlist detail can share an M3U through any installed app.
 
 ---
@@ -257,16 +284,16 @@ fallback is not enabled.
 
 ---
 
-## 7. Verification (2.2.2)
+## 7. Verification (2.3.0)
 
 | Check | Result |
 | --- | --- |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
 | `:app:testDebugUnitTest` | 153 tests, 0 failures |
 | Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3 matches exported schema, sample rows preserved |
-| APK | 29,407,268 bytes |
-| SHA-256 | `0718bd663b5f426f6b18a109f317169b398506cac974240e0a167cd5c7e37170` |
-| Badging | `com.zenora.music`, versionCode 17, versionName 2.2.2, minSdk 26, targetSdk 35 |
+| APK | 29,424,517 bytes |
+| SHA-256 | `c7827922682368d86aa9a2b819d05ac67c70aec3085d5c6c52a964d7cfd90484` |
+| Badging | `com.zenora.music`, versionCode 18, versionName 2.3.0, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 
 Unit coverage includes the LRC/Enhanced-LRC/TTML parsers, YouTube Music
@@ -286,7 +313,7 @@ so an entity change without a matching migration fails the build.
 
 ---
 
-## 8. Known limits (2.2.2)
+## 8. Known limits (2.3.0)
 
 - No Supabase project, Spotify app, Last.fm application or YouTube key was
   available while building, so the backend ships as deployable code and the
@@ -324,12 +351,12 @@ so an entity change without a matching migration fails the build.
   `tracks` row: history 50→53, tracks 86→87). The favorite button, lyrics,
   equalizer, sleep timer and headset/Bluetooth were not re-run on device
   because the device was locked during validation.
-- The 2.2.2 UI is compile- and test-verified only. Screenshot-level checks on
+- The 2.3.0 UI is compile- and test-verified only. Screenshot-level checks on
   the physical device were intentionally not run because the owner restricted
-  device control; light/dark appearance, the four fonts, the vinyl cover, the
-  home-screen widget, pause-on-mute and skip-on-error should be reviewed
-  manually.
-- Crossfade in 2.2.2 is a fade-out/fade-in on the single Media3 player, not a
+  device control; light/dark appearance, the four fonts, the adaptive player
+  sleeve, the vinyl cover, the home-screen widget, pause-on-mute and
+  skip-on-error should be reviewed manually.
+- Crossfade in 2.3.0 is a fade-out/fade-in on the single Media3 player, not a
   true two-decoder overlap. Overlap needs a second ExoPlayer and a MediaSession
   handoff, which cannot be verified without a device.
 - ListenBrainz is verified by unit tests for the payload and token flow; it was
@@ -337,7 +364,7 @@ so an entity change without a matching migration fails the build.
 - Replay is computed on demand from the local `history` table; it does not sync
   across devices and its period window is fixed when the screen opens.
 - Podcasts, downloads, listening-together, music recognition and alarms are not
-  implemented in 2.2.2. The home-screen widget controls playback only; it does
+  implemented in 2.3.0. The home-screen widget controls playback only; it does
   not browse the library.
 
 ---

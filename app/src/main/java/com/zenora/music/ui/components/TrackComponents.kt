@@ -3,7 +3,6 @@ package com.zenora.music.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,48 +29,46 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.zenora.music.domain.model.Album
 import com.zenora.music.domain.model.Artist
 import com.zenora.music.domain.model.Playlist
 import com.zenora.music.domain.model.Track
 import com.zenora.music.domain.model.TrackSource
-import com.zenora.music.ui.theme.Cyan
-import com.zenora.music.ui.theme.InkElevated
 import com.zenora.music.ui.theme.TextPrimary
 import com.zenora.music.ui.theme.TextSecondary
 import com.zenora.music.ui.theme.TextTertiary
-import com.zenora.music.ui.theme.Violet
 import com.zenora.music.util.formatDuration
 
+/**
+ * Artwork is treated like a printed sleeve: square, thin edge, neutral board
+ * behind it while it loads. No brand gradient, so a missing cover never looks
+ * like an error and every real cover sits on the same ground.
+ */
 @Composable
 fun Artwork(
     model: String?,
     size: Dp,
     modifier: Modifier = Modifier,
-    corner: Dp = 18.dp,
+    corner: Dp = 8.dp,
     circular: Boolean = false
 ) {
     val shape = if (circular) CircleShape else RoundedCornerShape(corner)
     val crop = LocalCropArtwork.current
+    val scheme = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(Cyan.copy(alpha = 0.35f), Violet.copy(alpha = 0.35f), InkElevated)
-                )
-            )
-            // A hairline keeps artwork edges crisp against the glass panels.
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f), shape),
+            .background(scheme.surfaceVariant)
+            .border(1.dp, scheme.outline.copy(alpha = 0.65f), shape),
         contentAlignment = Alignment.Center
     ) {
         if (model != null) {
@@ -85,8 +82,8 @@ fun Artwork(
             Icon(
                 imageVector = Icons.Rounded.LibraryMusic,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.55f),
-                modifier = Modifier.size(size * 0.36f)
+                tint = TextTertiary,
+                modifier = Modifier.size(size * 0.30f)
             )
         }
     }
@@ -95,23 +92,26 @@ fun Artwork(
 @Composable
 fun SourceBadge(source: TrackSource) {
     if (source == TrackSource.LOCAL) return
-    val label = if (source == TrackSource.SPOTIFY) "SPOTIFY" else "YOUTUBE"
-    // Brand hues at full saturation fail contrast on the light theme, so the
-    // darker variants are used there while dark mode keeps the vivid colours.
+    val label = if (source == TrackSource.SPOTIFY) "Spotify" else "YouTube"
+    // Brand hues at full saturation fail contrast on paper, so the darker
+    // variants are used there while dark mode keeps a little more light.
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val tint = when (source) {
-        TrackSource.SPOTIFY -> if (dark) Color(0xFF1DB954) else Color(0xFF0F7A36)
-        else -> if (dark) Color(0xFFFF6B70) else Color(0xFFC0353B)
+        TrackSource.SPOTIFY -> if (dark) Color(0xFF5FBF80) else Color(0xFF0F6B32)
+        else -> if (dark) Color(0xFFD98A8A) else Color(0xFFA03538)
     }
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(tint.copy(alpha = 0.16f))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .border(1.dp, tint.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 5.dp, vertical = 1.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 9.sp,
+                letterSpacing = 0.2.sp
+            ),
             color = tint
         )
     }
@@ -129,13 +129,13 @@ fun TrackRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(start = 6.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Artwork(model = track.artworkUri, size = 52.dp, corner = 14.dp)
-        Spacer(Modifier.width(12.dp))
+        Artwork(model = track.artworkUri, size = 48.dp, corner = 6.dp)
+        Spacer(Modifier.width(11.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -156,7 +156,7 @@ fun TrackRow(
                     )
                 }
             }
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(1.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = track.artistOrUnknown,
@@ -166,7 +166,7 @@ fun TrackRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 if (track.source != TrackSource.LOCAL) {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(7.dp))
                     SourceBadge(track.source)
                 }
             }
@@ -180,17 +180,17 @@ fun TrackRow(
             )
         }
         if (isFavorite != null && onToggleFavorite != null) {
-            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
+            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(44.dp)) {
                 Icon(
                     imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     contentDescription = if (isFavorite) "Remove favorite" else "Add favorite",
                     tint = if (isFavorite) MaterialTheme.colorScheme.primary else TextTertiary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(19.dp)
                 )
             }
         }
         if (onMore != null) {
-            IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
+            IconButton(onClick = onMore, modifier = Modifier.size(44.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.MoreVert,
                     contentDescription = "More actions",
@@ -212,30 +212,29 @@ fun AlbumCard(
     Column(
         modifier = modifier
             .width(width)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(2.dp)
     ) {
         Box {
-            Artwork(model = album.artworkUri, size = width, corner = 22.dp)
+            Artwork(model = album.artworkUri, size = width, corner = 8.dp)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(10.dp)
-                    .size(34.dp)
+                    .padding(8.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.45f)),
+                    .background(Color.Black.copy(alpha = 0.58f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(7.dp))
         Text(
             text = album.name,
             style = MaterialTheme.typography.titleMedium,
@@ -262,14 +261,14 @@ fun ArtistCard(
 ) {
     Column(
         modifier = modifier
-            .width(size + 18.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .width(size + 12.dp)
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(4.dp),
+            .padding(bottom = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Artwork(model = artist.artworkUri, size = size, circular = true)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(7.dp))
         Text(
             text = artist.name,
             style = MaterialTheme.typography.titleMedium,
@@ -295,21 +294,29 @@ fun PlaylistCard(
     Column(
         modifier = modifier
             .width(width)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(2.dp)
     ) {
         Box {
-            Artwork(model = playlist.coverUri, size = width, corner = 22.dp)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(10.dp)
-            ) {
-                SourceBadge(playlist.source)
+            Artwork(model = playlist.coverUri, size = width, corner = 8.dp)
+            if (playlist.source != TrackSource.LOCAL) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "Imported",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        color = Color.White
+                    )
+                }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(7.dp))
         Text(
             text = playlist.name,
             style = MaterialTheme.typography.titleMedium,
@@ -336,32 +343,32 @@ fun HorizontalTrackTile(
     Column(
         modifier = modifier
             .width(width)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(2.dp)
     ) {
         Box {
-            Artwork(model = track.artworkUri, size = width, corner = 20.dp)
+            Artwork(model = track.artworkUri, size = width, corner = 8.dp)
             if (onMore != null) {
                 IconButton(
                     onClick = onMore,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.38f))
+                        .size(40.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
                         contentDescription = "More actions",
                         tint = Color.White,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.45f))
+                            .padding(5.dp)
                     )
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(7.dp))
         Text(
             text = track.title,
             style = MaterialTheme.typography.titleMedium,

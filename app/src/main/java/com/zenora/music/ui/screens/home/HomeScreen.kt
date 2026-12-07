@@ -39,11 +39,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zenora.music.data.remote.ytmusic.YtItem
@@ -108,26 +112,34 @@ fun HomeScreen(
     val libraryEmpty = recentlyPlayed.isEmpty() && recentlyAdded.isEmpty() &&
         favorites.isEmpty() && albums.isEmpty()
 
+    val greeting = remember {
+        when (java.time.LocalTime.now().hour) {
+            in 0..4 -> "Late night"
+            in 5..11 -> "Good morning"
+            in 12..17 -> "Good afternoon"
+            else -> "Good evening"
+        }
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         item {
             LiquidHeader(
-                title = "Your music, today",
-                eyebrow = "ZENORA",
+                title = greeting,
                 subtitle = if (stats.localTracks > 0) {
-                    "${stats.localTracks} tracks · ${formatListeningTime(stats.listeningMs)} listened"
+                    "${stats.localTracks} tracks on this device"
                 } else {
-                    "Music without limits · AK0NG"
+                    "Your music, stored locally"
                 },
                 trailing = {
                     GlassIconButton(
                         icon = Icons.Rounded.Settings,
                         contentDescription = "Settings",
                         onClick = onOpenSettings,
-                        size = 46.dp
+                        size = 44.dp
                     )
                 }
             )
@@ -146,7 +158,7 @@ fun HomeScreen(
             item {
                 ScanStatusRow(
                     message = if (it.count > 0) {
-                        "Library updated · ${it.count} new tracks"
+                        "Library updated, ${it.count} new tracks"
                     } else {
                         "Library is up to date"
                     },
@@ -156,6 +168,18 @@ fun HomeScreen(
         }
         (scanState as? ScanState.Failed)?.let {
             item { ScanStatusRow(it.message, showSpinner = false, isError = true) }
+        }
+
+        // One record, held up to the light. The newest play is the only thing
+        // on this screen that gets a full-bleed sleeve; everything below is an
+        // index. This is the first thing you see when you open the app.
+        recentlyPlayed.firstOrNull()?.let { latest ->
+            item {
+                ContinueListeningCard(
+                    track = latest,
+                    onClick = { onPlay(recentlyPlayed, 0) }
+                )
+            }
         }
 
         if (quickPicks.isNotEmpty()) {
@@ -264,21 +288,6 @@ fun HomeScreen(
             }
         }
 
-        if (recentlyPlayed.isNotEmpty()) {
-            item { SectionHeader(title = "Recently played") }
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(recentlyPlayed.take(12), key = { it.id }) { track ->
-                        HorizontalTrackTile(
-                            track = track,
-                            onClick = { onPlay(recentlyPlayed, recentlyPlayed.indexOf(track)) },
-                            onMore = { openTrackActions(track) }
-                        )
-                    }
-                }
-            }
-        }
-
         when (val state = trending) {
             is TrendingState.Loading -> item {
                 TrendingPlaceholder()
@@ -288,7 +297,7 @@ fun HomeScreen(
                     item {
                         SectionHeader(
                             title = section.title ?: "Trending",
-                            subtitle = "YouTube Music · plays in ZENORA"
+                            subtitle = "From YouTube Music, played here"
                         )
                     }
                     item {
@@ -360,14 +369,84 @@ fun HomeScreen(
                 )
             }
         }
+    }
+}
 
-        item {
+@Composable
+private fun ContinueListeningCard(track: Track, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(196.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClickLabel = "Resume ${track.title}", onClick = onClick)
+    ) {
+        if (track.artworkUri != null) {
+            AsyncImage(
+                model = track.artworkUri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Box(Modifier.fillMaxSize().background(scheme.surfaceVariant))
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.08f),
+                        0.45f to Color.Black.copy(alpha = 0.28f),
+                        1f to Color.Black.copy(alpha = 0.84f)
+                    )
+                )
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 72.dp, bottom = 16.dp)
+        ) {
             Text(
-                text = "ZENORA — MUSIC WITHOUT LIMITS · CREATED BY AK0NG",
-                style = MaterialTheme.typography.labelSmall,
-                color = TextTertiary,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                text = "Continue listening",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 10.5.sp,
+                    letterSpacing = 0.5.sp
+                ),
+                color = Color.White.copy(alpha = 0.76f)
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = track.title,
+                style = MaterialTheme.typography.headlineLarge,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = track.artistOrUnknown,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.78f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(14.dp)
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(scheme.primary),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.PlayArrow,
+                contentDescription = null,
+                tint = scheme.onPrimary,
+                modifier = Modifier.size(25.dp)
             )
         }
     }
@@ -448,7 +527,7 @@ private fun TrendingCard(item: YtItem, onClick: () -> Unit) {
             .padding(2.dp)
     ) {
         Box {
-            Artwork(model = item.thumbnail, size = 148.dp, corner = 18.dp)
+            Artwork(model = item.thumbnail, size = 148.dp, corner = 10.dp)
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)

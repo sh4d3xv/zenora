@@ -153,7 +153,7 @@ private fun HistoryRow(
             .padding(start = 8.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Artwork(model = entry.track.artworkUri, size = 52.dp, corner = 14.dp)
+        Artwork(model = entry.track.artworkUri, size = 52.dp, corner = 8.dp)
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(

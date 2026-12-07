@@ -95,7 +95,6 @@ fun SearchScreen(
         item {
             LiquidHeader(
                 title = "Search",
-                eyebrow = "FIND YOUR SOUND",
                 subtitle = "Tracks, albums, artists and playlists — local and YouTube Music"
             )
         }
@@ -106,7 +105,7 @@ fun SearchScreen(
                 onValueChange = viewModel::setQuery,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glassSurface(RoundedCornerShape(20.dp)),
+                    .glassSurface(RoundedCornerShape(12.dp)),
                 placeholder = { Text("What do you want to hear?", color = TextTertiary) },
                 leadingIcon = {
                     Icon(Icons.Rounded.Search, contentDescription = null, tint = TextSecondary)
@@ -316,8 +315,7 @@ fun SearchScreen(
                                         ).show()
                                     }
                                 },
-                                onMore = { openTrackActions(track) },
-                                modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
+                                onMore = { openTrackActions(track) }
                             )
                         }
                     }
@@ -377,7 +375,7 @@ private fun OnlineCard(item: YtItem, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(2.dp)
     ) {
-        Artwork(model = item.thumbnail, size = 140.dp, corner = 16.dp)
+        Artwork(model = item.thumbnail, size = 140.dp, corner = 10.dp)
         Spacer(Modifier.height(6.dp))
         Text(
             text = item.title,

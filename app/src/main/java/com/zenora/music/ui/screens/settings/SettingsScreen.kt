@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +41,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -169,26 +175,50 @@ fun SettingsScreen(
                             color = TextPrimary
                         )
                         Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
                             AccentChoice.entries.forEach { choice ->
+                                val name = when (choice) {
+                                    AccentChoice.BRASS -> "Brass"
+                                    AccentChoice.CYAN -> "Cyan"
+                                    AccentChoice.VIOLET -> "Violet"
+                                    AccentChoice.BLUE -> "Blue"
+                                    AccentChoice.SILVER -> "Silver"
+                                    AccentChoice.ROSE -> "Rose"
+                                    AccentChoice.EMERALD -> "Emerald"
+                                }
                                 Box(
                                     modifier = Modifier
-                                        .size(34.dp)
+                                        .size(46.dp)
                                         .clip(CircleShape)
-                                        .background(accentFor(choice))
-                                        .then(
-                                            if (settings.accent == choice) {
-                                                Modifier.border(
-                                                    2.dp,
-                                                    MaterialTheme.colorScheme.onBackground,
-                                                    CircleShape
-                                                )
-                                            } else {
-                                                Modifier
-                                            }
+                                        .selectable(
+                                            selected = settings.accent == choice,
+                                            role = Role.RadioButton,
+                                            onClick = { viewModel.setAccent(choice) }
                                         )
-                                        .clickable { viewModel.setAccent(choice) }
-                                )
+                                        .semantics { contentDescription = "$name accent" },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .background(accentFor(choice))
+                                            .then(
+                                                if (settings.accent == choice) {
+                                                    Modifier.border(
+                                                        2.dp,
+                                                        MaterialTheme.colorScheme.onBackground,
+                                                        CircleShape
+                                                    )
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
+                                    )
+                                }
                             }
                         }
 
@@ -289,7 +319,7 @@ fun SettingsScreen(
                         )
                         Text(
                             text = when {
-                                spotifyConnected -> "Connected · library import available"
+                                spotifyConnected -> "Connected. Library import available"
                                 spotifyConfigured -> "Ready to connect"
                                 else -> "Not configured in this build"
                             },
@@ -342,8 +372,8 @@ fun SettingsScreen(
                         )
                         Text(
                             text = when {
-                                lastFmConnected -> "Connected as $lastFmUsername · scrobbling on"
-                                viewModel.lastFmConfigured -> "Ready to connect · scrobbles your plays"
+                                lastFmConnected -> "Connected as $lastFmUsername. Scrobbling is on"
+                                viewModel.lastFmConfigured -> "Ready to connect. Scrobbles your plays"
                                 else -> "Not configured in this build (missing API key)"
                             },
                             style = MaterialTheme.typography.bodySmall,
@@ -370,9 +400,9 @@ fun SettingsScreen(
                         )
                         Text(
                             text = if (listenBrainzConnected) {
-                                "Connected as $listenBrainzUsername · listens submitted"
+                                "Connected as $listenBrainzUsername. Listens are submitted"
                             } else {
-                                "Open source listening history · paste your user token"
+                                "Open source listening history. Paste your user token"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = TextTertiary
@@ -410,9 +440,9 @@ fun SettingsScreen(
                         )
                         Text(
                             text = if (viewModel.backendConfigured) {
-                                "Configured · optional proxy available"
+                                "Configured. Optional proxy available"
                             } else {
-                                "Not configured · app uses direct public endpoints"
+                                "Not configured. The app uses direct public endpoints"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = TextTertiary
@@ -803,8 +833,8 @@ fun SettingsScreen(
                             color = TextPrimary
                         )
                         Text(
-                            "MUSIC WITHOUT LIMITS · CREATED BY AK0NG",
-                            style = MaterialTheme.typography.labelSmall,
+                            "Music without limits, built by AK0NG",
+                            style = MaterialTheme.typography.bodySmall,
                             color = TextTertiary
                         )
                         Spacer(Modifier.height(8.dp))

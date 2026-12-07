@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.map
 
 val Context.zenoraDataStore: DataStore<Preferences> by preferencesDataStore(name = "zenora_settings")
 
-enum class AccentChoice { CYAN, VIOLET, BLUE, SILVER, ROSE, EMERALD }
+enum class AccentChoice { BRASS, CYAN, VIOLET, BLUE, SILVER, ROSE, EMERALD }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -36,10 +36,10 @@ enum class AudioQuality { DATA_SAVER, BALANCED, HIGH }
 enum class TranslationProvider { OFF, DEEPL, OPENAI }
 
 data class AppSettings(
-    val accent: AccentChoice = AccentChoice.CYAN,
+    val accent: AccentChoice = AccentChoice.BRASS,
     val pureBlack: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicIslandEnabled: Boolean = true,
+    val dynamicIslandEnabled: Boolean = false,
     val dynamicArtworkColor: Boolean = true,
     val interfaceFont: InterfaceFont = InterfaceFont.MODERN,
     val playerArtworkStyle: PlayerArtworkStyle = PlayerArtworkStyle.GLASS,
@@ -120,13 +120,13 @@ class SettingsRepository @Inject constructor(
     val settings: Flow<AppSettings> = context.zenoraDataStore.data.map { prefs ->
         AppSettings(
             accent = runCatching {
-                AccentChoice.valueOf(prefs[Keys.accent] ?: AccentChoice.CYAN.name)
-            }.getOrDefault(AccentChoice.CYAN),
+                AccentChoice.valueOf(prefs[Keys.accent] ?: AccentChoice.BRASS.name)
+            }.getOrDefault(AccentChoice.BRASS),
             pureBlack = prefs[Keys.pureBlack] ?: false,
             themeMode = runCatching {
                 ThemeMode.valueOf(prefs[Keys.themeMode] ?: ThemeMode.SYSTEM.name)
             }.getOrDefault(ThemeMode.SYSTEM),
-            dynamicIslandEnabled = prefs[Keys.dynamicIsland] ?: true,
+            dynamicIslandEnabled = prefs[Keys.dynamicIsland] ?: false,
             dynamicArtworkColor = prefs[Keys.dynamicArtworkColor] ?: true,
             interfaceFont = runCatching {
                 InterfaceFont.valueOf(prefs[Keys.interfaceFont] ?: InterfaceFont.MODERN.name)

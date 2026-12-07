@@ -121,7 +121,7 @@ fun TrackActionsHost(
                 .padding(start = 20.dp, end = 20.dp, bottom = 28.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Artwork(model = track.artworkUri, size = 56.dp, corner = 14.dp)
+                Artwork(model = track.artworkUri, size = 56.dp, corner = 8.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

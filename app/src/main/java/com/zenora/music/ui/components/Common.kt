@@ -28,16 +28,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.zenora.music.ui.theme.GlassBorder
 import com.zenora.music.ui.theme.TextPrimary
 import com.zenora.music.ui.theme.TextSecondary
 import com.zenora.music.ui.theme.TextTertiary
@@ -48,61 +44,31 @@ val LocalReduceTransparency = staticCompositionLocalOf { false }
 /** When false, artwork is letterboxed instead of cropped. */
 val LocalCropArtwork = staticCompositionLocalOf { true }
 
+/**
+ * The one panel treatment in the app.
+ *
+ * Surfaces are matte, not frosted. A fill a few percent away from the page and
+ * a single hairline tell the eye where a panel starts; shadows were removed
+ * because sixteen of them on a scrolling list turn into grey mud on OLED.
+ */
 @Composable
 fun Modifier.glassSurface(
-    shape: RoundedCornerShape = RoundedCornerShape(20.dp),
+    shape: RoundedCornerShape = RoundedCornerShape(16.dp),
     strong: Boolean = false
 ): Modifier {
     val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminance() < 0.5f
     val solid = LocalReduceTransparency.current
-    // Deliberately translucent: the moving backdrop should be visible through
-    // the panel, but the scrim keeps captions above the contrast threshold.
-    // Reduce transparency turns the same surfaces nearly opaque for users who
-    // need the extra contrast or are sensitive to busy backgrounds.
-    val topAlpha = when {
-        solid -> 0.99f
-        strong -> 0.84f
-        else -> 0.60f
-    }
-    val midAlpha = when {
-        solid -> 0.97f
-        strong -> 0.78f
-        else -> 0.52f
-    }
-    val bottomAlpha = when {
-        solid -> 0.95f
-        strong -> 0.70f
-        else -> 0.44f
-    }
-    // A light top edge and a soft drop shadow give the translucent panel depth
-    // without the cost (and API 31 requirement) of a real backdrop blur.
-    val highlight = if (dark) {
-        Color.White.copy(alpha = 0.18f)
-    } else {
-        Color.White.copy(alpha = 0.85f)
+    val fillAlpha = when {
+        solid -> 1f
+        strong -> 0.97f
+        else -> 0.90f
     }
     return this
-        .shadow(
-            elevation = if (strong) 10.dp else 5.dp,
-            shape = shape,
-            clip = false,
-            ambientColor = Color.Black.copy(alpha = if (dark) 0f else 0.10f),
-            spotColor = Color.Black.copy(alpha = if (dark) 0.35f else 0.16f)
-        )
         .clip(shape)
-        .background(
-            Brush.verticalGradient(
-                0f to scheme.surface.copy(alpha = topAlpha),
-                0.55f to scheme.surface.copy(alpha = midAlpha),
-                1f to scheme.surfaceVariant.copy(alpha = bottomAlpha)
-            )
-        )
+        .background(scheme.surface.copy(alpha = fillAlpha))
         .border(
             width = 1.dp,
-            brush = Brush.verticalGradient(
-                listOf(highlight, scheme.outline.copy(alpha = 0.28f))
-            ),
+            color = scheme.outline.copy(alpha = if (strong) 0.90f else 0.62f),
             shape = shape
         )
 }
@@ -110,8 +76,8 @@ fun Modifier.glassSurface(
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(24.dp),
-    padding: PaddingValues = PaddingValues(18.dp),
+    shape: RoundedCornerShape = RoundedCornerShape(16.dp),
+    padding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
@@ -152,10 +118,10 @@ fun SectionHeader(
         if (actionLabel != null && onAction != null) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onAction)
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 12.dp),
+                    .heightIn(min = 44.dp)
+                    .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -180,32 +146,32 @@ fun EmptyState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .glassSurface(RoundedCornerShape(28.dp))
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+            .glassSurface(RoundedCornerShape(16.dp))
+            .padding(horizontal = 24.dp, vertical = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
-                .size(58.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                .size(46.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             color = TextPrimary,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(5.dp))
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
@@ -213,7 +179,7 @@ fun EmptyState(
             textAlign = TextAlign.Center
         )
         if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             ZenoraButton(label = actionLabel, onClick = onAction)
         }
     }
@@ -228,15 +194,15 @@ fun ErrorState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .glassSurface(RoundedCornerShape(22.dp))
-            .padding(20.dp),
+            .glassSurface(RoundedCornerShape(16.dp))
+            .padding(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
             imageVector = Icons.Rounded.CloudOff,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(26.dp)
+            modifier = Modifier.size(24.dp)
         )
         Spacer(Modifier.height(10.dp))
         Text(
@@ -259,34 +225,29 @@ fun ZenoraButton(
     modifier: Modifier = Modifier,
     filled: Boolean = true
 ) {
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(10.dp)
     val base = if (filled) {
         Modifier
             .clip(shape)
-            .background(
-                Brush.horizontalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.secondary
-                    )
-                )
-            )
+            .background(MaterialTheme.colorScheme.primary)
     } else {
-        Modifier.glassSurface(shape, strong = true)
+        Modifier
+            .clip(shape)
+            .background(Color.Transparent)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
     }
     Box(
         modifier = modifier
             .then(base)
             .clickable(onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 22.dp, vertical = 12.dp),
+            .heightIn(min = 46.dp)
+            .padding(horizontal = 20.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (filled) Color(0xFF03121A) else TextPrimary,
-            fontWeight = FontWeight.SemiBold
+            color = if (filled) MaterialTheme.colorScheme.onPrimary else TextPrimary
         )
     }
 }
@@ -299,31 +260,29 @@ fun FilterPill(
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(50)
+    val scheme = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .then(
                 if (selected) {
                     Modifier
                         .clip(shape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                            shape
-                        )
+                        .background(scheme.primary)
                 } else {
-                    Modifier.glassSurface(shape)
+                    Modifier
+                        .clip(shape)
+                        .border(1.dp, scheme.outline.copy(alpha = 0.9f), shape)
                 }
             )
             .clickable(onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 14.dp),
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 15.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) MaterialTheme.colorScheme.primary else TextSecondary
+            color = if (selected) scheme.onPrimary else TextSecondary
         )
     }
 }
@@ -336,15 +295,15 @@ fun StatTile(
 ) {
     Column(
         modifier = modifier
-            .glassSurface(RoundedCornerShape(20.dp))
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .glassSurface(RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 13.dp)
     ) {
         Text(
             text = value,
             style = MaterialTheme.typography.headlineMedium,
             color = TextPrimary
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(3.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
@@ -364,7 +323,7 @@ fun ZenoraTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {
@@ -375,9 +334,13 @@ fun ZenoraTopBar(
                     tint = TextPrimary
                 )
             }
-            Spacer(Modifier.size(4.dp))
+            Spacer(Modifier.size(2.dp))
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = if (onBack == null) 8.dp else 0.dp)
+        ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineLarge,
@@ -405,7 +368,7 @@ fun VerticalGradientDivider(modifier: Modifier = Modifier, height: Dp = 1.dp) {
                 Brush.horizontalGradient(
                     listOf(
                         Color.Transparent,
-                        Color.White.copy(alpha = 0.14f),
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.9f),
                         Color.Transparent
                     )
                 )

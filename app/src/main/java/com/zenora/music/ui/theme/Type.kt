@@ -4,49 +4,65 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import com.zenora.music.data.prefs.InterfaceFont
 
+/**
+ * Five sizes do the work: 26 (screen), 18 (section), 15.5 (row title),
+ * 13 (body), 10.5 (metadata). Display sizes exist for the now-playing title
+ * only, so the player can own the screen without the rest of the app shouting.
+ *
+ * Tracking tightens as type grows and opens up as it shrinks, which is how
+ * editorial music apps keep long artist names readable.
+ */
 private val BaseTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 40.sp,
-        lineHeight = 44.sp,
-        letterSpacing = (-1.2).sp
+        fontSize = 34.sp,
+        lineHeight = 39.sp,
+        letterSpacing = (-1.0).sp
     ),
     displayMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 30.sp,
-        lineHeight = 34.sp,
+        fontSize = 28.sp,
+        lineHeight = 33.sp,
         letterSpacing = (-0.7).sp
+    ),
+    displaySmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp,
+        lineHeight = 27.sp,
+        letterSpacing = (-0.4).sp
     ),
     headlineLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 29.sp,
-        letterSpacing = (-0.4).sp
+        fontSize = 26.sp,
+        lineHeight = 31.sp,
+        letterSpacing = (-0.6).sp
     ),
     headlineMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
-        lineHeight = 25.sp,
+        fontSize = 18.sp,
+        lineHeight = 23.sp,
         letterSpacing = (-0.2).sp
     ),
     headlineSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 17.sp,
-        lineHeight = 22.sp
+        fontSize = 15.5.sp,
+        lineHeight = 20.sp
     ),
     titleLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 21.sp
+        fontSize = 15.5.sp,
+        lineHeight = 20.sp
     ),
     titleMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -75,36 +91,60 @@ private val BaseTypography = Typography(
     bodySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 11.5.sp,
-        lineHeight = 16.sp
+        fontSize = 11.8.sp,
+        lineHeight = 16.5.sp
     ),
     labelLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
         fontSize = 12.5.sp,
-        lineHeight = 17.sp,
-        letterSpacing = 0.1.sp
+        lineHeight = 16.sp,
+        letterSpacing = 0.2.sp
     ),
     labelMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Medium,
-        fontSize = 10.5.sp,
+        fontSize = 11.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.5.sp
+        letterSpacing = 0.3.sp
     ),
     labelSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Medium,
-        fontSize = 9.5.sp,
-        lineHeight = 12.sp,
-        letterSpacing = 0.8.sp
+        fontSize = 10.sp,
+        lineHeight = 13.sp,
+        letterSpacing = 0.35.sp
+    )
+).let { base ->
+    // Fixed line heights keep two-line rows from jumping when an artist name
+    // wraps, but the last line should still be trimmed to the cap height.
+    base.copy(
+        displayLarge = base.displayLarge.withTrim(),
+        displayMedium = base.displayMedium.withTrim(),
+        displaySmall = base.displaySmall.withTrim(),
+        headlineLarge = base.headlineLarge.withTrim(),
+        headlineMedium = base.headlineMedium.withTrim(),
+        headlineSmall = base.headlineSmall.withTrim(),
+        titleLarge = base.titleLarge.withTrim(),
+        titleMedium = base.titleMedium.withTrim(),
+        titleSmall = base.titleSmall.withTrim(),
+        bodyLarge = base.bodyLarge.withTrim(),
+        bodyMedium = base.bodyMedium.withTrim(),
+        bodySmall = base.bodySmall.withTrim()
+    )
+}
+
+private fun TextStyle.withTrim() = copy(
+    lineHeightStyle = LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = LineHeightStyle.Trim.None
     )
 )
 
 /**
- * Compact editorial scale: large titles are deliberately restrained (34sp max)
- * so the layout reads as a music service rather than a landing page. The family
- * can be swapped from Settings without touching any call site.
+ * The family can be swapped from Settings without touching any call site.
+ * Modern is the house voice; the alternatives are there for accessibility and
+ * taste, not as a default.
  */
 fun zenoraTypography(font: InterfaceFont = InterfaceFont.MODERN): Typography {
     val family = when (font) {

@@ -152,8 +152,7 @@ fun LibraryScreen(
         item {
             LiquidHeader(
                 title = "Library",
-                eyebrow = "YOUR COLLECTION",
-                subtitle = "${tracks.size} local · ${favorites.size} favorites · ${playlists.size} playlists",
+                subtitle = "${tracks.size} local, ${favorites.size} favourites, ${playlists.size} playlists",
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (scanState is ScanState.Scanning) {
@@ -272,8 +271,7 @@ fun LibraryScreen(
                         TrackRow(
                             track = track,
                             onClick = { onPlay(visibleSongs, visibleSongs.indexOf(track)) },
-                            onMore = { openTrackActions(track) },
-                            modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
+                            onMore = { openTrackActions(track) }
                         )
                     }
                 }
@@ -349,8 +347,7 @@ fun LibraryScreen(
                             track = track,
                             onClick = { onPlay(favorites, favorites.indexOf(track)) },
                             isFavorite = true,
-                            onToggleFavorite = { viewModel.toggleFavorite(track) },
-                            modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
+                            onToggleFavorite = { viewModel.toggleFavorite(track) }
                         )
                     }
                 }
@@ -368,8 +365,7 @@ fun LibraryScreen(
                     items(imported, key = { it.id }) { track ->
                         TrackRow(
                             track = track,
-                            onClick = { onPlay(imported, imported.indexOf(track)) },
-                            modifier = Modifier.glassSurface(RoundedCornerShape(18.dp))
+                            onClick = { onPlay(imported, imported.indexOf(track)) }
                         )
                     }
                 }
@@ -379,7 +375,7 @@ fun LibraryScreen(
         if (scanState is ScanState.Done) {
             item {
                 Text(
-                    "Scan complete · ${(scanState as ScanState.Done).count} tracks",
+                    "Scan complete, ${(scanState as ScanState.Done).count} tracks",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -486,7 +482,7 @@ private fun PlaylistListRow(
         com.zenora.music.ui.components.Artwork(
             model = playlist.coverUri,
             size = 52.dp,
-            corner = 14.dp
+            corner = 8.dp
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -498,7 +494,7 @@ private fun PlaylistListRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${playlist.trackCount} tracks · ${playlist.source.name.lowercase()}",
+                text = "${playlist.trackCount} tracks, ${playlist.source.name.lowercase()}",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )

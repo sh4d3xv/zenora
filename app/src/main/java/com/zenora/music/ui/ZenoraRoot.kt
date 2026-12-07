@@ -240,12 +240,14 @@ private fun MainShell(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .background(MaterialTheme.colorScheme.background)
+                        .navigationBarsPadding(),
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
-                    if (playerState.current != null) {
+                    // One piece of playback chrome at a time: the opt-in
+                    // island replaces the shelf instead of sitting on top of
+                    // it.
+                    if (playerState.current != null && !islandVisible) {
                         MiniPlayer(
                             state = playerState,
                             onOpen = onOpenPlayer,
@@ -283,7 +285,7 @@ private fun MainShell(
                 startDestination = "home",
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = if (islandVisible) 76.dp else 0.dp)
+                    .padding(top = if (islandVisible) 64.dp else 0.dp)
             ) {
                 composable("home") {
                     HomeScreen(
@@ -336,7 +338,8 @@ private fun MainShell(
                     ProfileScreen(
                         onOpenSettings = onOpenSettings,
                         onOpenReplay = onOpenReplay,
-                        onOpenHistory = { tabNav.navigate("history") }
+                        onOpenHistory = { tabNav.navigate("history") },
+                        onPlay = play
                     )
                 }
                 composable("history") {
