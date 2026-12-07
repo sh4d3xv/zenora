@@ -60,6 +60,7 @@ import com.zenora.music.util.formatListeningTime
 fun ProfileScreen(
     onOpenSettings: () -> Unit,
     onOpenReplay: () -> Unit,
+    onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
@@ -182,6 +183,30 @@ fun ProfileScreen(
                         )
                         Text(
                             text = "Your listening recap for this month, year or all time.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                    Text(
+                        text = "OPEN",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+
+        item {
+            GlassCard(onClick = onOpenHistory) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Play history",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Every track you have played, newest first.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )

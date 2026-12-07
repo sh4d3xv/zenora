@@ -59,6 +59,7 @@ import com.zenora.music.ui.screens.player.PlayerScreen
 import com.zenora.music.ui.screens.player.PlayerViewModel
 import com.zenora.music.ui.screens.profile.ProfileScreen
 import com.zenora.music.ui.screens.replay.ReplayScreen
+import com.zenora.music.ui.screens.history.HistoryScreen
 import com.zenora.music.ui.screens.search.SearchScreen
 import com.zenora.music.ui.screens.settings.SettingsScreen
 import com.zenora.music.ui.screens.settings.SettingsViewModel
@@ -334,7 +335,14 @@ private fun MainShell(
                 composable("profile") {
                     ProfileScreen(
                         onOpenSettings = onOpenSettings,
-                        onOpenReplay = onOpenReplay
+                        onOpenReplay = onOpenReplay,
+                        onOpenHistory = { tabNav.navigate("history") }
+                    )
+                }
+                composable("history") {
+                    HistoryScreen(
+                        onBack = { tabNav.popBackStack() },
+                        onPlay = play
                     )
                 }
             }

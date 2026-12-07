@@ -2,6 +2,7 @@ package com.zenora.music.data.local
 
 import com.zenora.music.data.local.entity.AlbumSummary
 import com.zenora.music.data.local.entity.ArtistSummary
+import com.zenora.music.data.local.entity.HistoryTrackRow
 import com.zenora.music.data.local.entity.PlaylistEntity
 import com.zenora.music.data.local.entity.PlaylistSummary
 import com.zenora.music.data.local.entity.TopArtistRow
@@ -9,6 +10,7 @@ import com.zenora.music.data.local.entity.TopTrackRow
 import com.zenora.music.data.local.entity.TrackEntity
 import com.zenora.music.domain.model.Album
 import com.zenora.music.domain.model.Artist
+import com.zenora.music.domain.model.HistoryEntry
 import com.zenora.music.domain.model.Playlist
 import com.zenora.music.domain.model.TopArtist
 import com.zenora.music.domain.model.TopTrack
@@ -32,6 +34,11 @@ fun TrackEntity.toDomain(): Track = Track(
     genre = genre,
     providerId = providerId,
     providerType = ProviderType.fromId(providerType)
+)
+
+fun HistoryTrackRow.toHistoryEntry(): HistoryEntry = HistoryEntry(
+    track = track.toDomain(),
+    playedAt = playedAt
 )
 
 fun Track.toEntity(): TrackEntity = TrackEntity(

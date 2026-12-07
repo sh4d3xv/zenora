@@ -79,6 +79,12 @@ data class ListeningStats(
     val playlists: Int = 0
 )
 
+/** A played track and when it was played, newest first in the History screen. */
+data class HistoryEntry(
+    val track: Track,
+    val playedAt: Long
+)
+
 data class ImportedService(
     val id: String,
     val name: String,

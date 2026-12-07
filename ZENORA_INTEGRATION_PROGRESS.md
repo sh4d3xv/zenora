@@ -6,14 +6,14 @@ selesai.
 
 | Field | Nilai |
 | --- | --- |
-| Update terakhir | 2026-12-07 (2.2.1) |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–26 + build 2.2.1 |
+| Update terakhir | 2026-12-07 (2.2.2) |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–26 + build 2.2.2 |
 | Fase aktif | PHASE 5 — verifikasi runtime di device |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (2.2.1) + GitHub Actions |
+| Build status terakhir | Lokal **SUCCESS** (2.2.2) + GitHub Actions |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
-| Unit test | **148 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.390.888 byte, SHA-256 `283ca433…d64d4` |
+| Unit test | **153 test, 0 failure** |
+| APK terakhir | `app-debug.apk` 29.407.268 byte, SHA-256 `0718bd66…7170` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -26,7 +26,7 @@ selesai.
 | PHASE 2 — Source Audit | SELESAI | `ZENORA_INTEGRATION_PLAN.md` §2 |
 | PHASE 3 — Integration Plan | SELESAI | `ZENORA_INTEGRATION_PLAN.md` |
 | PHASE 4 — Implementation | SELESAI (1–26) | dokumen ini §5 |
-| PHASE 5 — Testing | SEBAGIAN | unit + build + migrasi hijau; playback 1.5.1 lolos device, fix 1.5.2 lolos MediaSession; 2.0.0–2.2.1 lolos kompilasi/148 test, tangkapan layar belum |
+| PHASE 5 — Testing | SEBAGIAN | unit + build + migrasi hijau; playback 1.5.1 lolos device, fix 1.5.2 lolos MediaSession; 2.0.0–2.2.2 lolos kompilasi/153 test, tangkapan layar belum |
 | PHASE 6 — Final Report | BERJALAN | README + dashboard |
 
 ---
@@ -574,6 +574,26 @@ refactor dua ExoPlayer dan belum bisa diverifikasi tanpa perangkat.
 Replay menambah test murni untuk batas bulan/tahun per zona waktu, agregasi
 top chart, tie-break alfabetis, limit, nilai kosong, dan teks share. Verifikasi
 visual/perangkat tetap belum dilakukan.
+
+### Langkah 25 — Rilis 2.2.2: Play history (SELESAI untuk host)
+
+| Fitur | Implementasi |
+| --- | --- |
+| Riwayat lengkap | `HistoryDao.observeHistory(500)` join `history` + `tracks`; `HistoryTrackRow` (`@Embedded`) → `HistoryEntry` |
+| Waktu | `HistoryTime` murni: Today/Yesterday per zona waktu, tanggal tanpa tahun untuk tahun berjalan, dengan tahun untuk tahun lain |
+| Layar | `HistoryViewModel` + `HistoryScreen`: tap memutar dengan sisa riwayat sebagai antrean, aksi track, hapus riwayat |
+| Navigasi | Kartu "Play history" di Profile; route `history` di tab nav |
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:testDebugUnitTest` | **153 test, 0 failure** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK 2.2.2 | 29.407.268 byte |
+| SHA-256 2.2.2 | `0718bd663b5f426f6b18a109f317169b398506cac974240e0a167cd5c7e37170` |
+| Versi | 2.2.2, versionCode 17 |
+
+Lima test baru untuk `HistoryTime` (hari ini, kemarin, tahun berjalan, tahun
+lalu, batas zona waktu). Verifikasi visual/perangkat belum dilakukan.
 
 ---
 

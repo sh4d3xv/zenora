@@ -1,21 +1,21 @@
 # ZENORA — SESSION STATE
 
 Updated: 2026-12-07
-Current version: **2.2.1** (versionCode 16).
+Current version: **2.2.2** (versionCode 17).
 
 > Dokumen ini adalah ringkasan sesi. Sumber kebenaran rinci ada di
 > `ZENORA_INTEGRATION_PROGRESS.md`. Bagian di bawah yang menyebut 1.2.0 adalah
 > riwayat dan tidak lagi menggambarkan kondisi source.
 
-## 2.2.1 — widget, aksi track, Replay
+## 2.2.2 — widget, aksi track, Replay, riwayat
 
 | Check | Result |
 | --- | --- |
-| `:app:testDebugUnitTest` | 148 tests, 0 failures |
+| `:app:testDebugUnitTest` | 153 tests, 0 failures |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
-| APK | 29,390,888 bytes |
-| SHA-256 | `283ca43337b754f178b5675d5b95beb2438813c835bd1b5b6de037c2f35d64d4` |
-| Badging | versionCode 16, versionName 2.2.1, minSdk 26, targetSdk 35 |
+| APK | 29,407,268 bytes |
+| SHA-256 | `0718bd663b5f426f6b18a109f317169b398506cac974240e0a167cd5c7e37170` |
+| Badging | versionCode 17, versionName 2.2.2, minSdk 26, targetSdk 35 |
 
 Perubahan utama:
 
@@ -43,7 +43,10 @@ Perubahan utama:
 - **Listening Replay**: layar rekap dari riwayat lokal untuk bulan ini, tahun
   ini, atau sepanjang waktu — menit, plays, artis/track/album/genre teratas,
   dan bagikan sebagai teks.
-- **Verifikasi**: 148 test hijau, `assembleDebug` sukses, APK debug 2.2.1.
+- **Riwayat lengkap** (`HistoryScreen`): 500 play terakhir, label Today/
+  Yesterday per zona waktu, tap untuk memutar dengan sisa riwayat sebagai
+  antrean, aksi track, dan hapus riwayat.
+- **Verifikasi**: 153 test hijau, `assembleDebug` sukses, APK debug 2.2.2.
 
 ## 2.1.0 — paritas impor + personalisasi visual
 

@@ -8,9 +8,11 @@ import com.zenora.music.data.local.entity.FavoriteEntity
 import com.zenora.music.data.local.entity.HistoryEntity
 import com.zenora.music.data.local.toDomain
 import com.zenora.music.data.local.toEntity
+import com.zenora.music.data.local.toHistoryEntry
 import com.zenora.music.data.media.LocalMusicScanner
 import com.zenora.music.domain.model.Album
 import com.zenora.music.domain.model.Artist
+import com.zenora.music.domain.model.HistoryEntry
 import com.zenora.music.domain.model.ListeningStats
 import com.zenora.music.domain.model.TopArtist
 import com.zenora.music.domain.model.TopTrack
@@ -57,6 +59,10 @@ class MusicRepository @Inject constructor(
 
     val recentlyPlayed: Flow<List<Track>> =
         historyDao.observeRecentlyPlayed(20).map { rows -> rows.map { it.toDomain() } }
+
+    /** Full play log, newest first, for the History screen. */
+    val history: Flow<List<HistoryEntry>> =
+        historyDao.observeHistory(500).map { rows -> rows.map { it.toHistoryEntry() } }
 
     /**
      * Favorites that have not been played for [days]; never-played favorites are

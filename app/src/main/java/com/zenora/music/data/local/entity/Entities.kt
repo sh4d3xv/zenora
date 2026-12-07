@@ -1,5 +1,6 @@
 package com.zenora.music.data.local.entity
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -128,6 +129,12 @@ data class ReplayPlayRow(
     val album: String,
     val genre: String?,
     val durationMs: Long,
+    val playedAt: Long
+)
+
+/** A full track row plus when it was played, for the History screen. */
+data class HistoryTrackRow(
+    @Embedded val track: TrackEntity,
     val playedAt: Long
 )
 
