@@ -1,8 +1,8 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "2.2.2",
-  "updatedAt": "2026-12-07T00:00:00Z",
+  "version": "2.3.0",
+  "updatedAt": "2026-12-07T17:00:00Z",
   "overallPercent": 99,
   "phases": [
     {
@@ -27,19 +27,19 @@
       "id": 4,
       "name": "Implementation",
       "status": "done",
-      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru); 2.1.0 (import playlist universal JSON/M3U/CSV/TSV/teks, warna dinamis dari artwork, pilihan font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit, shelf Moods & genres YouTube Music); 2.2.0 (widget layar utama, aksi track bersama, urut ulang playlist, simpan antrean jadi playlist, quick picks & forgotten favourites, pause saat mikrofon dibisukan, lewati lagu saat error, reduce motion/transparency, crop artwork, keep screen on); 2.2.1 (Listening Replay bulan/tahun/all-time dengan top artist/track/album/genre dan share teks); 2.2.2 (Play history lengkap 500 baris, label Today/Yesterday per zona waktu, tap-to-play, hapus riwayat)"
+      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru); 2.1.0 (import playlist universal JSON/M3U/CSV/TSV/teks, warna dinamis dari artwork, pilihan font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit, shelf Moods & genres YouTube Music); 2.2.0 (widget layar utama, aksi track bersama, urut ulang playlist, simpan antrean jadi playlist, quick picks & forgotten favourites, pause saat mikrofon dibisukan, lewati lagu saat error, reduce motion/transparency, crop artwork, keep screen on); 2.2.1 (Listening Replay bulan/tahun/all-time dengan top artist/track/album/genre dan share teks); 2.2.2 (Play history lengkap 500 baris, label Today/Yesterday per zona waktu, tap-to-play, hapus riwayat); 2.3.0 (redesain UI editorial: grafit/kertas, aksen brass tunggal, panel matte hairline, rail bawah native, cover player adaptif, ikon peluncuran baru)"
     },
     {
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "153 unit test hijau; migrasi Room v1→v2→v3 divalidasi; device 1.5.2: MediaSession play/pause/next + history lagu YouTube; 2.0.0–2.2.2 lolos kompilasi/test, tangkapan layar belum diambil"
+      "detail": "153 unit test hijau; migrasi Room v1→v2→v3 divalidasi; device 1.5.2: MediaSession play/pause/next + history lagu YouTube; 2.0.0–2.3.0 lolos kompilasi/test, tangkapan layar belum diambil"
     },
     {
       "id": 6,
       "name": "Final Report",
       "status": "pending",
-      "detail": "APK 2.2.2 (versionCode 17), hash, lisensi, sisa isu"
+      "detail": "APK 2.3.0 (versionCode 18), hash, lisensi, sisa isu"
     }
   ],
   "features": [
@@ -281,6 +281,10 @@
     }
   ],
   "activity": [
+    {
+      "at": "2026-12-07",
+      "text": "2.3.0: redesain UI editorial tanpa identitas AI — grafit #0A0B0D / kertas #F4F2EC, aksen sinyal brass tunggal (#C89A5C, default), panel matte dengan hairline tanpa shadow, radius 4–22 dp, rail navigasi bawah penuh dengan tick aksen, mini player menempel di rail, island now-playing jadi opt-in, player dengan judul rata kiri dan cover adaptif, kartu Continue listening di Home, track list kembali jadi baris, ikon peluncuran baru (Z bone + bar brass) dengan monokrom, tema peluncuran terang/gelap, widget grafit. 153 test hijau, APK 29.424.517 byte, SHA-256 c7827922…0484. Verifikasi visual/perangkat belum dilakukan."
+    },
     {
       "at": "2026-12-07",
       "text": "2.2.2: Play history lengkap (500 play terakhir, label Today/Yesterday per zona waktu, tap untuk memutar dengan sisa riwayat sebagai antrean, aksi track, hapus riwayat) dan kartu Play history di Profile. 153 test hijau, APK 29.407.268 byte, SHA-256 0718bd66…7170. Verifikasi visual/perangkat belum dilakukan."
