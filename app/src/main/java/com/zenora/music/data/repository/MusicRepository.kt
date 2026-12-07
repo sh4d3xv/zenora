@@ -15,6 +15,10 @@ import com.zenora.music.domain.model.ListeningStats
 import com.zenora.music.domain.model.TopArtist
 import com.zenora.music.domain.model.TopTrack
 import com.zenora.music.domain.model.Track
+import com.zenora.music.domain.replay.ReplayAggregator
+import com.zenora.music.domain.replay.ReplayPeriod
+import com.zenora.music.domain.replay.ReplayPeriods
+import com.zenora.music.domain.replay.ReplaySummary
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +74,13 @@ class MusicRepository @Inject constructor(
 
     val topArtists: Flow<List<TopArtist>> =
         historyDao.observeTopArtists(10).map { rows -> rows.map { it.toDomain() } }
+
+    /** Listening recap for one period, recomputed from the play log. */
+    fun replay(period: ReplayPeriod): Flow<ReplaySummary> {
+        val range = ReplayPeriods.range(period, System.currentTimeMillis())
+        return historyDao.observeReplayRows(range.first, range.last)
+            .map { rows -> ReplayAggregator.summarize(rows) }
+    }
 
     val localCount: Flow<Int> = trackDao.observeLocalCount()
 

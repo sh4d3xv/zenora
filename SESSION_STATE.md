@@ -1,21 +1,21 @@
 # ZENORA — SESSION STATE
 
 Updated: 2026-12-07
-Current version: **2.2.0** (versionCode 15).
+Current version: **2.2.1** (versionCode 16).
 
 > Dokumen ini adalah ringkasan sesi. Sumber kebenaran rinci ada di
 > `ZENORA_INTEGRATION_PROGRESS.md`. Bagian di bawah yang menyebut 1.2.0 adalah
 > riwayat dan tidak lagi menggambarkan kondisi source.
 
-## 2.2.0 — widget, aksi track, dan paritas pemakaian harian
+## 2.2.1 — widget, aksi track, Replay
 
 | Check | Result |
 | --- | --- |
-| `:app:testDebugUnitTest` | 135 tests, 0 failures |
+| `:app:testDebugUnitTest` | 148 tests, 0 failures |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
-| APK | 29,358,120 bytes |
-| SHA-256 | `ed0b487d99b092c081d596f17fb5bebe8472fe19d0319933e82b2e6bf6c04b41` |
-| Badging | versionCode 15, versionName 2.2.0, minSdk 26, targetSdk 35 |
+| APK | 29,390,888 bytes |
+| SHA-256 | `283ca43337b754f178b5675d5b95beb2438813c835bd1b5b6de037c2f35d64d4` |
+| Badging | versionCode 16, versionName 2.2.1, minSdk 26, targetSdk 35 |
 
 Perubahan utama:
 
@@ -40,7 +40,10 @@ Perubahan utama:
   `YouTubePlaylistLinks`.
 - **Preferensi aksesibilitas/perilaku**: reduce motion, reduce transparency,
   crop artwork, keep screen on.
-- **Verifikasi**: 135 test hijau, `assembleDebug` sukses, APK debug 2.2.0.
+- **Listening Replay**: layar rekap dari riwayat lokal untuk bulan ini, tahun
+  ini, atau sepanjang waktu — menit, plays, artis/track/album/genre teratas,
+  dan bagikan sebagai teks.
+- **Verifikasi**: 148 test hijau, `assembleDebug` sukses, APK debug 2.2.1.
 
 ## 2.1.0 — paritas impor + personalisasi visual
 

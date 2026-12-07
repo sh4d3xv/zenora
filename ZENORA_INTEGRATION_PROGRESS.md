@@ -6,14 +6,14 @@ selesai.
 
 | Field | Nilai |
 | --- | --- |
-| Update terakhir | 2026-12-07 (2.2.0) |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–26 + build 2.2.0 |
+| Update terakhir | 2026-12-07 (2.2.1) |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–26 + build 2.2.1 |
 | Fase aktif | PHASE 5 — verifikasi runtime di device |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (2.2.0) + GitHub Actions |
+| Build status terakhir | Lokal **SUCCESS** (2.2.1) + GitHub Actions |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
-| Unit test | **135 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.358.120 byte, SHA-256 `ed0b487d…4b41` |
+| Unit test | **148 test, 0 failure** |
+| APK terakhir | `app-debug.apk` 29.390.888 byte, SHA-256 `283ca433…d64d4` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---
@@ -26,7 +26,7 @@ selesai.
 | PHASE 2 — Source Audit | SELESAI | `ZENORA_INTEGRATION_PLAN.md` §2 |
 | PHASE 3 — Integration Plan | SELESAI | `ZENORA_INTEGRATION_PLAN.md` |
 | PHASE 4 — Implementation | SELESAI (1–26) | dokumen ini §5 |
-| PHASE 5 — Testing | SEBAGIAN | unit + build + migrasi hijau; playback 1.5.1 lolos device, fix 1.5.2 lolos MediaSession; 2.0.0–2.2.0 lolos kompilasi/135 test, tangkapan layar belum |
+| PHASE 5 — Testing | SEBAGIAN | unit + build + migrasi hijau; playback 1.5.1 lolos device, fix 1.5.2 lolos MediaSession; 2.0.0–2.2.1 lolos kompilasi/148 test, tangkapan layar belum |
 | PHASE 6 — Final Report | BERJALAN | README + dashboard |
 
 ---
@@ -536,6 +536,44 @@ Catatan: crossfade 2.0.0 adalah fade pada satu engine Media3, bukan overlap dua
 decoder seperti BitChord. Keputusan ini menjaga queue, notifikasi, audio focus,
 dan Android Auto tetap satu sumber kebenaran; overlap sesungguhnya butuh
 refactor dua ExoPlayer dan belum bisa diverifikasi tanpa perangkat.
+
+### Langkah 23 — Rilis 2.1.0: impor universal + personalisasi visual (SELESAI untuk host)
+
+- `PlaylistFileParser`: JSON (Metrolist/RiMusic/InnerTune/Spotify), M3U/M3U8,
+  CSV/TSV, teks biasa, URL YouTube; pencocokan providerId → externalUrl → lokasi
+  → judul/artis.
+- Warna backdrop dari artwork (`rememberArtworkAccent`) dan `LiquidBackdrop`
+  tiga warna.
+- Pilihan font antarmuka (Modern/Serif/Mono/Expressive) dan gaya cover player
+  Glass/Vinyl/Minimal.
+- Preset sleep timer 5–90 menit; shelf Moods & genres YouTube Music.
+- 124 test hijau, APK 29.356.225 byte, SHA-256 `8a728fdb…88b5`.
+
+### Langkah 24 — Rilis 2.2.1: widget, aksi track, Replay (SELESAI untuk host)
+
+| Fitur | Implementasi |
+| --- | --- |
+| Widget layar utama | `MusicWidgetProvider` + `widget_music.xml`; snapshot dari `PlaybackService`, artwork via Coil, tombol memakai `ACTION_MEDIA_BUTTON` ke service yang sama |
+| Pause saat mute | `PauseOnMuteGate` (policy murni) + `ContentObserver` pada `Settings.System.CONTENT_URI`; sakelar Settings |
+| Skip saat error | `PlaybackService.onPlayerError` maju otomatis bila diaktifkan |
+| Aksi track bersama | `TrackActions.kt` + `LocalTrackActions`: play next, antrean, radio, favorit, playlist, album/artis, bagikan |
+| Playlist | Urut ulang track (`moveTrack`), simpan antrean sebagai playlist |
+| Shelf Home | Quick picks + forgotten favourites |
+| Import URL | `YouTubePlaylistLinks` untuk playlist YouTube/YouTube Music |
+| Preferensi | reduce motion/transparency, crop artwork, keep screen on |
+| Replay | `ReplayPeriods` + `ReplayAggregator` (murni, diuji): bulan/tahun/all-time, menit, plays, top artist/track/album/genre, share teks; layar dari Profile |
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:testDebugUnitTest` | **148 test, 0 failure** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK 2.2.1 | 29.390.888 byte |
+| SHA-256 2.2.1 | `283ca43337b754f178b5675d5b95beb2438813c835bd1b5b6de037c2f35d64d4` |
+| Versi | 2.2.1, versionCode 16 |
+
+Replay menambah test murni untuk batas bulan/tahun per zona waktu, agregasi
+top chart, tie-break alfabetis, limit, nilai kosong, dan teks share. Verifikasi
+visual/perangkat tetap belum dilakukan.
 
 ---
 

@@ -120,6 +120,17 @@ data class TopArtistRow(
     val plays: Int
 )
 
+/** One history row joined with its track, used by the Replay aggregator. */
+data class ReplayPlayRow(
+    val trackId: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val genre: String?,
+    val durationMs: Long,
+    val playedAt: Long
+)
+
 data class PlaylistSummary(
     val id: Long,
     val name: String,

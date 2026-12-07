@@ -59,6 +59,7 @@ import com.zenora.music.util.formatListeningTime
 @Composable
 fun ProfileScreen(
     onOpenSettings: () -> Unit,
+    onOpenReplay: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
@@ -167,6 +168,30 @@ fun ProfileScreen(
                     label = "PLAYLISTS",
                     modifier = Modifier.weight(1f)
                 )
+            }
+        }
+
+        item {
+            GlassCard(onClick = onOpenReplay) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "ZENORA Replay",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Your listening recap for this month, year or all time.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                    Text(
+                        text = "OPEN",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
 

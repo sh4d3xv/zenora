@@ -9,7 +9,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 **Live progress dashboard:** https://sh4d3xv.github.io/zenora/
 
 - Package: `com.zenora.music`
-- Version: **2.2.0** (versionCode 15) — Liquid Glass premium, home-screen widget, shared track actions, playlist reorder, quick picks & forgotten favourites, pause-on-mute, skip-on-error, universal playlist import, dynamic artwork colours, interface fonts, player cover styles, ListenBrainz, content filters, per-network quality, crossfade, stats for nerds
+- Version: **2.2.1** (versionCode 16) — Liquid Glass premium, home-screen widget, shared track actions, playlist reorder, quick picks & forgotten favourites, pause-on-mute, skip-on-error, Listening Replay, universal playlist import, dynamic artwork colours, interface fonts, player cover styles, ListenBrainz, content filters, per-network quality, crossfade, stats for nerds
 - minSdk 26 · targetSdk 35 · compileSdk 35
 - Kotlin 2.0.21 · Jetpack Compose (Material 3) · Media3 1.5.0 · Room 2.6.1 ·
   Hilt 2.52 · DataStore · OkHttp
@@ -27,6 +27,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 | Track actions | Shared sheet: play next, add to queue, start radio, favourite, add to playlist, open album/artist, share |
 | Playlist editing | Reorder tracks up/down; save the live queue as a new playlist |
 | Home shelves | Quick picks and forgotten favourites alongside recent, favourites and moods |
+| Listening Replay | Month / year / all-time recap from the local play log: minutes, plays, top artists, tracks, albums and genres, with a plain-text share sheet |
 | Streaming quality | Separate Wi-Fi / mobile ceilings (Saver, Balanced, High) applied by the YouTube resolver |
 | Content filters | Optional explicit / AI-generated / family-friendly filtering of the public YouTube Music catalogue |
 | Library | Live search and Title/Artist/Album/Recent sorting on the Songs tab |
@@ -255,16 +256,16 @@ fallback is not enabled.
 
 ---
 
-## 7. Verification (2.2.0)
+## 7. Verification (2.2.1)
 
 | Check | Result |
 | --- | --- |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
-| `:app:testDebugUnitTest` | 135 tests, 0 failures |
+| `:app:testDebugUnitTest` | 148 tests, 0 failures |
 | Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3 matches exported schema, sample rows preserved |
-| APK | 29,358,120 bytes |
-| SHA-256 | `ed0b487d99b092c081d596f17fb5bebe8472fe19d0319933e82b2e6bf6c04b41` |
-| Badging | `com.zenora.music`, versionCode 15, versionName 2.2.0, minSdk 26, targetSdk 35 |
+| APK | 29,390,888 bytes |
+| SHA-256 | `283ca43337b754f178b5675d5b95beb2438813c835bd1b5b6de037c2f35d64d4` |
+| Badging | `com.zenora.music`, versionCode 16, versionName 2.2.1, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 
 Unit coverage includes the LRC/Enhanced-LRC/TTML parsers, YouTube Music
@@ -272,7 +273,7 @@ parser, Spotify embed parser, lyric matching and provider helpers (KuGou
 credits, lrc.red matching, LyricsPlus syllable merge), backup round-trip
 (now including the AutoEQ profile), universal playlist parsing (M3U, CSV/TSV,
 JSON and plain text), YouTube playlist URL parsing, pause-on-mute policy,
-equalizer
+Replay period boundaries and chart aggregation, equalizer
 preset interpolation/clamping, AutoEQ profile parsing and biquad response,
 scrobble rules, Last.fm request signing, ListenBrainz payloads, YouTube
 content filtering, audio-quality ceiling selection, fade curve, translation
@@ -284,7 +285,7 @@ so an entity change without a matching migration fails the build.
 
 ---
 
-## 8. Known limits (2.2.0)
+## 8. Known limits (2.2.1)
 
 - No Supabase project, Spotify app, Last.fm application or YouTube key was
   available while building, so the backend ships as deployable code and the
@@ -322,18 +323,20 @@ so an entity change without a matching migration fails the build.
   `tracks` row: history 50→53, tracks 86→87). The favorite button, lyrics,
   equalizer, sleep timer and headset/Bluetooth were not re-run on device
   because the device was locked during validation.
-- The 2.2.0 UI is compile- and test-verified only. Screenshot-level checks on
+- The 2.2.1 UI is compile- and test-verified only. Screenshot-level checks on
   the physical device were intentionally not run because the owner restricted
   device control; light/dark appearance, the four fonts, the vinyl cover, the
   home-screen widget, pause-on-mute and skip-on-error should be reviewed
   manually.
-- Crossfade in 2.2.0 is a fade-out/fade-in on the single Media3 player, not a
+- Crossfade in 2.2.1 is a fade-out/fade-in on the single Media3 player, not a
   true two-decoder overlap. Overlap needs a second ExoPlayer and a MediaSession
   handoff, which cannot be verified without a device.
 - ListenBrainz is verified by unit tests for the payload and token flow; it was
   not exercised against a live account because no token was available.
+- Replay is computed on demand from the local `history` table; it does not sync
+  across devices and its period window is fixed when the screen opens.
 - Podcasts, downloads, listening-together, music recognition and alarms are not
-  implemented in 2.2.0. The home-screen widget controls playback only; it does
+  implemented in 2.2.1. The home-screen widget controls playback only; it does
   not browse the library.
 
 ---

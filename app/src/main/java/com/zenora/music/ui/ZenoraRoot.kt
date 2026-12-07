@@ -58,6 +58,7 @@ import com.zenora.music.ui.screens.library.LibraryScreen
 import com.zenora.music.ui.screens.player.PlayerScreen
 import com.zenora.music.ui.screens.player.PlayerViewModel
 import com.zenora.music.ui.screens.profile.ProfileScreen
+import com.zenora.music.ui.screens.replay.ReplayScreen
 import com.zenora.music.ui.screens.search.SearchScreen
 import com.zenora.music.ui.screens.settings.SettingsScreen
 import com.zenora.music.ui.screens.settings.SettingsViewModel
@@ -68,6 +69,7 @@ object Routes {
     const val MAIN = "main"
     const val PLAYER = "player"
     const val SETTINGS = "settings"
+    const val REPLAY = "replay"
     const val PLAYLIST = "playlist/{playlistId}"
     const val ALBUM = "album/{album}"
     const val ARTIST = "artist/{artist}"
@@ -124,6 +126,7 @@ fun ZenoraRoot() {
                         reduceMotion = settings.reduceMotion,
                         onOpenPlayer = { rootNav.navigate(Routes.PLAYER) },
                         onOpenSettings = { rootNav.navigate(Routes.SETTINGS) },
+                        onOpenReplay = { rootNav.navigate(Routes.REPLAY) },
                         onAlbumClick = { rootNav.navigate(Routes.album(it)) },
                         onArtistClick = { rootNav.navigate(Routes.artist(it)) },
                         onGenreClick = { rootNav.navigate(Routes.genre(it)) },
@@ -141,6 +144,9 @@ fun ZenoraRoot() {
                 }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(onBack = { rootNav.popBackStack() })
+                }
+                composable(Routes.REPLAY) {
+                    ReplayScreen(onBack = { rootNav.popBackStack() })
                 }
                 composable(
                     route = Routes.PLAYLIST,
@@ -189,6 +195,7 @@ private fun MainShell(
     reduceMotion: Boolean,
     onOpenPlayer: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenReplay: () -> Unit,
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
     onGenreClick: (String) -> Unit,
@@ -325,7 +332,10 @@ private fun MainShell(
                     )
                 }
                 composable("profile") {
-                    ProfileScreen(onOpenSettings = onOpenSettings)
+                    ProfileScreen(
+                        onOpenSettings = onOpenSettings,
+                        onOpenReplay = onOpenReplay
+                    )
                 }
             }
 

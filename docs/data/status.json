@@ -1,7 +1,7 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "updatedAt": "2026-12-07T00:00:00Z",
   "overallPercent": 99,
   "phases": [
@@ -27,19 +27,19 @@
       "id": 4,
       "name": "Implementation",
       "status": "done",
-      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru); 2.1.0 (import playlist universal JSON/M3U/CSV/TSV/teks, warna dinamis dari artwork, pilihan font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit, shelf Moods & genres YouTube Music); 2.2.0 (widget layar utama, aksi track bersama, urut ulang playlist, simpan antrean jadi playlist, quick picks & forgotten favourites, pause saat mikrofon dibisukan, lewati lagu saat error, reduce motion/transparency, crop artwork, keep screen on)"
+      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru); 2.1.0 (import playlist universal JSON/M3U/CSV/TSV/teks, warna dinamis dari artwork, pilihan font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit, shelf Moods & genres YouTube Music); 2.2.0 (widget layar utama, aksi track bersama, urut ulang playlist, simpan antrean jadi playlist, quick picks & forgotten favourites, pause saat mikrofon dibisukan, lewati lagu saat error, reduce motion/transparency, crop artwork, keep screen on); 2.2.1 (Listening Replay bulan/tahun/all-time dengan top artist/track/album/genre dan share teks)"
     },
     {
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "135 unit test hijau; migrasi Room v1→v2→v3 divalidasi; device 1.5.2: MediaSession play/pause/next + history lagu YouTube; 2.0.0–2.2.0 lolos kompilasi/test, tangkapan layar belum diambil"
+      "detail": "148 unit test hijau; migrasi Room v1→v2→v3 divalidasi; device 1.5.2: MediaSession play/pause/next + history lagu YouTube; 2.0.0–2.2.1 lolos kompilasi/test, tangkapan layar belum diambil"
     },
     {
       "id": 6,
       "name": "Final Report",
       "status": "pending",
-      "detail": "APK 2.2.0 (versionCode 15), hash, lisensi, sisa isu"
+      "detail": "APK 2.2.1 (versionCode 16), hash, lisensi, sisa isu"
     }
   ],
   "features": [
@@ -270,12 +270,16 @@
     {
       "name": "Accessibility prefs (reduce motion/transparency, crop artwork, keep screen on)",
       "status": "done"
+    },
+    {
+      "name": "Listening Replay (month/year/all-time recap with share sheet)",
+      "status": "done"
     }
   ],
   "activity": [
     {
       "at": "2026-12-07",
-      "text": "2.2.0: widget layar utama (artwork + play/pause/prev/next lewat MediaSession service yang sama), aksi track bersama (play next, antrean, radio, favorit, playlist, album/artis, bagikan), urut ulang playlist, simpan antrean jadi playlist, shelf Quick picks & Forgotten favourites, pause saat mikrofon dibisukan, lewati lagu saat error, impor URL playlist YouTube/YouTube Music, preferensi reduce motion/transparency, crop artwork, keep screen on. 135 test hijau, APK 29.358.120 byte, SHA-256 ed0b487d…4b41. Verifikasi visual/perangkat belum dilakukan."
+      "text": "2.2.1: widget layar utama (artwork + play/pause/prev/next lewat MediaSession service yang sama), aksi track bersama (play next, antrean, radio, favorit, playlist, album/artis, bagikan), urut ulang playlist, simpan antrean jadi playlist, shelf Quick picks & Forgotten favourites, pause saat mikrofon dibisukan, lewati lagu saat error, impor URL playlist YouTube/YouTube Music, preferensi reduce motion/transparency, crop artwork, keep screen on, dan Listening Replay (bulan/tahun/all-time, top artist/track/album/genre, share teks). 148 test hijau, APK 29.390.888 byte, SHA-256 283ca433…d64d4. Verifikasi visual/perangkat belum dilakukan."
     },
     {
       "at": "2026-12-06",
@@ -352,14 +356,14 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 2.2.0 berhasil dibangun lokal (29.358.120 byte), SHA-256 ed0b487d…4b41",
+    "detail": "APK debug 2.2.1 berhasil dibangun lokal (29.390.888 byte), SHA-256 283ca433…d64d4",
     "commit": "",
     "at": "2026-12-07T00:00:00Z"
   },
   "tests": {
     "status": "success",
-    "detail": "135 test, 0 gagal",
-    "count": 135,
+    "detail": "148 test, 0 gagal",
+    "count": 148,
     "at": "2026-12-07T00:00:00Z"
   },
   "license": "GPL-3.0"

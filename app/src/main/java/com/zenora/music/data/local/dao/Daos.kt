@@ -13,6 +13,7 @@ import com.zenora.music.data.local.entity.HistoryEntity
 import com.zenora.music.data.local.entity.PlaylistEntity
 import com.zenora.music.data.local.entity.PlaylistSummary
 import com.zenora.music.data.local.entity.PlaylistTrackEntity
+import com.zenora.music.data.local.entity.ReplayPlayRow
 import com.zenora.music.data.local.entity.TopArtistRow
 import com.zenora.music.data.local.entity.TopTrackRow
 import com.zenora.music.data.local.entity.TrackEntity
@@ -270,6 +271,18 @@ interface HistoryDao {
         """
     )
     fun observeTopArtists(limit: Int): Flow<List<TopArtistRow>>
+
+    @Query(
+        """
+        SELECT t.id AS trackId, t.title AS title, t.artist AS artist,
+               t.album AS album, t.genre AS genre, t.durationMs AS durationMs,
+               h.playedAt AS playedAt
+        FROM history h INNER JOIN tracks t ON t.id = h.trackId
+        WHERE h.playedAt >= :from AND h.playedAt <= :to
+        ORDER BY h.playedAt ASC
+        """
+    )
+    fun observeReplayRows(from: Long, to: Long): Flow<List<ReplayPlayRow>>
 
     @Query("SELECT COUNT(*) FROM history")
     fun observePlayCount(): Flow<Int>
