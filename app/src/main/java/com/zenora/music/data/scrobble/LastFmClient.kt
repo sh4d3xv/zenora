@@ -2,6 +2,7 @@ package com.zenora.music.data.scrobble
 
 import com.google.gson.JsonParser
 import com.zenora.music.data.remote.IntegrationConfig
+import com.zenora.music.data.remote.zenora.ZenoraBackendClient
 import java.io.IOException
 import java.security.MessageDigest
 import javax.inject.Inject
@@ -14,28 +15,66 @@ import okhttp3.Request
 
 data class LastFmSession(val sessionKey: String, val username: String)
 
+/** Where a pending web authorisation should send the user. */
+data class LastFmAuthStart(val token: String, val url: String)
+
 class LastFmException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
  * Last.fm official API client (api.audioscrobbler.com 2.0).
  *
- * Application key/secret are owner-level (BuildConfig from local.properties),
- * never user-typed and never sent to the backend. The user authorises through
- * Last.fm's own web page; only the resulting session key is stored, encrypted.
+ * Two deployment shapes are supported and share this class:
+ *
+ *  - **Direct**: the build carries its own API key/secret (`ZENORA_LASTFM_*`)
+ *    and signs every call locally.
+ *  - **Backend proxy**: only the optional ZENORA backend knows the shared
+ *    secret; the app forwards plain fields and the user's session key.
+ *
+ * Either way the user authorises through Last.fm's own web page, and only the
+ * resulting session key is stored, encrypted.
  */
 @Singleton
 class LastFmClient @Inject constructor(
     private val okHttpClient: OkHttpClient,
-    private val config: IntegrationConfig
+    private val config: IntegrationConfig,
+    private val backend: ZenoraBackendClient
 ) {
 
-    fun isConfigured(): Boolean = config.isLastFmConfigured
+    /** True when this build can sign Last.fm calls itself. */
+    fun isDirectConfigured(): Boolean = config.isLastFmDirectConfigured
+
+    fun isConfigured(): Boolean =
+        config.isLastFmDirectConfigured || config.isBackendConfigured
+
+    /** Starts the web authorisation flow and returns the token and URL. */
+    suspend fun beginAuth(callback: String): LastFmAuthStart {
+        if (config.isLastFmDirectConfigured) {
+            val token = getToken()
+            val url = "https://www.last.fm/api/auth/?" +
+                "api_key=${config.lastFmApiKey}" +
+                "&cb=${java.net.URLEncoder.encode(callback, "UTF-8")}"
+            return LastFmAuthStart(token, url)
+        }
+        val start = backend.beginLastFmAuth(callback).getOrElse { error ->
+            throw LastFmException(error.message ?: "The backend could not start Last.fm sign-in.", error)
+        }
+        return LastFmAuthStart(start.token, start.url)
+    }
 
     suspend fun getToken(): String = call("auth.getToken", emptyMap())
         .get("token")?.asString
         ?: throw LastFmException("Last.fm did not return a token.")
 
     suspend fun getSession(token: String): LastFmSession {
+        if (!config.isLastFmDirectConfigured) {
+            val session = backend.completeLastFmAuth(token).getOrElse { error ->
+                throw LastFmException(
+                    error.message ?: "The backend could not complete Last.fm sign-in.",
+                    error
+                )
+            }
+            return LastFmSession(session.sessionKey, session.username)
+        }
         val session = call("auth.getSession", mapOf("token" to token))
             .getAsJsonObject("session")
             ?: throw LastFmException("Last.fm did not return a session.")
@@ -47,6 +86,11 @@ class LastFmClient @Inject constructor(
     }
 
     suspend fun updateNowPlaying(sessionKey: String, artist: String, title: String, album: String?, durationMs: Long) {
+        if (!config.isLastFmDirectConfigured) {
+            backend.lastFmNowPlaying(sessionKey, artist, title, album, durationMs)
+                .getOrElse { throw LastFmException(it.message ?: "Last.fm rejected the update.", it) }
+            return
+        }
         val params = mutableMapOf(
             "method" to "track.updateNowPlaying",
             "artist" to artist,
@@ -66,6 +110,11 @@ class LastFmClient @Inject constructor(
         durationMs: Long,
         playedAtSeconds: Long
     ) {
+        if (!config.isLastFmDirectConfigured) {
+            backend.lastFmScrobble(sessionKey, artist, title, album, durationMs, playedAtSeconds)
+                .getOrElse { throw LastFmException(it.message ?: "Last.fm rejected the scrobble.", it) }
+            return
+        }
         val params = mutableMapOf(
             "method" to "track.scrobble",
             "artist" to artist,
@@ -78,12 +127,28 @@ class LastFmClient @Inject constructor(
         call(params)
     }
 
+    suspend fun setLoved(sessionKey: String, artist: String, title: String, loved: Boolean) {
+        if (!config.isLastFmDirectConfigured) {
+            backend.lastFmLove(sessionKey, artist, title, loved)
+                .getOrElse { throw LastFmException(it.message ?: "Last.fm rejected the update.", it) }
+            return
+        }
+        call(
+            mapOf(
+                "method" to if (loved) "track.love" else "track.unlove",
+                "artist" to artist,
+                "track" to title,
+                "sk" to sessionKey
+            )
+        )
+    }
+
     private suspend fun call(method: String, extra: Map<String, String>) =
         call(extra + ("method" to method))
 
     private suspend fun call(params: Map<String, String>): com.google.gson.JsonObject =
         withContext(Dispatchers.IO) {
-            if (!isConfigured()) {
+            if (!isDirectConfigured()) {
                 throw LastFmException(
                     "Last.fm is not configured in this build (missing API key/secret)."
                 )

@@ -85,6 +85,7 @@ fun SettingsScreen(
     val backupStatus by viewModel.backupStatus.collectAsStateWithLifecycle()
     val playlistStatus by viewModel.playlistStatus.collectAsStateWithLifecycle()
     val autoEqStatus by viewModel.autoEqStatus.collectAsStateWithLifecycle()
+    val backendCapabilities by viewModel.backendCapabilities.collectAsStateWithLifecycle()
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -440,7 +441,25 @@ fun SettingsScreen(
                         )
                         Text(
                             text = if (viewModel.backendConfigured) {
-                                "Configured. Optional proxy available"
+                                buildString {
+                                    if (backendCapabilities.reachable) {
+                                        append("Reachable.")
+                                        val services = buildList {
+                                            if (backendCapabilities.lastFm) add("Last.fm sign-in")
+                                            if (backendCapabilities.translation) add("lyrics translation")
+                                            if (backendCapabilities.recognition) add("song recognition")
+                                        }
+                                        if (services.isEmpty()) {
+                                            append(" No optional service is enabled on the server.")
+                                        } else {
+                                            append(" Server-side: ")
+                                            append(services.joinToString(", "))
+                                            append(".")
+                                        }
+                                    } else {
+                                        append("Configured but unreachable right now. Direct public endpoints still work.")
+                                    }
+                                }
                             } else {
                                 "Not configured. The app uses direct public endpoints"
                             },
@@ -509,6 +528,14 @@ fun SettingsScreen(
                                 )
                             }
                         }
+
+                        Spacer(Modifier.height(8.dp))
+                        SettingSwitch(
+                            title = "Skip crossfade on gapless albums",
+                            subtitle = "Keep the intended silent joins on albums cut without gaps",
+                            checked = settings.crossfadeGapless,
+                            onChange = viewModel::setCrossfadeGapless
+                        )
 
                         Spacer(Modifier.height(16.dp))
                         Text(

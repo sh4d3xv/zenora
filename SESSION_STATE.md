@@ -1,48 +1,11 @@
 # ZENORA — SESSION STATE
 
 Updated: 2026-12-07
-Current version: **2.3.0** (versionCode 18).
+Current version: **2.2.2** (versionCode 17).
 
 > Dokumen ini adalah ringkasan sesi. Sumber kebenaran rinci ada di
 > `ZENORA_INTEGRATION_PROGRESS.md`. Bagian di bawah yang menyebut 1.2.0 adalah
 > riwayat dan tidak lagi menggambarkan kondisi source.
-
-## 2.3.0 — redesain UI editorial (tanpa identitas AI)
-
-| Check | Result |
-| --- | --- |
-| `:app:testDebugUnitTest` | 153 tests, 0 failures |
-| `:app:assembleDebug` | BUILD SUCCESSFUL |
-| APK | 29,424,517 bytes |
-| SHA-256 | `c7827922682368d86aa9a2b819d05ac67c70aec3085d5c6c52a964d7cfd90484` |
-| Badging | versionCode 18, versionName 2.3.0, minSdk 26, targetSdk 35 |
-
-Perubahan utama:
-
-- **Token tema baru** (`ui/theme/Color.kt`, `Theme.kt`, `Type.kt`): grafit
-  `#0A0B0D` / kertas `#F4F2EC`, aksen sinyal brass `#C89A5C` sebagai default
-  (`AccentChoice.BRASS`), shape 4–22 dp, skala tipografi 26/18/15.5/13/10.5.
-- **Komponen bersama** (`Common.kt`, `LiquidGlass.kt`, `TrackComponents.kt`):
-  panel matte + hairline, tanpa shadow/gradien, artwork netral dengan border
-  tipis, tombol solid.
-- **Dock & mini player**: rail bawah penuh dengan tick brass; shelf now
-  playing menempel di rail dengan garis progres 2 dp. Island now-playing
-  menjadi opt-in (`dynamicIslandEnabled` default `false`) dan menggantikan
-  shelf, bukan menumpuk.
-- **Player**: judul rata kiri, cover adaptif terhadap tinggi layar, kontrol
-  tanpa pill kaca, waveform menjadi meter aksen tunggal yang berhenti saat
-  pause.
-- **Home**: kartu "Continue listening" full-bleed, footer kredit dihapus,
-  eyebrow kapital dihapus dari Home/Discover/Search/Library.
-- **Layar lain**: track list di Library/Search/detail menjadi baris (bukan
-  kartu per baris), Profile menampilkan baris recently played yang bisa
-  diketuk untuk memutar, label statistik tidak lagi kapital.
-- **Aset peluncuran**: `values`/`values-night` themes, warna XML grafit/kertas,
-  ikon adaptif baru (Z bone + bar brass) dan monokrom, widget ground grafit.
-- `AmbientBackground.kt` (aurora cyan/violet tak terpakai) dihapus.
-
-Catatan: tampilan belum diverifikasi lewat tangkapan layar perangkat; kontrol
-device dibatasi owner. Crossfade tetap fade-out/fade-in satu engine.
 
 ## 2.2.2 — widget, aksi track, Replay, riwayat
 

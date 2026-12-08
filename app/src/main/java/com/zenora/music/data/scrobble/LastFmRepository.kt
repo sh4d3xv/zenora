@@ -2,8 +2,6 @@ package com.zenora.music.data.scrobble
 
 import com.zenora.music.data.auth.TokenStore
 import com.zenora.music.data.prefs.SettingsRepository
-import com.zenora.music.data.remote.IntegrationConfig
-import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,11 +14,10 @@ import javax.inject.Singleton
 class LastFmRepository @Inject constructor(
     private val client: LastFmClient,
     private val tokenStore: TokenStore,
-    private val settingsRepository: SettingsRepository,
-    private val config: IntegrationConfig
+    private val settingsRepository: SettingsRepository
 ) {
 
-    fun isConfigured(): Boolean = config.isLastFmConfigured
+    fun isConfigured(): Boolean = client.isConfigured()
 
     fun isConnected(): Boolean = !tokenStore.readLastFmSession().isNullOrBlank()
 
@@ -29,12 +26,11 @@ class LastFmRepository @Inject constructor(
     /** Starts the web authorisation flow and returns the URL to open. */
     suspend fun beginAuth(): Result<String> = runCatching {
         if (!isConfigured()) {
-            error("Last.fm is not configured in this build (missing API key).")
+            error("Last.fm is not configured. Set the build keys or the backend credentials.")
         }
-        val token = client.getToken()
-        tokenStore.saveLastFmToken(token)
-        "https://www.last.fm/api/auth/?api_key=${config.lastFmApiKey}" +
-            "&cb=${URLEncoder.encode(CALLBACK, "UTF-8")}"
+        val start = client.beginAuth(CALLBACK)
+        tokenStore.saveLastFmToken(start.token)
+        start.url
     }
 
     /** Completes the flow with the token echoed back by Last.fm. */

@@ -6,55 +6,15 @@ selesai.
 
 | Field | Nilai |
 | --- | --- |
-| Update terakhir | 2026-12-07 (2.3.0) |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–26 + build 2.3.0 |
+| Update terakhir | 2026-12-07 (2.2.2) |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–26 + build 2.2.2 |
 | Fase aktif | PHASE 5 — verifikasi runtime di device |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (2.3.0) + GitHub Actions |
+| Build status terakhir | Lokal **SUCCESS** (2.2.2) + GitHub Actions |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
 | Unit test | **153 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.424.517 byte, SHA-256 `c7827922…0484` |
+| APK terakhir | `app-debug.apk` 29.407.268 byte, SHA-256 `0718bd66…7170` |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
-
----
-
-## 0. 2.3.0 — redesain UI (editorial, tanpa identitas AI)
-
-Alasan: versi 2.2.x memakai kit "Liquid Glass" generik (aurora cyan→violet,
-pill mengambang, kartu radius 22–34 dp, eyebrow kapital bertracking, tombol
-gradien, kredit footer). Itu terbaca sebagai template AI, bukan aplikasi musik.
-
-Yang diganti, seluruhnya lewat token tema sehingga semua layar ikut:
-
-- **Palet**: grafit `#0A0B0D` (gelap) dan kertas `#F4F2EC` (terang); aksen
-  sinyal tunggal **brass** `#C89A5C`, enam alternatif tetap ada di Settings.
-  `AccentChoice` mendapat nilai `BRASS` dan menjadi default.
-- **Permukaan**: panel matte (fill + satu hairline), radius 4–22 dp, tanpa
-  shadow bertumpuk. Track list kembali menjadi baris, bukan kartu per baris
-  (Library, Search, detail Album/Artist/Genre/Playlist).
-- **Tipografi**: skala 5 ukuran kerja (26/18/15.5/13/10.5), tracking mengecil
-  saat ukuran naik, eyebrow kapital dihapus, metadata memakai koma/kalimat
-  bukan `·`.
-- **Chrome**: dock bawah menjadi rail penuh dengan tick brass; mini player
-  menempel di rail dengan garis progres 2 dp. Island now-playing kini opt-in
-  (default nonaktif) dan menggantikan shelf, bukan menumpuk di atasnya.
-- **Player**: judul rata kiri seperti kredit sleeve, cover adaptif
-  (`coverSize` dari tinggi/lebar layar) supaya kontrol tidak terpotong di layar
-  pendek, kontrol utama tanpa pill kaca.
-- **Home**: kartu "Continue listening" full-bleed sebagai elemen pertama,
-  footer kredit dihapus.
-- **Identitas peluncuran**: `windowBackground` terang/gelap sesuai tema, ikon
-  adaptif baru (Z bone dengan bar penutup brass) + monokrom, widget memakai
-  ground grafit.
-- **Kode mati**: `AmbientBackground.kt` (aurora cyan/violet tak terpakai)
-  dihapus; `AudioWaveform` menjadi meter aksen tunggal dan berhenti beranimasi
-  saat pause.
-
-Verifikasi: `sh gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL,
-153 test / 0 failure, APK 29.424.517 byte, SHA-256
-`c7827922682368d86aa9a2b819d05ac67c70aec3085d5c6c52a964d7cfd90484`.
-Tampilan belum diverifikasi lewat tangkapan layar perangkat (kontrol device
-dibatasi owner).
 
 ---
 

@@ -81,12 +81,17 @@ class PlaybackService : MediaLibraryService() {
     private var crossfadeSeconds: Int = 0
 
     @Volatile
+    private var gaplessCrossfade: Boolean = true
+
+    @Volatile
     private var pauseOnMuteEnabled: Boolean = false
 
     @Volatile
     private var skipOnErrorEnabled: Boolean = false
 
     private val pauseOnMuteGate = PauseOnMuteGate()
+
+    private val failureSkipPolicy = FailureSkipPolicy()
 
     private val audioManager: AudioManager? by lazy {
         getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -202,6 +207,7 @@ class PlaybackService : MediaLibraryService() {
                 }
                 skipOnErrorEnabled = appSettings.skipOnError
                 crossfadeSeconds = appSettings.crossfadeSeconds
+                gaplessCrossfade = appSettings.crossfadeGapless
                 streamQualityPolicy.settings = appSettings
                 if (appSettings.autoEqProfileText != appliedAutoEqText) {
                     appliedAutoEqText = appSettings.autoEqProfileText
@@ -214,7 +220,12 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
-        fadeController = SmoothFadeController(player, scope) { crossfadeSeconds }.also { it.start() }
+        fadeController = SmoothFadeController(
+            player = player,
+            scope = scope,
+            fadeSeconds = { crossfadeSeconds },
+            gaplessEnabled = { gaplessCrossfade }
+        ).also { it.start() }
 
         player.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -238,9 +249,25 @@ class PlaybackService : MediaLibraryService() {
                 // Only continue an active session; a paused queue that fails
                 // should stay on the failed item so the user can retry it.
                 if (!player.playWhenReady || !player.hasNextMediaItem()) return
+                // Bound the skip run: three broken files in a row stop the
+                // queue instead of silently walking through the whole list.
+                if (!failureSkipPolicy.onError(player.currentPosition)) {
+                    player.pause()
+                    return
+                }
                 player.seekToNextMediaItem()
                 player.prepare()
                 player.play()
+            }
+
+            override fun onMediaItemTransition(
+                mediaItem: MediaItem?,
+                reason: Int
+            ) {
+                // A deliberate pick starts a fresh skip budget.
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+                    failureSkipPolicy.reset()
+                }
             }
 
             override fun onEvents(player: Player, events: Player.Events) {

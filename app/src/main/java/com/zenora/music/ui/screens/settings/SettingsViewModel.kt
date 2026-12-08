@@ -18,6 +18,7 @@ import com.zenora.music.data.prefs.TranslationProvider
 import com.zenora.music.data.auth.TokenStore
 import com.zenora.music.data.scrobble.LastFmRepository
 import com.zenora.music.data.scrobble.ListenBrainzClient
+import com.zenora.music.data.remote.BackendCapabilities
 import com.zenora.music.data.remote.IntegrationConfig
 import com.zenora.music.data.repository.MusicRepository
 import com.zenora.music.data.repository.SpotifyRepository
@@ -53,6 +54,9 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
 
     val backendConfigured: Boolean = integrationConfig.isBackendConfigured
+
+    private val _backendCapabilities = MutableStateFlow(BackendCapabilities())
+    val backendCapabilities: StateFlow<BackendCapabilities> = _backendCapabilities.asStateFlow()
 
     private val _spotifyConfigured = MutableStateFlow(false)
     val spotifyConfigured: StateFlow<Boolean> = _spotifyConfigured.asStateFlow()
@@ -103,11 +107,22 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _spotifyConfigured.value = integrationConfig.spotifyClientId().isNotBlank()
         }
+        if (integrationConfig.isBackendConfigured) {
+            viewModelScope.launch {
+                val capabilities = integrationConfig.capabilities(refresh = true)
+                _backendCapabilities.value = capabilities
+                if (capabilities.translation && !_translationKeySet.value) {
+                    _translationKeySet.value = true
+                }
+            }
+        }
         // Follow the persisted provider instead of reading the initial default;
         // DataStore may not have emitted yet when the screen is first created.
         viewModelScope.launch {
             settingsRepository.settings.collect { current ->
-                _translationKeySet.value = hasTranslationKey(current.translationProvider)
+                _translationKeySet.value =
+                    hasTranslationKey(current.translationProvider) ||
+                    _backendCapabilities.value.translation
             }
         }
     }
@@ -188,6 +203,9 @@ class SettingsViewModel @Inject constructor(
 
     fun setCrossfadeSeconds(value: Int) =
         launchSetting { settingsRepository.setCrossfadeSeconds(value) }
+
+    fun setCrossfadeGapless(value: Boolean) =
+        launchSetting { settingsRepository.setCrossfadeGapless(value) }
 
     fun setAudioQualityWifi(value: AudioQuality) =
         launchSetting { settingsRepository.setAudioQualityWifi(value) }

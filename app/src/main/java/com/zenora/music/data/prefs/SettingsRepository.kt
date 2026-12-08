@@ -64,6 +64,8 @@ data class AppSettings(
     val listenBrainzConnected: Boolean = false,
     val listenBrainzUsername: String = "",
     val crossfadeSeconds: Int = 0,
+    /** Albums cut without gaps should join dry instead of crossfading. */
+    val crossfadeGapless: Boolean = true,
     val audioQualityWifi: AudioQuality = AudioQuality.BALANCED,
     val audioQualityMobile: AudioQuality = AudioQuality.DATA_SAVER,
     val blockExplicit: Boolean = false,
@@ -108,6 +110,7 @@ class SettingsRepository @Inject constructor(
         val listenBrainzConnected = booleanPreferencesKey("listenbrainz_connected")
         val listenBrainzUsername = stringPreferencesKey("listenbrainz_username")
         val crossfadeSeconds = intPreferencesKey("crossfade_seconds")
+    val crossfadeGapless = booleanPreferencesKey("crossfade_gapless")
         val audioQualityWifi = stringPreferencesKey("audio_quality_wifi")
         val audioQualityMobile = stringPreferencesKey("audio_quality_mobile")
         val blockExplicit = booleanPreferencesKey("block_explicit")
@@ -164,6 +167,7 @@ class SettingsRepository @Inject constructor(
             listenBrainzConnected = prefs[Keys.listenBrainzConnected] ?: false,
             listenBrainzUsername = prefs[Keys.listenBrainzUsername].orEmpty(),
             crossfadeSeconds = (prefs[Keys.crossfadeSeconds] ?: 0).coerceIn(0, 12),
+            crossfadeGapless = prefs[Keys.crossfadeGapless] ?: true,
             audioQualityWifi = runCatching {
                 AudioQuality.valueOf(
                     prefs[Keys.audioQualityWifi] ?: AudioQuality.BALANCED.name
@@ -239,6 +243,9 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setCrossfadeSeconds(value: Int) =
         edit { it[Keys.crossfadeSeconds] = value.coerceIn(0, 12) }
+
+    suspend fun setCrossfadeGapless(value: Boolean) =
+        edit { it[Keys.crossfadeGapless] = value }
 
     suspend fun setAudioQualityWifi(value: AudioQuality) =
         edit { it[Keys.audioQualityWifi] = value.name }
