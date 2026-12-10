@@ -6,10 +6,10 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 [![Android CI & Pages](https://github.com/sh4d3xv/zenora/actions/workflows/deploy.yml/badge.svg)](https://github.com/sh4d3xv/zenora/actions/workflows/deploy.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
-**Live progress dashboard:** https://sh4d3xv.github.io/zenora/
+**Progress dashboard:** `docs/` (kept local while the repository is private)
 
 - Package: `com.zenora.music`
-- Version: **2.2.2** (versionCode 17) — Liquid Glass premium, home-screen widget, shared track actions, playlist reorder, quick picks & forgotten favourites, pause-on-mute, skip-on-error, Listening Replay, play history, universal playlist import, dynamic artwork colours, interface fonts, player cover styles, ListenBrainz, content filters, per-network quality, crossfade, stats for nerds
+- Version: **2.6.0** (versionCode 21) — offline foundation: a `downloads` cache table with an additive Room 3→4 migration and a typed state machine, alongside one-tap account linking (YouTube Music sign-in inside the app, encrypted cookie session, no API key; Spotify PKCE with a public client id resolved from the backend), server-side Last.fm sign-in and lyric translation (no shared secret or billable AI key in the APK), gapless-aware crossfade, bounded auto-skip, editorial redesign (matte graphite/paper, brass signal accent, hairline panels, adaptive player sleeve, native bottom rail), home-screen widget, shared track actions, playlist reorder, quick picks & forgotten favourites, pause-on-mute, Listening Replay, play history, universal playlist import, dynamic artwork colours, interface fonts, player cover styles, ListenBrainz, content filters, per-network quality, stats for nerds
 - minSdk 26 · targetSdk 35 · compileSdk 35
 - Kotlin 2.0.21 · Jetpack Compose (Material 3) · Media3 1.5.0 · Room 2.6.1 ·
   Hilt 2.52 · DataStore · OkHttp
@@ -33,9 +33,9 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 | Content filters | Optional explicit / AI-generated / family-friendly filtering of the public YouTube Music catalogue |
 | Library | Live search and Title/Artist/Album/Recent sorting on the Songs tab |
 | Stats for nerds | Player dialog with source, provider, format, codec, bitrate, sample rate, channels and buffer |
-| Liquid Glass | Animated aurora backdrop, artwork tint with Ken Burns drift, palette-derived accent colours, floating dock, press feedback, six accents |
+| Visual language | Matte graphite or paper ground, one brass signal accent (plus six alternatives), hairline panels instead of shadows, tight radii, artwork-tinted room with a single slow drift |
 | Player cover | Glass / Vinyl (spins while playing) / Minimal presentation |
-| Type & theme | System / light / dark, six accent colours, OLED pure-black, four interface font families |
+| Type & theme | System / light / dark, seven accent colours (brass default), OLED pure-black, four interface font families, adaptive player sleeve |
 | Auto radio | When the queue ends, appends more local tracks by the same artist or genre |
 | Background playback | Foreground media service + media notification + lock-screen/Bluetooth transport controls |
 | Android Auto | `MediaLibraryService` browse tree (songs, favorites, playlists, artists, albums, recent) with the same provider-aware MediaItem mapper as the phone UI |
@@ -45,8 +45,8 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 | Playlist sharing | M3U export through the Android share sheet |
 | Stats | Play history → top tracks, top artists, total plays, listening time |
 | Search | Local Room search + live YouTube Music search + Spotify link import |
-| Theme | System / light / dark, six accent colors, OLED pure-black mode |
-| Now-playing island | In-app expandable pill synced to the MediaSession state |
+| Theme | System / light / dark, seven accent colors (brass default), OLED pure-black mode |
+| Now-playing island | Opt-in expandable pill synced to the MediaSession state; off by default so the bottom shelf is the single piece of playback chrome |
 | Lyrics | Provider chain: SimpMusic → BetterLyrics → BiniLyrics → lrc.red → LyricsPlus → Unison → KuGou → Megalobiz → YouTube Music → LRCLIB → lyrics.ovh, Room cache, word highlight, auto-scroll, ±0.5 s offset |
 | Lyrics translation | Optional DeepL or OpenAI-compatible translation, per-line aligned, keys encrypted on device |
 | Romanization | On-device ICU transliteration (Han/kana/Hangul/Cyrillic/Arabic/Greek/Thai), cached per line |
@@ -142,38 +142,59 @@ metadata the official embed player serves:
 - Results are cached for 6 hours in Room (`catalog_cache`).
 - Imported items are metadata-only, exactly like the account path.
 
-### 3.3 YouTube Music — public catalogue (no API key)
+### 3.3 YouTube Music — public catalogue and optional account
 
 - `music.youtube.com/youtubei/v1` with the fixed public web-player key that
   ships inside the site itself (not an owner secret).
 - Search (`search`), charts (`browse` with `FEmusic_charts`), playlist and album
   browse (`browse`).
+- **Account sign-in (2.5.0).** Settings → Connections → YouTube Music opens
+  Google's own page in an in-app WebView. After the user signs in, the cookie
+  jar YouTube sets is validated against `account/account_menu`, stored in
+  `EncryptedSharedPreferences`, and used to sign each InnerTube request with
+  `SAPISIDHASH`. No API key, OAuth client or secret is involved, so end users
+  only tap "Sign in". Personalised home shelves follow the signed-in profile;
+  signing out clears both the encrypted session and the WebView cookies.
 - Playback is internal. `YouTubeStreamResolver` uses NewPipeExtractor
   v0.27.1 for a full-length audio URL and falls back to a direct InnerTube
   `player` request. `playback/ChunkedDataSource.kt` serves the media as 1 MB
   ranges, because googlevideo paces an open-ended read to ~36 kB/s.
 - URLs are signed and short-lived; only the video id is stored.
-- Responses are cached in Room (`catalog_cache`, 10–30 min TTL).
+- Responses are cached in Room (`catalog_cache`, 10–30 min TTL), keyed per
+  account so one profile's shelves never appear for another.
 
 ### 3.4 Last.fm — official API
 
-- Application key/secret are owner-level (`zenora.lastfmApiKey`,
-  `zenora.lastfmSecret`); users never type them.
-- Authorisation uses Last.fm's own web page and returns to `zenora://lastfm`.
-  Only the resulting session key is stored, encrypted.
-- `track.updateNowPlaying` once per track; `track.scrobble` at most once per
-  play, after half the track or four minutes, whichever is shorter.
-- Network failures are silent: scrobbling never interrupts playback.
+Two supported shapes, both using Last.fm's own authorisation page and
+returning to `zenora://lastfm`:
+
+- **Backend proxy (recommended).** Only the optional ZENORA backend holds the
+  API key/secret; the app sends the session key and plain track fields, the
+  server signs `api_sig`. Nothing billable or secret ships in the APK.
+- **Direct build.** `zenora.lastfmApiKey` / `zenora.lastfmSecret` sign locally
+  for personal builds that do not deploy the backend.
+
+Only the resulting session key is stored, encrypted. `track.updateNowPlaying`
+runs once per track; `track.scrobble` at most once per play, after half the
+track or four minutes, whichever is shorter. Network failures are silent:
+scrobbling never interrupts playback.
 
 ### 3.5 Optional backend
 
 `backend/supabase/` contains deployable Edge Functions:
 
-- `GET /config` — publishes the Spotify client id (public by design).
+- `GET /config` — publishes the Spotify client id (public by design) and
+  capability booleans for the server-side services.
 - `GET /youtube?mode=trending|search|artist` — server-side official Data API
   proxy so an API key never ships in the APK. Rate limited and cached.
+- `POST /lastfm` — signed Last.fm calls; the shared secret stays on the server.
+- `POST /translate` — lyric translation through DeepL or any OpenAI-compatible
+  endpoint, with a 30-day content-hash cache.
 
-See `backend/README.md`.
+Everything above is optional: without a backend the app keeps working through
+public endpoints and the per-user key path. `backend/API-KEYS.md` lists each
+key, where to obtain it, which are free, and what the app does when one is
+missing. See also `backend/README.md`.
 
 ---
 
@@ -208,27 +229,54 @@ block. Nothing is translated unless the user taps **Translate**.
 
 ## 5. UI
 
-- Apple Music-inspired editorial layout: compact ZENORA header, large artwork,
-  rounded cards, restrained typography (largest style 40 sp), minimal borders,
-  generous but not empty spacing.
-- Light and dark palettes, plus OLED pure black. No Apple assets, logos or
-  typefaces are used.
-- Liquid Glass surfaces now use a light top edge plus a soft shadow instead of a
-  flat translucent fill, so panels keep depth in both themes without a costly
-  backdrop blur.
+ZENORA 2.3.0 replaced the "glass kit" look with a deliberately restrained,
+editorial system. The rules live in `ui/theme` and are inherited by every
+screen, so a new screen cannot drift out of style by accident.
+
+**Ground and colour**
+
+- Dark theme is graphite (`#0A0B0D`), light theme is uncoated paper
+  (`#F4F2EC`); pure black stays available for OLED.
+- One signal accent, brass by default, marks the single active thing on screen
+  (now playing, selected tab, current filter). Six alternates remain in
+  Settings.
+- Artwork tints the room at very low opacity with one slow scale drift. There
+  is no coloured aurora, no animated blobs and no gradient button.
+
+**Surfaces**
+
+- Panels are matte: a fill a few percent from the page plus a single hairline.
+  Shadows were removed because a list of sixteen floating cards turns to grey
+  mud on OLED.
+- Radii are tight and consistent (4–22 dp; pills only for filter chips).
+- Track lists are rows, not per-row cards.
+
+**Type**
+
+- One family, five working sizes: 26 (screen), 18 (section), 15.5 (row
+  title), 13 (body), 10.5 (metadata), with display sizes reserved for the
+  player. Tracking tightens as type grows.
+- All-caps tracked eyebrows were removed; headers are sentence case.
+- Metadata uses commas and full sentences, not `·`-joined fragments.
+
+**Chrome**
+
+- Bottom navigation is a full-width rail that shares the page background,
+  separated by a hairline, with a short brass tick over the active tab.
+- The now-playing shelf sits on that rail: artwork, title, artist, thin
+  progress line, play/pause and next. The opt-in island replaces the shelf
+  instead of stacking on top of it.
+- The player is left-aligned like a sleeve credit, with a full-bleed cover
+  whose size adapts to the display (`coverSize` from screen height/width) so
+  the transport controls never fall off a short screen.
+
+**Other**
+
 - Text tokens derive from `onBackground` / `onSurfaceVariant`; captions and
-  durations no longer use the hairline `outline` colour. Status-bar and
-  navigation-bar icons follow the active theme.
-- Touch targets: quick actions 56 dp, icon buttons and filter/preset chips
-  48 dp.
-- Home sections: Featured albums, Made for you (library-derived), Recently
-  played, Trending (YouTube Music), Recommended playlists, Popular artists.
-- One compact permission banner, shown only while the audio permission is
-  actually missing. No duplicate permission buttons.
-- Now-playing island: in-app pill under the status bar with artwork, title,
-  artist, animated waveform, play/pause, next, expand/collapse and progress.
-  It is not a system status-bar replacement, and tab content starts below it.
-- Persistent mini player above the bottom navigation.
+  durations never use the hairline `outline` colour.
+- Touch targets: primary controls 44–64 dp, quick actions 44 dp.
+- Light/dark launch backgrounds and the adaptive launcher icon (bone Z with a
+  brass closing bar) match the in-app palette.
 - Playlist detail can share an M3U through any installed app.
 
 ---
@@ -251,22 +299,29 @@ zenora.lastfmSecret=<last.fm shared secret>
 
 Output: `app/build/outputs/apk/debug/app-debug.apk`.
 
-Room schema v3 adds provider ids, word-level lyric fields and
-`playback_state` with additive `1→2` and `2→3` migrations; destructive
-fallback is not enabled.
+Room schema v4 adds the offline `downloads` cache with additive `1→2`, `2→3`
+and `3→4` migrations; destructive fallback is not enabled. The migration
+validator (`tools/validate_room_migrations.py`) rebuilds the schema from
+`ZenoraDatabase.kt` and compares it with the exported JSON in CI.
+
+On Termux (bionic/aarch64) Room's compile-time query verifier needs a native
+sqlite-jdbc build. Run `bash tools/termux-sqlitejdbc/build.sh` once; the Gradle
+init script in `~/.gradle/init.d` picks it up. Other hosts use the bundled
+library. Robolectric has no Linux/aarch64 runtime, so `DownloadDaoTest` is
+excluded locally and runs on x86_64 CI.
 
 ---
 
-## 7. Verification (2.2.2)
+## 7. Verification (2.6.0)
 
 | Check | Result |
 | --- | --- |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
-| `:app:testDebugUnitTest` | 153 tests, 0 failures |
-| Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3 matches exported schema, sample rows preserved |
-| APK | 29,407,268 bytes |
-| SHA-256 | `0718bd663b5f426f6b18a109f317169b398506cac974240e0a167cd5c7e37170` |
-| Badging | `com.zenora.music`, versionCode 17, versionName 2.2.2, minSdk 26, targetSdk 35 |
+| `:app:testDebugUnitTest` | 176 tests local (0 failures); 5 Room DAO tests run on x86_64 CI |
+| Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3→v4 matches exported schema, sample rows preserved |
+| APK | 29,490,053 bytes |
+| SHA-256 | `8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef` |
+| Badging | `com.zenora.music`, versionCode 21, versionName 2.6.0, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 
 Unit coverage includes the LRC/Enhanced-LRC/TTML parsers, YouTube Music
@@ -277,17 +332,24 @@ JSON and plain text), YouTube playlist URL parsing, pause-on-mute policy,
 Replay period boundaries and chart aggregation, history timestamps, equalizer
 preset interpolation/clamping, AutoEQ profile parsing and biquad response,
 scrobble rules, Last.fm request signing, ListenBrainz payloads, YouTube
-content filtering, audio-quality ceiling selection, fade curve, translation
-JSON parsing, language-code mapping, playlist export/CSV round-trip,
-formatters, restored-queue index remapping and ordered search history.
+content filtering, audio-quality ceiling selection, fade curve, gapless-join
+detection, bounded failure-skip budgets, SAPISIDHASH request signing and
+account-menu parsing, translation JSON parsing,
+language-code mapping, playlist export/CSV round-trip, formatters,
+restored-queue index remapping and ordered search history. 2.6.0 adds the
+download state machine and a Room in-memory DAO test (CI x86_64), plus the
+migration validator covering v1→v4.
 
 The Room migration check is also part of CI (`.github/workflows/deploy.yml`),
 so an entity change without a matching migration fails the build.
 
 ---
 
-## 8. Known limits (2.2.2)
+## 8. Known limits (2.6.0)
 
+- Downloads are storage-only in 2.6.0: the `downloads` table, state machine and
+  DAO exist, but no download service, file writer or Downloads screen ships yet.
+  Nothing is downloaded or deleted by this build.
 - No Supabase project, Spotify app, Last.fm application or YouTube key was
   available while building, so the backend ships as deployable code and the
   Spotify account, Last.fm and official YouTube Data API paths were **not**
@@ -298,8 +360,9 @@ so an entity change without a matching migration fails the build.
   are isolated in `data/remote/ytmusic` so an official implementation can
   replace them.
 - Spotify playlist import is capped at 50 tracks (embed limit).
-- Lyrics translation requires a user-supplied provider key; no translation is
-  bundled and none is enabled by default.
+- Lyrics translation is off by default and needs either a user-supplied key or
+  a backend with `DEEPL_API_KEY` / `OPENAI_API_KEY`. The server-side path is
+  code-complete but was not exercised against a live key.
 - Auto radio is local-only: it extends the queue with matching local files. It
   does not fabricate stream URLs.
 - YouTube Music playback uses NewPipeExtractor inside the YouTube provider. Some
@@ -324,20 +387,31 @@ so an entity change without a matching migration fails the build.
   `tracks` row: history 50→53, tracks 86→87). The favorite button, lyrics,
   equalizer, sleep timer and headset/Bluetooth were not re-run on device
   because the device was locked during validation.
-- The 2.2.2 UI is compile- and test-verified only. Screenshot-level checks on
-  the physical device were intentionally not run because the owner restricted
-  device control; light/dark appearance, the four fonts, the vinyl cover, the
-  home-screen widget, pause-on-mute and skip-on-error should be reviewed
-  manually.
-- Crossfade in 2.2.2 is a fade-out/fade-in on the single Media3 player, not a
-  true two-decoder overlap. Overlap needs a second ExoPlayer and a MediaSession
-  handoff, which cannot be verified without a device.
+- The UI is compile- and test-verified only. Screenshot-level checks on the
+  physical device were intentionally not run because the owner restricted
+  device control; light/dark appearance, the four fonts, the adaptive player
+  sleeve, the vinyl cover, the home-screen widget, pause-on-mute and
+  skip-on-error should be reviewed manually.
+- Crossfade is a fade-out/fade-in on the single Media3 player, not a true
+  two-decoder overlap. Overlap needs a second ExoPlayer and a MediaSession
+  handoff, which cannot be verified without a device. Gapless-aware skipping is
+  unit-tested by album/number comparison only; the audible result is unverified.
+- The Last.fm proxy, the translation proxy and the capability flags were
+  compiled and transpiled, but no Supabase deployment or live key existed in
+  this session, so they are not end-to-end verified.
+- YouTube Music sign-in drives Google's own web page inside a WebView. Google
+  can rate-limit or refuse embedded sign-in, and the account-menu field names
+  are unofficial; both failure modes surface as "Sign-in did not complete"
+  rather than a fake connected state. It was not exercised on a device here.
+- Spotify Connect still needs one public Client ID from the owner (created once
+  at developer.spotify.com). It is published through `/config`, so end users
+  only tap Connect and never see or type it.
 - ListenBrainz is verified by unit tests for the payload and token flow; it was
   not exercised against a live account because no token was available.
 - Replay is computed on demand from the local `history` table; it does not sync
   across devices and its period window is fixed when the screen opens.
 - Podcasts, downloads, listening-together, music recognition and alarms are not
-  implemented in 2.2.2. The home-screen widget controls playback only; it does
+  implemented in 2.3.0. The home-screen widget controls playback only; it does
   not browse the library.
 
 ---
@@ -371,7 +445,14 @@ ZENORA is free software under the **GNU General Public License v3.0**
 (`LICENSE`). Parts of the lyrics parsing and provider layer are adapted from
 BitChord and Metrolist (both GPL-3.0); every adapted file and change is listed
 in `NOTICE.md`. No credential, signing key or API secret from those projects
-was copied. The complete corresponding source is this repository.
+was copied.
+
+The repository is private. GPL-3.0 does not require public hosting, but it does
+require that everyone who receives a binary can obtain the corresponding
+source. The distributor of any ZENORA build must therefore hand over this
+source tree (or a written offer valid for three years) on request. The build
+also links NewPipeExtractor, which is GPL-3.0, so the combined work cannot be
+relicensed as proprietary while that dependency remains.
 
 ---
 

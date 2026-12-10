@@ -1,11 +1,132 @@
 # ZENORA — SESSION STATE
 
-Updated: 2026-12-07
-Current version: **2.2.2** (versionCode 17).
+Updated: 2026-12-10
+Current version: **2.6.0** (versionCode 21).
 
 > Dokumen ini adalah ringkasan sesi. Sumber kebenaran rinci ada di
 > `ZENORA_INTEGRATION_PROGRESS.md`. Bagian di bawah yang menyebut 1.2.0 adalah
 > riwayat dan tidak lagi menggambarkan kondisi source.
+
+## 2.6.0 — fondasi offline B1: tabel `downloads` + Room 3→4
+
+| Check | Result |
+| --- | --- |
+| `:app:testDebugUnitTest` | 176 tests, 0 failures (host Termux; 5 DAO test dijalankan CI x86_64) |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| Room migrations | `tools/validate_room_migrations.py` v1→v2→v3→v4 → PASS |
+| APK | 29,490,053 bytes |
+| SHA-256 | `8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef` |
+| Badging | versionCode 21, versionName 2.6.0, minSdk 26, targetSdk 35 |
+
+- **Skema**: tabel `downloads` (`trackId` PK, `state`, `path`, `bytes`,
+  `totalBytes`, `quality`, `error`, `updatedAt`), FK ke `tracks` dengan
+  `ON DELETE CASCADE`, indeks `state` dan `updatedAt`. Track tetap satu baris;
+  file offline hanya atribut tambahan.
+- **Status**: `DownloadState` (QUEUED/RUNNING/DONE/FAILED/CANCELLED) dan
+  `DownloadTransitions` murni, diuji tanpa Android.
+- **DAO**: `DownloadDao` menyediakan observasi semua/aktif, progress, selesai,
+  gagal, requeue, hapus, daftar track selesai, total byte, dan count.
+- **Migrasi aditif 3→4**: tidak ada tabel lain yang diubah; schema `4.json`
+  diekspor dan divalidasi. Data lokal, favorit, history, playlist, lirik, dan
+  playback state tidak tersentuh.
+- **Verifier Room di Termux**: `tools/termux-sqlitejdbc/build.sh` membangun
+  JNI sqlite-jdbc bionic; `~/.gradle/init.d/termux-sqlite-jdbc.gradle`
+  memakainya sehingga verifier query Room kembali aktif saat compile.
+- **Batas host**: Robolectric 4.14 tidak punya native runtime Linux/aarch64,
+  jadi `DownloadDaoTest` dieksklusi lokal dan dijalankan di CI ubuntu x86_64.
+- Slice berikutnya **B2**: service unduhan satu track (state machine, file
+  atomik, progress di UI).
+
+## 2.5.0 — akun YouTube Music satu-tap, repo privat
+
+| Check | Result |
+| --- | --- |
+| `:app:testDebugUnitTest` | 171 tests, 0 failures |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| APK | 29,473,669 bytes |
+| SHA-256 | `b798853861c3057e16b63999496234f987f4f07035d47fa5909790ce79875e99` |
+| Badging | versionCode 20, versionName 2.5.0, minSdk 26, targetSdk 35 |
+
+- **YouTube Music sign-in**: WebView Google login → cookie divalidasi ke
+  `account/account_menu` → disimpan terenkripsi → request InnerTube memakai
+  `SAPISIDHASH`. Tanpa API key. Cache per akun. Sign out menghapus cookie.
+- **Spotify**: tetap PKCE dengan Client ID publik dari `/config`.
+- **Repo privat**: `gh repo edit sh4d3xv/zenora --visibility private`. Lisensi
+  tetap GPL-3.0 (NewPipeExtractor + kode turunan GPL), ADR-001 mencatat alasan
+  dan kewajiban menyerahkan source ke penerima APK. GitHub Pages nonaktif.
+- Rencana parity Auralys ada di `ZENORA-source/tasks/plan.md`; slice berikutnya
+  B1: tabel `downloads` + migrasi Room 3→4.
+
+Belum teruji: login Google di perangkat, playback dengan sesi akun.
+
+## 2.4.0 — auth/API di backend, gapless, auto-skip terbatas
+
+| Check | Result |
+| --- | --- |
+| `:app:testDebugUnitTest` | 163 tests, 0 failures |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| APK | 29,440,901 bytes |
+| SHA-256 | `e9f1bcf77da02d048405857df9515e0db2cece9e44a07304ae2dc50b5ad6563d` |
+| Badging | versionCode 19, versionName 2.4.0, minSdk 26, targetSdk 35 |
+
+Perubahan utama:
+
+- **Backend baru**: `POST /lastfm` (auth, session, now-playing, scrobble,
+  love/unlove; shared secret tetap di server), `POST /translate` (DeepL atau
+  endpoint OpenAI-compatible, cache 30 hari), dan `/config` yang melaporkan
+  kapabilitas server.
+- **MD5** untuk `api_sig` ditulis sendiri (`_shared/md5.ts`) dan diuji dengan
+  vektor RFC 1321; tidak menambah dependency npm.
+- **Klien**: `ZenoraBackendClient`, `BackendCapabilities` di
+  `IntegrationConfig`, Last.fm dua jalur (key build atau proxy), terjemahan
+  lirik lewat server bila tidak ada key pengguna, Settings menampilkan layanan
+  server yang aktif.
+- **Playback**: `crossfadeGapless` melewati fade pada sambungan album bernomor
+  urut; `FailureSkipPolicy` membatasi auto-skip 3 kegagalan beruntun dan
+  mengulang anggaran setelah 30 detik pemutaran sehat.
+- **Dokumentasi**: `backend/API-KEYS.md` (kunci mana, gratis atau bayar, cara
+  ambil) dan `PORTING.md` (matriks parity Metrolist/BitChord/Auralys).
+
+Catatan: backend belum di-deploy dan belum diuji dengan kunci hidup; MD5 dan
+aturan gapless sudah diuji unit. Tampilan dan playback tetap belum diverifikasi
+di perangkat.
+
+## 2.3.0 — redesain UI editorial (tanpa identitas AI)
+
+| Check | Result |
+| --- | --- |
+| `:app:testDebugUnitTest` | 153 tests, 0 failures |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| APK | 29,424,517 bytes |
+| SHA-256 | `c7827922682368d86aa9a2b819d05ac67c70aec3085d5c6c52a964d7cfd90484` |
+| Badging | versionCode 18, versionName 2.3.0, minSdk 26, targetSdk 35 |
+
+Perubahan utama:
+
+- **Token tema baru** (`ui/theme/Color.kt`, `Theme.kt`, `Type.kt`): grafit
+  `#0A0B0D` / kertas `#F4F2EC`, aksen sinyal brass `#C89A5C` sebagai default
+  (`AccentChoice.BRASS`), shape 4–22 dp, skala tipografi 26/18/15.5/13/10.5.
+- **Komponen bersama** (`Common.kt`, `LiquidGlass.kt`, `TrackComponents.kt`):
+  panel matte + hairline, tanpa shadow/gradien, artwork netral dengan border
+  tipis, tombol solid.
+- **Dock & mini player**: rail bawah penuh dengan tick brass; shelf now
+  playing menempel di rail dengan garis progres 2 dp. Island now-playing
+  menjadi opt-in (`dynamicIslandEnabled` default `false`) dan menggantikan
+  shelf, bukan menumpuk.
+- **Player**: judul rata kiri, cover adaptif terhadap tinggi layar, kontrol
+  tanpa pill kaca, waveform menjadi meter aksen tunggal yang berhenti saat
+  pause.
+- **Home**: kartu "Continue listening" full-bleed, footer kredit dihapus,
+  eyebrow kapital dihapus dari Home/Discover/Search/Library.
+- **Layar lain**: track list di Library/Search/detail menjadi baris (bukan
+  kartu per baris), Profile menampilkan baris recently played yang bisa
+  diketuk untuk memutar, label statistik tidak lagi kapital.
+- **Aset peluncuran**: `values`/`values-night` themes, warna XML grafit/kertas,
+  ikon adaptif baru (Z bone + bar brass) dan monokrom, widget ground grafit.
+- `AmbientBackground.kt` (aurora cyan/violet tak terpakai) dihapus.
+
+Catatan: tampilan belum diverifikasi lewat tangkapan layar perangkat; kontrol
+device dibatasi owner. Crossfade tetap fade-out/fade-in satu engine.
 
 ## 2.2.2 — widget, aksi track, Replay, riwayat
 
