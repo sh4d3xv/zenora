@@ -146,6 +146,10 @@ jobs:
   deploy:
     name: Deploy dashboard
     needs: build
+    # The repository is private and GitHub Pages is disabled; running the
+    # deployment would fail every push with a 404. Re-enable Pages and make the
+    # repository public to publish the dashboard again.
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

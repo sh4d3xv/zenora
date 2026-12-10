@@ -612,6 +612,7 @@ lalu, batas zona waktu). Verifikasi visual/perangkat belum dilakukan.
 | Perintah | Hasil |
 | --- | --- |
 | `sh gradlew :app:testDebugUnitTest` (host) | **176 test, 0 failure** (DAO dieksklusi; tanpa native runtime aarch64) |
+| CI `Unit tests` (ubuntu x86_64) | **181 test, 0 failure** termasuk 5 `DownloadDaoTest`; run `48589149937` |
 | `python3 tools/validate_room_migrations.py` | **PASS** v1→v2→v3→v4, baris sampel utuh, `downloads` kosong |
 | `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
 | APK 2.6.0 | 29.490.053 byte |
@@ -620,9 +621,10 @@ lalu, batas zona waktu). Verifikasi visual/perangkat belum dilakukan.
 
 Catatan host: Robolectric 4.14 menghentikan tes pada Linux/aarch64
 (`DefaultNativeRuntimeLoader`), jadi `DownloadDaoTest` dieksklusi lokal dan
-tidak ada klaim lulus lokal. CI ubuntu x86_64 menjalankan seluruh 181 tes.
-Room verifier tetap aktif di host melalui library sqlite-jdbc hasil build
-`tools/termux-sqlitejdbc`. Belum ada UI/unduhan nyata; itu slice B2–B4.
+dijalankan di CI ubuntu x86_64. CI run `48589149937` melaporkan 181 tes,
+0 gagal (176 host + 5 DAO). Room verifier tetap aktif di host melalui library
+sqlite-jdbc hasil build `tools/termux-sqlitejdbc`. Belum ada UI/unduhan nyata;
+itu slice B2–B4.
 
 ---
 

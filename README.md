@@ -317,7 +317,7 @@ excluded locally and runs on x86_64 CI.
 | Check | Result |
 | --- | --- |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
-| `:app:testDebugUnitTest` | 176 tests local (0 failures); 5 Room DAO tests run on x86_64 CI |
+| `:app:testDebugUnitTest` | 176 tests local (0 failures); 181 tests in CI (176 + 5 Room DAO), 0 failures |
 | Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3→v4 matches exported schema, sample rows preserved |
 | APK | 29,490,053 bytes |
 | SHA-256 | `8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef` |

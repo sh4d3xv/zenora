@@ -11,9 +11,10 @@ Current version: **2.6.0** (versionCode 21).
 
 | Check | Result |
 | --- | --- |
-| `:app:testDebugUnitTest` | 176 tests, 0 failures (host Termux; 5 DAO test dijalankan CI x86_64) |
+| `:app:testDebugUnitTest` | 176 tests host, 0 failures; **CI: 181 tests, 0 failures** including 5 DAO |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
 | Room migrations | `tools/validate_room_migrations.py` v1→v2→v3→v4 → PASS |
+| CI run | `48589149937` — migrations, tests, APK, dashboard all success |
 | APK | 29,490,053 bytes |
 | SHA-256 | `8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef` |
 | Badging | versionCode 21, versionName 2.6.0, minSdk 26, targetSdk 35 |
@@ -34,6 +35,9 @@ Current version: **2.6.0** (versionCode 21).
   memakainya sehingga verifier query Room kembali aktif saat compile.
 - **Batas host**: Robolectric 4.14 tidak punya native runtime Linux/aarch64,
   jadi `DownloadDaoTest` dieksklusi lokal dan dijalankan di CI ubuntu x86_64.
+  CI run `48589149937`: 181 tes, 0 gagal (termasuk 5 DAO).
+- Deploy GitHub Pages dilewati saat repo privat (`if` pada job deploy), supaya
+  CI tidak merah karena Pages memang nonaktif.
 - Slice berikutnya **B2**: service unduhan satu track (state machine, file
   atomik, progress di UI).
 
