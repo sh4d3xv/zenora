@@ -30,7 +30,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 class YtMusicClient @Inject constructor(
     private val okHttpClient: OkHttpClient,
     private val gson: Gson,
-    private val catalogCacheDao: com.zenora.music.data.local.dao.CatalogCacheDao
+    private val catalogCacheDao: com.zenora.music.data.local.dao.CatalogCacheDao,
+    private val tokenStore: com.zenora.music.data.auth.TokenStore
 ) {
 
     private val clientVersion: String by lazy {
@@ -111,32 +112,57 @@ class YtMusicClient @Inject constructor(
         })
     }
 
-    private suspend fun post(endpoint: String, body: JsonObject): JsonObject {
+    private suspend fun post(
+        endpoint: String,
+        body: JsonObject,
+        cacheable: Boolean = true,
+        cookieOverride: String? = null,
+        authUserOverride: String? = null,
+        visitorOverride: String? = null
+    ): JsonObject {
         val payload = gson.toJson(body)
-        val cacheKey = "yt:$endpoint:${payload.hashCode()}"
+        val accountTag = if (cookieOverride != null) "probe" else tokenStore.youtubeAccountTag()
+        val cacheKey = "yt:$accountTag:$endpoint:${payload.hashCode()}"
         val ttlMs = when (endpoint) {
             "search" -> 10 * 60_000L
             "next" -> 60 * 60_000L
             else -> 30 * 60_000L
         }
-        val cached = runCatching {
-            catalogCacheDao.get(cacheKey, System.currentTimeMillis())
-        }.getOrNull()
-        if (cached != null) {
-            runCatching { JsonParser.parseString(cached.payload) }
-                .getOrNull()
-                ?.takeIf { it.isJsonObject }
-                ?.let { return it.asJsonObject }
+        if (cacheable) {
+            val cached = runCatching {
+                catalogCacheDao.get(cacheKey, System.currentTimeMillis())
+            }.getOrNull()
+            if (cached != null) {
+                runCatching { JsonParser.parseString(cached.payload) }
+                    .getOrNull()
+                    ?.takeIf { it.isJsonObject }
+                    ?.let { return it.asJsonObject }
+            }
         }
 
-        val request = Request.Builder()
+        val session = tokenStore.readYouTubeSession()
+        val cookie = cookieOverride ?: session?.cookie
+        val authUser = authUserOverride ?: session?.authUser
+        val visitor = visitorOverride ?: session?.visitorData
+
+        val builder = Request.Builder()
             .url("$BASE_URL/$endpoint?alt=json&key=$PUBLIC_WEB_KEY")
             .header("Origin", "https://music.youtube.com")
             .header("Referer", "https://music.youtube.com/")
             .header("User-Agent", USER_AGENT)
             .header("Accept-Language", "en-US,en;q=0.9")
             .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
-            .build()
+
+        if (!cookie.isNullOrBlank()) {
+            builder.header("Cookie", cookie)
+            com.zenora.music.data.auth.YouTubeAuthHeaders
+                .authorization(cookie)
+                ?.let { builder.header("Authorization", it) }
+            builder.header("X-Goog-AuthUser", authUser ?: "0")
+            if (!visitor.isNullOrBlank()) builder.header("X-Goog-Visitor-Id", visitor)
+        }
+
+        val request = builder.build()
 
         try {
             okHttpClient.newCall(request).execute().use { response ->
@@ -151,15 +177,17 @@ class YtMusicClient @Inject constructor(
                 if (!element.isJsonObject) {
                     throw YtMusicException("YouTube Music returned an unexpected payload")
                 }
-                runCatching {
-                    catalogCacheDao.put(
-                        com.zenora.music.data.local.entity.CatalogCacheEntity(
-                            key = cacheKey,
-                            payload = text,
-                            fetchedAt = System.currentTimeMillis(),
-                            expiresAt = System.currentTimeMillis() + ttlMs
+                if (cacheable) {
+                    runCatching {
+                        catalogCacheDao.put(
+                            com.zenora.music.data.local.entity.CatalogCacheEntity(
+                                key = cacheKey,
+                                payload = text,
+                                fetchedAt = System.currentTimeMillis(),
+                                expiresAt = System.currentTimeMillis() + ttlMs
+                            )
                         )
-                    )
+                    }
                 }
                 return element.asJsonObject
             }
@@ -168,6 +196,28 @@ class YtMusicClient @Inject constructor(
         } catch (error: IOException) {
             throw YtMusicException("YouTube Music is unreachable right now", error)
         }
+    }
+
+    /**
+     * Asks YouTube who the given cookie belongs to. Used straight after the
+     * in-app sign-in so "connected" is never claimed for a rejected cookie.
+     */
+    suspend fun accountFor(
+        cookie: String,
+        authUser: String = "0",
+        visitorData: String? = null
+    ): com.zenora.music.data.auth.YouTubeAccountInfo? = withContext(Dispatchers.IO) {
+        runCatching {
+            val root = post(
+                endpoint = "account/account_menu",
+                body = baseBody(),
+                cacheable = false,
+                cookieOverride = cookie,
+                authUserOverride = authUser,
+                visitorOverride = visitorData
+            )
+            com.zenora.music.data.auth.YouTubeAccountParser.parse(root)
+        }.getOrNull()
     }
 
     private companion object {

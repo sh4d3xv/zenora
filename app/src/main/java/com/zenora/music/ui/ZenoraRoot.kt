@@ -75,6 +75,7 @@ object Routes {
     const val ALBUM = "album/{album}"
     const val ARTIST = "artist/{artist}"
     const val GENRE = "genre/{genre}"
+    const val YOUTUBE_LOGIN = "youtube-login"
 
     fun playlist(id: Long) = "playlist/$id"
     fun album(name: String) = "album/${Uri.encode(name)}"
@@ -144,7 +145,16 @@ fun ZenoraRoot() {
                     )
                 }
                 composable(Routes.SETTINGS) {
-                    SettingsScreen(onBack = { rootNav.popBackStack() })
+                    SettingsScreen(
+                        onBack = { rootNav.popBackStack() },
+                        onOpenYouTubeLogin = { rootNav.navigate(Routes.YOUTUBE_LOGIN) }
+                    )
+                }
+                composable(Routes.YOUTUBE_LOGIN) {
+                    com.zenora.music.ui.screens.auth.YouTubeLoginScreen(
+                        onBack = { rootNav.popBackStack() },
+                        onSignedIn = { rootNav.popBackStack() }
+                    )
                 }
                 composable(Routes.REPLAY) {
                     ReplayScreen(onBack = { rootNav.popBackStack() })

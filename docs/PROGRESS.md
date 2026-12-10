@@ -505,6 +505,127 @@ dilakukan manual.
 
 ---
 
+### Langkah 22 — Rilis 2.0.0: Liquid Glass premium + fitur Metrolist/BitChord (SELESAI untuk host)
+
+Fitur yang diambil dari Metrolist/BitChord, diseleksi agar tidak bergantung
+pada kredensial owner atau perangkat fisik:
+
+| Fitur | Implementasi |
+| --- | --- |
+| Liquid Glass premium | `LiquidBackdrop`: aurora 3 radial yang bergerak (22 dtk), tint artwork + Ken Burns, scrim berlapis, hairline tepi atas; dock mengapung dengan skala ikon terpilih; `GlassIconButton` dengan tekan scale 0.90; `glassSurface` 3-stop + shadow |
+| Aksen | Dua pilihan baru: Rose (`0xFFD9507E`) dan Emerald (`0xFF2FA37C`) |
+| Canvas/artwork animasi | Ken Burns pada artwork backdrop (zoom 1.06–1.13, drift 26/18 px) tanpa blur pass |
+| Library sort/filter | Pencarian judul/artis/album + urut Title/Artist/Album/Recent pada tab Songs |
+| Crossfade | 0–12 dtk (Off/3/6/9/12); fade-out sisa waktu + fade-in posisi awal, satu ExoPlayer; `SmoothFadeController` + `FadeAudio` (murni, diuji); sleep-timer memegang prioritas volume |
+| Kualitas per jaringan | `StreamQualityPolicy` membaca `ConnectivityManager`; Wi-Fi & seluler terpisah; `AudioQualityCeiling.select` memilih rendition ≤ ceiling |
+| Content filter | `YtContentFilter` untuk explicit/AI/family; hanya katalog publik |
+| ListenBrainz | `ListenBrainzClient` + `ListenBrainzPayload`; token tervalidasi disimpan di EncryptedSharedPreferences; now playing + scrobble 50%/4 mnt |
+| Stats for nerds | `PlaybackTechStats` dari `currentTracks`; dialog player: format, codec, bitrate, sample rate, kanal, buffered |
+| Queue & sleep 2.0.0 WIP | play/remove/move/clear queue; fade 8 dtk + end-of-track; Home/Moods YT Music; favorit di Home; recently played |
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:compileDebugKotlin` | **BUILD SUCCESSFUL** |
+| `sh gradlew :app:testDebugUnitTest` | **118 test, 0 failure, 0 error** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK | 29.372.073 byte |
+| SHA-256 | `f59cd15a13e97aadddc97110a78ee959aea159aac5177eb917610112a6489997` |
+| Versi | 2.0.0, versionCode 13 |
+
+Catatan: crossfade 2.0.0 adalah fade pada satu engine Media3, bukan overlap dua
+decoder seperti BitChord. Keputusan ini menjaga queue, notifikasi, audio focus,
+dan Android Auto tetap satu sumber kebenaran; overlap sesungguhnya butuh
+refactor dua ExoPlayer dan belum bisa diverifikasi tanpa perangkat.
+
+### Langkah 23 — Rilis 2.1.0: impor universal + personalisasi visual (SELESAI untuk host)
+
+- `PlaylistFileParser`: JSON (Metrolist/RiMusic/InnerTune/Spotify), M3U/M3U8,
+  CSV/TSV, teks biasa, URL YouTube; pencocokan providerId → externalUrl → lokasi
+  → judul/artis.
+- Warna backdrop dari artwork (`rememberArtworkAccent`) dan `LiquidBackdrop`
+  tiga warna.
+- Pilihan font antarmuka (Modern/Serif/Mono/Expressive) dan gaya cover player
+  Glass/Vinyl/Minimal.
+- Preset sleep timer 5–90 menit; shelf Moods & genres YouTube Music.
+- 124 test hijau, APK 29.356.225 byte, SHA-256 `8a728fdb…88b5`.
+
+### Langkah 24 — Rilis 2.2.1: widget, aksi track, Replay (SELESAI untuk host)
+
+| Fitur | Implementasi |
+| --- | --- |
+| Widget layar utama | `MusicWidgetProvider` + `widget_music.xml`; snapshot dari `PlaybackService`, artwork via Coil, tombol memakai `ACTION_MEDIA_BUTTON` ke service yang sama |
+| Pause saat mute | `PauseOnMuteGate` (policy murni) + `ContentObserver` pada `Settings.System.CONTENT_URI`; sakelar Settings |
+| Skip saat error | `PlaybackService.onPlayerError` maju otomatis bila diaktifkan |
+| Aksi track bersama | `TrackActions.kt` + `LocalTrackActions`: play next, antrean, radio, favorit, playlist, album/artis, bagikan |
+| Playlist | Urut ulang track (`moveTrack`), simpan antrean sebagai playlist |
+| Shelf Home | Quick picks + forgotten favourites |
+| Import URL | `YouTubePlaylistLinks` untuk playlist YouTube/YouTube Music |
+| Preferensi | reduce motion/transparency, crop artwork, keep screen on |
+| Replay | `ReplayPeriods` + `ReplayAggregator` (murni, diuji): bulan/tahun/all-time, menit, plays, top artist/track/album/genre, share teks; layar dari Profile |
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:testDebugUnitTest` | **148 test, 0 failure** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK 2.2.1 | 29.390.888 byte |
+| SHA-256 2.2.1 | `283ca43337b754f178b5675d5b95beb2438813c835bd1b5b6de037c2f35d64d4` |
+| Versi | 2.2.1, versionCode 16 |
+
+Replay menambah test murni untuk batas bulan/tahun per zona waktu, agregasi
+top chart, tie-break alfabetis, limit, nilai kosong, dan teks share. Verifikasi
+visual/perangkat tetap belum dilakukan.
+
+### Langkah 25 — Rilis 2.2.2: Play history (SELESAI untuk host)
+
+| Fitur | Implementasi |
+| --- | --- |
+| Riwayat lengkap | `HistoryDao.observeHistory(500)` join `history` + `tracks`; `HistoryTrackRow` (`@Embedded`) → `HistoryEntry` |
+| Waktu | `HistoryTime` murni: Today/Yesterday per zona waktu, tanggal tanpa tahun untuk tahun berjalan, dengan tahun untuk tahun lain |
+| Layar | `HistoryViewModel` + `HistoryScreen`: tap memutar dengan sisa riwayat sebagai antrean, aksi track, hapus riwayat |
+| Navigasi | Kartu "Play history" di Profile; route `history` di tab nav |
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:testDebugUnitTest` | **153 test, 0 failure** |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK 2.2.2 | 29.407.268 byte |
+| SHA-256 2.2.2 | `0718bd663b5f426f6b18a109f317169b398506cac974240e0a167cd5c7e37170` |
+| Versi | 2.2.2, versionCode 17 |
+
+Lima test baru untuk `HistoryTime` (hari ini, kemarin, tahun berjalan, tahun
+lalu, batas zona waktu). Verifikasi visual/perangkat belum dilakukan.
+
+---
+
+### Langkah 26 — Rilis 2.6.0: fondasi offline B1 + verifier Room di Termux
+
+| Fitur | Implementasi |
+| --- | --- |
+| Skema | Tabel `downloads`: `trackId` PK, `state`, `path`, `bytes`, `totalBytes`, `quality`, `error`, `updatedAt`; FK `trackId → tracks.id` ON DELETE CASCADE; indeks `state`, `updatedAt` |
+| Status | `DownloadState` QUEUED/RUNNING/DONE/FAILED/CANCELLED + `DownloadTransitions` murni (transisi legal, `next`, `isActive`, `isTerminal`) |
+| DAO | `DownloadDao`: observe all/active, get, upsert, setState, updateProgress, markDone, markFailed, requeue, delete, deleteAll, trackIds, totalBytes, count |
+| Migrasi | `MIGRATION_3_4` aditif; schema `app/schemas/.../4.json` diekspor; tabel lain tidak disentuh |
+| DI | `AppModule` mendaftarkan `MIGRATION_3_4` dan `provideDownloadDao` |
+| Verifier | `tools/termux-sqlitejdbc/build.sh` membangun JNI sqlite-jdbc bionic + rpath; init script host memuatnya sehingga Room memverifikasi query saat compile |
+| Tes | `DownloadStateTest` 5 tes murni; `DownloadDaoTest` 5 tes Room in-memory (Robolectric) dijalankan di CI x86_64 |
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:testDebugUnitTest` (host) | **176 test, 0 failure** (DAO dieksklusi; tanpa native runtime aarch64) |
+| `python3 tools/validate_room_migrations.py` | **PASS** v1→v2→v3→v4, baris sampel utuh, `downloads` kosong |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK 2.6.0 | 29.490.053 byte |
+| SHA-256 2.6.0 | `8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef` |
+| Versi | 2.6.0, versionCode 21 |
+
+Catatan host: Robolectric 4.14 menghentikan tes pada Linux/aarch64
+(`DefaultNativeRuntimeLoader`), jadi `DownloadDaoTest` dieksklusi lokal dan
+tidak ada klaim lulus lokal. CI ubuntu x86_64 menjalankan seluruh 181 tes.
+Room verifier tetap aktif di host melalui library sqlite-jdbc hasil build
+`tools/termux-sqlitejdbc`. Belum ada UI/unduhan nyata; itu slice B2–B4.
+
+---
+
 ## 6. Repository, lisensi, dan dashboard
 
 - Repo Git kanonik: `~/zenora-repo` (internal storage), karena Git tidak bisa
@@ -558,6 +679,9 @@ dilakukan manual.
 
 ### Kandidat lanjutan (belum dikerjakan / ditunda)
 
+- Crossfade overlap dua decoder (BitChord `CrossfadeController`) — ditunda:
+  butuh refactor dua ExoPlayer + handoff MediaSession; belum bisa diverifikasi
+  tanpa perangkat. 2.0.0 memakai fade satu player yang aman.
 - Download/offline cache (BitChord `download`, Metrolist `storage`) — ditunda:
   memerlukan keputusan produk/legal untuk menyimpan stream pihak ketiga dan
   belum bisa diuji tanpa device.
@@ -566,7 +690,9 @@ dilakukan manual.
 - Listen together / device connect / cast (Metrolist `listentogether`,
   `deviceconnect`, `cast`) — ditunda: butuh backend sinkronisasi atau Cast SDK
   + receiver app id; tidak ada kredensial/device untuk verifikasi.
-- Podcast, alarm — di luar lingkup non-UI batch ini.
+- Discord RPC (Metrolist) — ditunda: butuh aplikasi Discord terpasang dan app id.
+- Video playback & podcast (Metrolist) — ditunda: di luar fokus audio ZENORA.
+- Alarm — di luar lingkup batch ini.
 
 ---
 

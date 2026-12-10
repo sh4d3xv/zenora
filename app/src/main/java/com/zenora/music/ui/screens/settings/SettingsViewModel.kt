@@ -47,6 +47,7 @@ class SettingsViewModel @Inject constructor(
     private val playlistImportRepository: PlaylistImportRepository,
     private val tokenStore: TokenStore,
     private val integrationConfig: IntegrationConfig,
+    private val youTubeAccountManager: com.zenora.music.data.auth.YouTubeAccountManager,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -63,6 +64,12 @@ class SettingsViewModel @Inject constructor(
 
     private val _spotifyConnected = MutableStateFlow(spotifyRepository.isConnected())
     val spotifyConnected: StateFlow<Boolean> = _spotifyConnected.asStateFlow()
+
+    private val _youTubeConnected = MutableStateFlow(youTubeAccountManager.isConnected)
+    val youTubeConnected: StateFlow<Boolean> = _youTubeConnected.asStateFlow()
+
+    private val _youTubeAccount = MutableStateFlow(youTubeAccountManager.accountName().orEmpty())
+    val youTubeAccount: StateFlow<String> = _youTubeAccount.asStateFlow()
 
     private val _scanState = MutableStateFlow<ScanState>(ScanState.Idle)
     val scanState: StateFlow<ScanState> = _scanState.asStateFlow()
@@ -192,6 +199,17 @@ class SettingsViewModel @Inject constructor(
             _spotifyConnected.value = false
             _message.value = "Spotify disconnected."
         }
+    }
+
+    fun refreshYouTubeAccount() {
+        _youTubeConnected.value = youTubeAccountManager.isConnected
+        _youTubeAccount.value = youTubeAccountManager.accountName().orEmpty()
+    }
+
+    fun disconnectYouTube() {
+        youTubeAccountManager.signOut()
+        refreshYouTubeAccount()
+        _message.value = "YouTube Music signed out."
     }
 
     fun setPlaybackSpeed(value: Float) = launchSetting { settingsRepository.setPlaybackSpeed(value) }

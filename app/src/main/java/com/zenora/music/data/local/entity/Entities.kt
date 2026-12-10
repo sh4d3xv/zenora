@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.zenora.music.domain.download.DownloadState
 
 @Entity(
     tableName = "tracks",
@@ -94,6 +95,38 @@ data class PlaylistTrackEntity(
     val trackId: String,
     val position: Int,
     val addedAt: Long
+)
+
+/**
+ * Offline cache entry for one track. The track row itself is never duplicated:
+ * a downloaded file is an attribute of an existing [TrackEntity].
+ *
+ * [bytes] is the number of bytes already written, [totalBytes] the expected
+ * size (0 when the server did not report one). A row only reaches
+ * [DownloadState.DONE] after the file has been renamed into place, so a
+ * non-null [path] on a DONE row is always a complete file.
+ */
+@Entity(
+    tableName = "downloads",
+    foreignKeys = [
+        ForeignKey(
+            entity = TrackEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["trackId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("state"), Index("updatedAt")]
+)
+data class DownloadEntity(
+    @PrimaryKey val trackId: String,
+    val state: DownloadState,
+    val path: String?,
+    val bytes: Long,
+    val totalBytes: Long,
+    val quality: String?,
+    val error: String?,
+    val updatedAt: Long
 )
 
 data class AlbumSummary(

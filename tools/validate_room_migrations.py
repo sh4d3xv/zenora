@@ -2,10 +2,10 @@
 """Validate ZENORA's Room migrations without an Android device.
 
 It builds the v1 schema from Room's exported JSON, applies the SQL from
-MIGRATION_1_2 and MIGRATION_2_3 exactly as written in ZenoraDatabase.kt, and
-compares the resulting tables, columns, indexes and foreign keys with the
-exported v3 schema. Sample v1 rows are inserted first to prove the additive
-migrations keep existing data and backfill provider ids.
+MIGRATION_1_2, MIGRATION_2_3 and MIGRATION_3_4 exactly as written in
+ZenoraDatabase.kt, and compares the resulting tables, columns, indexes and
+foreign keys with the exported v4 schema. Sample v1 rows are inserted first to
+prove the additive migrations keep existing data and backfill provider ids.
 
 Run from the repository root:  python3 tools/validate_room_migrations.py
 """
@@ -131,7 +131,8 @@ def fingerprint(conn: sqlite3.Connection) -> dict:
 
 def main() -> int:
     v1 = load_schema(1)
-    v3 = load_schema(3)
+    target_version = 4
+    target = load_schema(target_version)
 
     actual = sqlite3.connect(":memory:")
     apply_schema(actual, v1)
@@ -166,10 +167,15 @@ def main() -> int:
 
     for statement in kotlin_migration_sql(2):
         actual.execute(statement)
-    actual.execute("PRAGMA user_version = 3")
+
+    # 3 -> 4 adds only the offline cache; it must leave every existing row
+    # untouched and start empty.
+    for statement in kotlin_migration_sql(3):
+        actual.execute(statement)
+    actual.execute(f"PRAGMA user_version = {target_version}")
 
     expected = sqlite3.connect(":memory:")
-    apply_schema(expected, v3)
+    apply_schema(expected, target)
 
     actual_schema = fingerprint(actual)
     expected_schema = fingerprint(expected)
@@ -244,18 +250,23 @@ def main() -> int:
             "playback_state is empty",
             actual.execute("SELECT COUNT(*) FROM playback_state").fetchone()[0] == 0,
         ),
+        (
+            "downloads is empty",
+            actual.execute("SELECT COUNT(*) FROM downloads").fetchone()[0] == 0,
+        ),
     ]
     for label, ok in checks:
         if not ok:
             problems.append(f"data check failed: {label}")
 
     if problems:
-        print("FAIL: Room migrations do not match the exported v3 schema")
+        print(f"FAIL: Room migrations do not match the exported v{target_version} schema")
         for problem in problems:
             print(" -", problem)
         return 1
 
-    print("PASS: v1 -> v2 -> v3 matches the exported v3 schema")
+    print(f"PASS: v1 -> v2 -> v3 -> v{target_version} matches the exported "
+          f"v{target_version} schema")
     for label, _ in checks:
         print("  ok:", label)
     return 0

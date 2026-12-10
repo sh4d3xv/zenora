@@ -67,6 +67,7 @@ import com.zenora.music.ui.theme.accentFor
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenYouTubeLogin: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -76,6 +77,8 @@ fun SettingsScreen(
     val message by viewModel.message.collectAsStateWithLifecycle()
     val spotifyConfigured by viewModel.spotifyConfigured.collectAsStateWithLifecycle()
     val spotifyConnected by viewModel.spotifyConnected.collectAsStateWithLifecycle()
+    val youTubeConnected by viewModel.youTubeConnected.collectAsStateWithLifecycle()
+    val youTubeAccount by viewModel.youTubeAccount.collectAsStateWithLifecycle()
     val lastFmConnected by viewModel.lastFmConnected.collectAsStateWithLifecycle()
     val lastFmUsername by viewModel.lastFmUsername.collectAsStateWithLifecycle()
     val listenBrainzConnected by viewModel.listenBrainzConnected.collectAsStateWithLifecycle()
@@ -113,6 +116,7 @@ fun SettingsScreen(
     LaunchedEffect(Unit) {
         viewModel.refreshLastFm()
         viewModel.refreshListenBrainz()
+        viewModel.refreshYouTubeAccount()
     }
 
     LaunchedEffect(authUrl) {
@@ -360,11 +364,33 @@ fun SettingsScreen(
                             color = TextPrimary
                         )
                         Text(
-                            "Public catalogue: search, charts and lyrics work without an API key. " +
-                                "Playback opens the official YouTube Music app.",
+                            text = when {
+                                youTubeConnected && youTubeAccount.isNotBlank() ->
+                                    "Connected as $youTubeAccount. Recommendations and account shelves follow this profile"
+                                youTubeConnected ->
+                                    "Connected. Recommendations follow your YouTube profile"
+                                else ->
+                                    "Sign in with your Google account for personalised home, " +
+                                        "subscriptions and liked songs. No API key needed"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = TextTertiary
                         )
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (youTubeConnected) {
+                                ZenoraButton(
+                                    label = "Sign out",
+                                    onClick = viewModel::disconnectYouTube,
+                                    filled = false
+                                )
+                            } else {
+                                ZenoraButton(
+                                    label = "Sign in",
+                                    onClick = onOpenYouTubeLogin
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(18.dp))
                         Text(
                             "Last.fm",

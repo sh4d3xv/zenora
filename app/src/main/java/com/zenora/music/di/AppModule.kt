@@ -8,6 +8,7 @@ import com.zenora.music.data.local.ZenoraDatabase
 import com.zenora.music.data.local.dao.FavoriteDao
 import com.zenora.music.data.local.dao.HistoryDao
 import com.zenora.music.data.local.dao.CatalogCacheDao
+import com.zenora.music.data.local.dao.DownloadDao
 import com.zenora.music.data.local.dao.LyricsDao
 import com.zenora.music.data.local.dao.PlaybackStateDao
 import com.zenora.music.data.local.dao.PlaylistDao
@@ -34,7 +35,11 @@ object AppModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): ZenoraDatabase =
         Room.databaseBuilder(context, ZenoraDatabase::class.java, "zenora.db")
-            .addMigrations(ZenoraDatabase.MIGRATION_1_2, ZenoraDatabase.MIGRATION_2_3)
+            .addMigrations(
+                ZenoraDatabase.MIGRATION_1_2,
+                ZenoraDatabase.MIGRATION_2_3,
+                ZenoraDatabase.MIGRATION_3_4
+            )
             .build()
 
     @Provides
@@ -57,6 +62,9 @@ object AppModule {
 
     @Provides
     fun providePlaybackStateDao(db: ZenoraDatabase): PlaybackStateDao = db.playbackStateDao()
+
+    @Provides
+    fun provideDownloadDao(db: ZenoraDatabase): DownloadDao = db.downloadDao()
 
     @Provides
     @Singleton

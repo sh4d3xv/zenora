@@ -16,8 +16,8 @@ android {
         applicationId = "com.zenora.music"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "2.4.0"
+        versionCode = 21
+        versionName = "2.6.0"
 
         // Owner-level configuration. Read from local.properties (never committed)
         // or from -Pzenora.* Gradle properties. Empty defaults keep the app
@@ -94,6 +94,27 @@ android {
             )
         }
     }
+
+    testOptions {
+        // Robolectric runs the Room in-memory DAO tests on the JVM.
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+}
+
+// Robolectric 4.14 ships its native runtime only for x86_64 Linux and macOS
+// (Intel/Apple Silicon). On Termux/aarch64 the DAO test is excluded locally;
+// CI (ubuntu-latest x86_64) runs it. Room's compile-time verifier and the
+// migration validator still check every query/schema on this host.
+tasks.withType<Test>().configureEach {
+    val os = System.getProperty("os.name").orEmpty().lowercase()
+    val arch = System.getProperty("os.arch").orEmpty().lowercase()
+    val robolectricNative = arch in setOf("x86_64", "amd64") ||
+        (os.contains("mac") && arch in setOf("aarch64", "arm64"))
+    if (!robolectricNative) {
+        exclude("**/data/local/DownloadDaoTest.class")
+    }
 }
 
 ksp {
@@ -158,6 +179,8 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("org.robolectric:robolectric:4.14.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")

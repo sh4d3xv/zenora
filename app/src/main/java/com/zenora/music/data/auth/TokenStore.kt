@@ -58,6 +58,43 @@ class TokenStore @Inject constructor(
             .apply()
     }
 
+    // ---- YouTube Music account -----------------------------------------
+    fun saveYouTubeSession(session: YouTubeSession) {
+        prefs.edit()
+            .putString(KEY_YT_COOKIE, session.cookie)
+            .putString(KEY_YT_ACCOUNT, session.accountName)
+            .putString(KEY_YT_AUTH_USER, session.authUser)
+            .putString(KEY_YT_VISITOR, session.visitorData)
+            .putString(KEY_YT_HANDLE, session.channelHandle)
+            .apply()
+    }
+
+    fun readYouTubeSession(): YouTubeSession? {
+        val cookie = prefs.getString(KEY_YT_COOKIE, null) ?: return null
+        return YouTubeSession(
+            cookie = cookie,
+            accountName = prefs.getString(KEY_YT_ACCOUNT, null).orEmpty(),
+            authUser = prefs.getString(KEY_YT_AUTH_USER, null)?.takeIf { it.isNotBlank() } ?: "0",
+            visitorData = prefs.getString(KEY_YT_VISITOR, null),
+            channelHandle = prefs.getString(KEY_YT_HANDLE, null)
+        )
+    }
+
+    fun clearYouTubeSession() {
+        prefs.edit()
+            .remove(KEY_YT_COOKIE)
+            .remove(KEY_YT_ACCOUNT)
+            .remove(KEY_YT_AUTH_USER)
+            .remove(KEY_YT_VISITOR)
+            .remove(KEY_YT_HANDLE)
+            .apply()
+    }
+
+    /** Stable, non-reversible tag used to keep one account's cache separate. */
+    fun youtubeAccountTag(): String = readYouTubeSession()
+        ?.let { YouTubeAuthHeaders.sha1Hex(it.accountName + "|" + it.authUser).take(12) }
+        ?: "guest"
+
     // ---- Last.fm -------------------------------------------------------
     fun saveLastFm(sessionKey: String, username: String) {
         prefs.edit()
@@ -129,6 +166,11 @@ class TokenStore @Inject constructor(
         const val KEY_LISTENBRAINZ_TOKEN = "listenbrainz_token"
         const val KEY_LISTENBRAINZ_USER = "listenbrainz_user"
         const val KEY_TRANSLATION_BASE = "translation_base_url"
+        const val KEY_YT_COOKIE = "youtube_cookie"
+        const val KEY_YT_ACCOUNT = "youtube_account"
+        const val KEY_YT_AUTH_USER = "youtube_auth_user"
+        const val KEY_YT_VISITOR = "youtube_visitor"
+        const val KEY_YT_HANDLE = "youtube_handle"
         const val KEY_VERIFIER = "spotify_verifier"
         const val KEY_STATE = "spotify_state"
     }

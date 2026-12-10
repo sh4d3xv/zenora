@@ -597,6 +597,35 @@ lalu, batas zona waktu). Verifikasi visual/perangkat belum dilakukan.
 
 ---
 
+### Langkah 26 — Rilis 2.6.0: fondasi offline B1 + verifier Room di Termux
+
+| Fitur | Implementasi |
+| --- | --- |
+| Skema | Tabel `downloads`: `trackId` PK, `state`, `path`, `bytes`, `totalBytes`, `quality`, `error`, `updatedAt`; FK `trackId → tracks.id` ON DELETE CASCADE; indeks `state`, `updatedAt` |
+| Status | `DownloadState` QUEUED/RUNNING/DONE/FAILED/CANCELLED + `DownloadTransitions` murni (transisi legal, `next`, `isActive`, `isTerminal`) |
+| DAO | `DownloadDao`: observe all/active, get, upsert, setState, updateProgress, markDone, markFailed, requeue, delete, deleteAll, trackIds, totalBytes, count |
+| Migrasi | `MIGRATION_3_4` aditif; schema `app/schemas/.../4.json` diekspor; tabel lain tidak disentuh |
+| DI | `AppModule` mendaftarkan `MIGRATION_3_4` dan `provideDownloadDao` |
+| Verifier | `tools/termux-sqlitejdbc/build.sh` membangun JNI sqlite-jdbc bionic + rpath; init script host memuatnya sehingga Room memverifikasi query saat compile |
+| Tes | `DownloadStateTest` 5 tes murni; `DownloadDaoTest` 5 tes Room in-memory (Robolectric) dijalankan di CI x86_64 |
+
+| Perintah | Hasil |
+| --- | --- |
+| `sh gradlew :app:testDebugUnitTest` (host) | **176 test, 0 failure** (DAO dieksklusi; tanpa native runtime aarch64) |
+| `python3 tools/validate_room_migrations.py` | **PASS** v1→v2→v3→v4, baris sampel utuh, `downloads` kosong |
+| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
+| APK 2.6.0 | 29.490.053 byte |
+| SHA-256 2.6.0 | `8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef` |
+| Versi | 2.6.0, versionCode 21 |
+
+Catatan host: Robolectric 4.14 menghentikan tes pada Linux/aarch64
+(`DefaultNativeRuntimeLoader`), jadi `DownloadDaoTest` dieksklusi lokal dan
+tidak ada klaim lulus lokal. CI ubuntu x86_64 menjalankan seluruh 181 tes.
+Room verifier tetap aktif di host melalui library sqlite-jdbc hasil build
+`tools/termux-sqlitejdbc`. Belum ada UI/unduhan nyata; itu slice B2–B4.
+
+---
+
 ## 6. Repository, lisensi, dan dashboard
 
 - Repo Git kanonik: `~/zenora-repo` (internal storage), karena Git tidak bisa
