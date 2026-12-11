@@ -319,6 +319,7 @@ excluded locally and runs on x86_64 CI.
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
 | `:app:testDebugUnitTest` | 176 tests local (0 failures); 181 tests in CI (176 + 5 Room DAO), 0 failures |
 | CI run `48590947096` | success — migrations, unit tests, APK and dashboard job all pass; Pages deploy skipped while the repo was private, re-enabled after ADR-002 |
+| CI run `48716425001` | success — migrations, unit tests, APK and dashboard job all pass; **Deploy dashboard** succeeds, publishing `docs/` to https://sh4d3xv.github.io/zenora/ |
 | Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3→v4 matches exported schema, sample rows preserved |
 | APK | 29,490,053 bytes |
 | SHA-256 | `8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef` |

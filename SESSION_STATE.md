@@ -15,6 +15,7 @@ Current version: **2.6.0** (versionCode 21).
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
 | Room migrations | `tools/validate_room_migrations.py` v1→v2→v3→v4 → PASS |
 | CI run | `48590947096` — success (migrations, 181 tests, APK, dashboard); Pages deploy re-enabled after the repo returned to public (ADR-002) |
+| CI run (public repo) | `48716425001` — success; both jobs green, **Deploy dashboard** published `docs/` at https://sh4d3xv.github.io/zenora/ |
 | APK | 29,490,053 bytes |
 | SHA-256 | `8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef` |
 | Badging | versionCode 21, versionName 2.6.0, minSdk 26, targetSdk 35 |
