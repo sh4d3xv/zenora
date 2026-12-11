@@ -1,7 +1,8 @@
 # ADR-001: Private repository, GPL-3.0 retained
 
 ## Status
-Accepted
+Superseded by ADR-002 for the repository visibility decision.
+The licensing analysis below still applies unchanged.
 
 ## Date
 2026-12-08

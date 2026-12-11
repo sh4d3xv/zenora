@@ -6,14 +6,15 @@ selesai.
 
 | Field | Nilai |
 | --- | --- |
-| Update terakhir | 2026-12-07 (2.2.2) |
-| Fase terakhir selesai | PHASE 4 — Langkah 1–26 + build 2.2.2 |
+| Update terakhir | 2026-12-11 (2.6.0) |
+| Fase terakhir selesai | PHASE 4 — fitur 2.0.0–2.6.0 + ADR-002 (repo publik) |
 | Fase aktif | PHASE 5 — verifikasi runtime di device |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (2.2.2) + GitHub Actions |
+| Build status terakhir | Lokal **SUCCESS** (2.6.0) + GitHub Actions |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
-| Unit test | **153 test, 0 failure** |
-| APK terakhir | `app-debug.apk` 29.407.268 byte, SHA-256 `0718bd66…7170` |
+| Unit test | **181 test, 0 failure** (176 lokal + 5 Room DAO di CI) |
+| APK terakhir | 29.490.053 byte, SHA-256 `8f1c27e2…01ef` |
+| Repo | publik, lisensi GPL-3.0 (ADR-001 → ADR-002) |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
 
 ---

@@ -1,8 +1,8 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "2.2.2",
-  "updatedAt": "2026-12-07T00:00:00Z",
+  "version": "2.6.0",
+  "updatedAt": "2026-12-11T04:00:00Z",
   "overallPercent": 99,
   "phases": [
     {
@@ -27,19 +27,19 @@
       "id": 4,
       "name": "Implementation",
       "status": "done",
-      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru); 2.1.0 (import playlist universal JSON/M3U/CSV/TSV/teks, warna dinamis dari artwork, pilihan font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit, shelf Moods & genres YouTube Music); 2.2.0 (widget layar utama, aksi track bersama, urut ulang playlist, simpan antrean jadi playlist, quick picks & forgotten favourites, pause saat mikrofon dibisukan, lewati lagu saat error, reduce motion/transparency, crop artwork, keep screen on); 2.2.1 (Listening Replay bulan/tahun/all-time dengan top artist/track/album/genre dan share teks); 2.2.2 (Play history lengkap 500 baris, label Today/Yesterday per zona waktu, tap-to-play, hapus riwayat)"
+      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru); 2.1.0 (import playlist universal JSON/M3U/CSV/TSV/teks, warna dinamis dari artwork, pilihan font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit, shelf Moods & genres YouTube Music); 2.2.0 (widget layar utama, aksi track bersama, urut ulang playlist, simpan antrean jadi playlist, quick picks & forgotten favourites, pause saat mikrofon dibisukan, lewati lagu saat error, reduce motion/transparency, crop artwork, keep screen on); 2.2.1 (Listening Replay bulan/tahun/all-time dengan top artist/track/album/genre dan share teks); 2.2.2 (Play history lengkap 500 baris, label Today/Yesterday per zona waktu, tap-to-play, hapus riwayat); 2.3.0 (redesain UI editorial: grafit/kertas, aksen brass tunggal, panel matte hairline, rail bawah native, cover player adaptif, ikon peluncuran baru); 2.4.0 (proxy Last.fm bertanda tangan, /translate dengan cache 30 hari, /config melaporkan kapabilitas, crossfade dilewati pada album gapless, auto-skip dibatasi 3 kegagalan); 2.5.0 (sign in YouTube Music satu-tap dengan cookie terenkripsi + SAPISIDHASH, Spotify PKCE dengan Client ID publik dari /config); 2.6.0 (tabel downloads + migrasi Room 3→4, state machine unduhan, verifier Room di Termux)"
     },
     {
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "153 unit test hijau; migrasi Room v1→v2→v3 divalidasi; device 1.5.2: MediaSession play/pause/next + history lagu YouTube; 2.0.0–2.2.2 lolos kompilasi/test, tangkapan layar belum diambil"
+      "detail": "176 unit test lokal + 5 Room DAO di CI = 181, 0 gagal; migrasi Room v1→v2→v3→v4 divalidasi; playback, sign in Google, dan tangkapan layar belum diuji di perangkat"
     },
     {
       "id": 6,
       "name": "Final Report",
       "status": "pending",
-      "detail": "APK 2.2.2 (versionCode 17), hash, lisensi, sisa isu"
+      "detail": "APK 2.6.0 (versionCode 21), hash, lisensi GPL-3.0, sisa isu"
     }
   ],
   "features": [
@@ -278,9 +278,73 @@
     {
       "name": "Play history (500 rows, Today/Yesterday labels, tap-to-play, clear)",
       "status": "done"
+    },
+    {
+      "name": "Editorial redesign (graphite/paper, brass accent, native bottom rail)",
+      "status": "done"
+    },
+    {
+      "name": "Server-side Last.fm sign-in and scrobble proxy",
+      "status": "done"
+    },
+    {
+      "name": "Server-side lyric translation (DeepL / OpenAI-compatible, 30-day cache)",
+      "status": "done"
+    },
+    {
+      "name": "Capability discovery via backend /config",
+      "status": "done"
+    },
+    {
+      "name": "Gapless-aware crossfade + bounded auto-skip",
+      "status": "done"
+    },
+    {
+      "name": "YouTube Music one-tap sign-in (encrypted cookie, SAPISIDHASH, no API key)",
+      "status": "done"
+    },
+    {
+      "name": "Spotify Connect (PKCE, public client id from /config)",
+      "status": "done"
+    },
+    {
+      "name": "Downloads cache table + Room 3→4 migration",
+      "status": "done"
+    },
+    {
+      "name": "Typed download state machine (queued/running/failed/complete)",
+      "status": "done"
+    },
+    {
+      "name": "Room migration + DAO verification in CI",
+      "status": "done"
     }
   ],
   "activity": [
+    {
+      "at": "2026-12-11",
+      "text": "2.6.0: fondasi offline — tabel downloads dengan migrasi Room 3→4 (aditif, baris lama dipertahankan) dan state machine unduhan bertipe; verifier migrasi diperluas ke 3→4 dan 5 tes DAO berjalan di CI. 176 test lokal + 5 DAO = 181 hijau, APK 29.490.053 byte, SHA-256 8f1c27e2…01ef, versionCode 21."
+    },
+    {
+      "at": "2026-12-11",
+      "text": "2.5.0: akun YouTube Music satu-tap (login Google di WebView, cookie divalidasi ke account/account_menu, disimpan terenkripsi, request InnerTube ditandatangani SAPISIDHASH; cache katalog dipisah per akun; sign out menghapus cookie) dan Spotify PKCE dengan Client ID publik dari /config. 171 test hijau, APK 29.473.669 byte, SHA-256 b7988538…5e99, versionCode 20. Login Google belum diuji di perangkat."
+    },
+    {
+      "at": "2026-12-08",
+      "text": "2.4.0: auth/API dipindah ke backend opsional — POST /lastfm (authUrl, session, nowplaying, scrobble, love/unlove), POST /translate (DeepL termasuk key gratis :fx atau endpoint OpenAI-compatible, cache 30 hari), /config melaporkan kapabilitas; MD5 api_sig diuji vektor RFC 1321. Playback: crossfade dilewati pada sambungan album bernomor urut, auto-skip dibatasi 3 kegagalan beruntun. 163 test hijau, APK 29.440.901 byte."
+    },
+    {
+      "at": "2026-12-07",
+      "text": "2.3.0: redesain UI editorial (grafit/kertas, aksen brass tunggal, panel matte hairline, rail bawah native, cover player adaptif, ikon peluncuran baru) plus widget kontrol, aksi track bersama, reorder playlist, quick picks, pause-on-mute, skip-on-error, Listening Replay, play history, import playlist universal, warna dinamis artwork, font antarmuka, gaya cover, ListenBrainz, filter konten, kualitas per jaringan, crossfade. 153 test hijau, APK 29.424.517 byte."
+    },
+    {
+      "at": "2026-12-11",
+      "text": "Repo dikembalikan publik (ADR-002 setelah ADR-001): GitHub Pages dibuat ulang dengan build_type=workflow sehingga dashboard terbit lagi di URL lama. Lisensi tetap GPL-3.0. Tidak ada perubahan kode pada langkah ini."
+    },
+    {
+      "at": "2026-12-11",
+      "text": "Repo dikembalikan publik (ADR-002 setelah ADR-001): GitHub Pages dibuat ulang dengan build_type=workflow sehingga dashboard terbit lagi di URL lama. Lisensi tetap GPL-3.0. Tidak ada perubahan kode pada langkah ini."
+    },
     {
       "at": "2026-12-07",
       "text": "2.2.2: Play history lengkap (500 play terakhir, label Today/Yesterday per zona waktu, tap untuk memutar dengan sisa riwayat sebagai antrean, aksi track, hapus riwayat) dan kartu Play history di Profile. 153 test hijau, APK 29.407.268 byte, SHA-256 0718bd66…7170. Verifikasi visual/perangkat belum dilakukan."
@@ -364,15 +428,15 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 2.2.2 berhasil dibangun lokal (29.407.268 byte), SHA-256 0718bd66…7170",
-    "commit": "",
-    "at": "2026-12-07T00:00:00Z"
+    "detail": "APK debug 2.6.0 berhasil dibangun (29.490.053 byte), SHA-256 8f1c27e2…01ef",
+    "commit": "a8c003b",
+    "at": "2026-12-11T04:00:00Z"
   },
   "tests": {
     "status": "success",
-    "detail": "153 test, 0 gagal",
-    "count": 153,
-    "at": "2026-12-07T00:00:00Z"
+    "detail": "176 test lokal + 5 Room DAO di CI = 181, 0 gagal",
+    "count": 181,
+    "at": "2026-12-11T04:00:00Z"
   },
-  "license": "GPL-3.0"
+  "license": "GPL-3.0 (public source)"
 }

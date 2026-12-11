@@ -14,7 +14,7 @@ Current version: **2.6.0** (versionCode 21).
 | `:app:testDebugUnitTest` | 176 tests host, 0 failures; **CI: 181 tests, 0 failures** including 5 DAO |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
 | Room migrations | `tools/validate_room_migrations.py` v1→v2→v3→v4 → PASS |
-| CI run | `48590947096` — success (migrations, 181 tests, APK, dashboard; Pages deploy skipped on private repo) |
+| CI run | `48590947096` — success (migrations, 181 tests, APK, dashboard); Pages deploy re-enabled after the repo returned to public (ADR-002) |
 | APK | 29,490,053 bytes |
 | SHA-256 | `8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef` |
 | Badging | versionCode 21, versionName 2.6.0, minSdk 26, targetSdk 35 |
@@ -36,12 +36,13 @@ Current version: **2.6.0** (versionCode 21).
 - **Batas host**: Robolectric 4.14 tidak punya native runtime Linux/aarch64,
   jadi `DownloadDaoTest` dieksklusi lokal dan dijalankan di CI ubuntu x86_64.
   CI run `48590947096`: 181 tes, 0 gagal (termasuk 5 DAO).
-- Deploy GitHub Pages dilewati saat repo privat (`if` pada job deploy), supaya
-  CI tidak merah karena Pages memang nonaktif.
+- Repo dikembalikan publik dan GitHub Pages dibuat ulang
+  (`build_type=workflow`), jadi job deploy kembali menerbitkan `docs/`
+  (ADR-002).
 - Slice berikutnya **B2**: service unduhan satu track (state machine, file
   atomik, progress di UI).
 
-## 2.5.0 — akun YouTube Music satu-tap, repo privat
+## 2.5.0 — akun YouTube Music satu-tap
 
 | Check | Result |
 | --- | --- |
@@ -55,9 +56,8 @@ Current version: **2.6.0** (versionCode 21).
   `account/account_menu` → disimpan terenkripsi → request InnerTube memakai
   `SAPISIDHASH`. Tanpa API key. Cache per akun. Sign out menghapus cookie.
 - **Spotify**: tetap PKCE dengan Client ID publik dari `/config`.
-- **Repo privat**: `gh repo edit sh4d3xv/zenora --visibility private`. Lisensi
-  tetap GPL-3.0 (NewPipeExtractor + kode turunan GPL), ADR-001 mencatat alasan
-  dan kewajiban menyerahkan source ke penerima APK. GitHub Pages nonaktif.
+- **Repo**: sempat privat (ADR-001), dikembalikan publik pada 2026-12-11
+  (ADR-002). Lisensi tetap GPL-3.0; GitHub Pages aktif lagi.
 - Rencana parity Auralys ada di `ZENORA-source/tasks/plan.md`; slice berikutnya
   B1: tabel `downloads` + migrasi Room 3→4.
 

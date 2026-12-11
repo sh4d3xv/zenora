@@ -146,9 +146,9 @@ jobs:
   deploy:
     name: Deploy dashboard
     needs: build
-    # The repository is private and GitHub Pages is disabled; running the
-    # deployment would fail every push with a 404. Re-enable Pages and make the
-    # repository public to publish the dashboard again.
+    # Pages only exists for public repositories. The repository returned to
+    # public in ADR-002 and Pages is configured with build_type=workflow, so the
+    # guard keeps forks/private mirrors from failing on a missing Pages site.
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     environment:

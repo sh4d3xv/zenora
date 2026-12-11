@@ -6,7 +6,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 [![Android CI & Pages](https://github.com/sh4d3xv/zenora/actions/workflows/deploy.yml/badge.svg)](https://github.com/sh4d3xv/zenora/actions/workflows/deploy.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
-**Progress dashboard:** `docs/` (kept local while the repository is private)
+**Live progress dashboard:** https://sh4d3xv.github.io/zenora/
 
 - Package: `com.zenora.music`
 - Version: **2.6.0** (versionCode 21) — offline foundation: a `downloads` cache table with an additive Room 3→4 migration and a typed state machine, alongside one-tap account linking (YouTube Music sign-in inside the app, encrypted cookie session, no API key; Spotify PKCE with a public client id resolved from the backend), server-side Last.fm sign-in and lyric translation (no shared secret or billable AI key in the APK), gapless-aware crossfade, bounded auto-skip, editorial redesign (matte graphite/paper, brass signal accent, hairline panels, adaptive player sleeve, native bottom rail), home-screen widget, shared track actions, playlist reorder, quick picks & forgotten favourites, pause-on-mute, Listening Replay, play history, universal playlist import, dynamic artwork colours, interface fonts, player cover styles, ListenBrainz, content filters, per-network quality, stats for nerds
@@ -318,7 +318,7 @@ excluded locally and runs on x86_64 CI.
 | --- | --- |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
 | `:app:testDebugUnitTest` | 176 tests local (0 failures); 181 tests in CI (176 + 5 Room DAO), 0 failures |
-| CI run `48590947096` | success — migrations, unit tests, APK and dashboard job all pass; Pages deploy skipped while the repo is private |
+| CI run `48590947096` | success — migrations, unit tests, APK and dashboard job all pass; Pages deploy skipped while the repo was private, re-enabled after ADR-002 |
 | Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3→v4 matches exported schema, sample rows preserved |
 | APK | 29,490,053 bytes |
 | SHA-256 | `8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef` |
@@ -448,12 +448,11 @@ BitChord and Metrolist (both GPL-3.0); every adapted file and change is listed
 in `NOTICE.md`. No credential, signing key or API secret from those projects
 was copied.
 
-The repository is private. GPL-3.0 does not require public hosting, but it does
-require that everyone who receives a binary can obtain the corresponding
-source. The distributor of any ZENORA build must therefore hand over this
-source tree (or a written offer valid for three years) on request. The build
-also links NewPipeExtractor, which is GPL-3.0, so the combined work cannot be
-relicensed as proprietary while that dependency remains.
+The repository is public. GPL-3.0 also requires that everyone who receives a
+binary can obtain the corresponding source, which the public repository
+satisfies. The build links NewPipeExtractor (GPL-3.0) and carries code adapted
+from BitChord and Metrolist, so the combined work cannot be relicensed as
+proprietary while those components remain.
 
 ---
 
