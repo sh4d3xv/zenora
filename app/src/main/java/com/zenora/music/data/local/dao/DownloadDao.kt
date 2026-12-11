@@ -93,6 +93,21 @@ interface DownloadDao {
     )
     suspend fun requeue(trackId: String, updatedAt: Long)
 
+    /**
+     * Called once on start-up: a RUNNING row belongs to a process that died,
+     * and its partial file is discarded, so the track returns to the queue
+     * instead of showing a progress bar that never moves.
+     */
+    @Query(
+        """
+        UPDATE downloads
+        SET state = 'QUEUED', bytes = 0, totalBytes = 0, error = NULL,
+            updatedAt = :updatedAt
+        WHERE state = 'RUNNING'
+        """
+    )
+    suspend fun resetRunning(updatedAt: Long)
+
     @Query("DELETE FROM downloads WHERE trackId = :trackId")
     suspend fun delete(trackId: String)
 

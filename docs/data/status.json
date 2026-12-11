@@ -1,8 +1,8 @@
 {
   "project": "ZENORA",
   "tagline": "MUSIC WITHOUT LIMITS",
-  "version": "2.6.0",
-  "updatedAt": "2026-12-11T04:00:00Z",
+  "version": "2.7.0",
+  "updatedAt": "2026-12-11T06:30:00Z",
   "overallPercent": 99,
   "phases": [
     {
@@ -27,19 +27,19 @@
       "id": 4,
       "name": "Implementation",
       "status": "done",
-      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru); 2.1.0 (import playlist universal JSON/M3U/CSV/TSV/teks, warna dinamis dari artwork, pilihan font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit, shelf Moods & genres YouTube Music); 2.2.0 (widget layar utama, aksi track bersama, urut ulang playlist, simpan antrean jadi playlist, quick picks & forgotten favourites, pause saat mikrofon dibisukan, lewati lagu saat error, reduce motion/transparency, crop artwork, keep screen on); 2.2.1 (Listening Replay bulan/tahun/all-time dengan top artist/track/album/genre dan share teks); 2.2.2 (Play history lengkap 500 baris, label Today/Yesterday per zona waktu, tap-to-play, hapus riwayat); 2.3.0 (redesain UI editorial: grafit/kertas, aksen brass tunggal, panel matte hairline, rail bawah native, cover player adaptif, ikon peluncuran baru); 2.4.0 (proxy Last.fm bertanda tangan, /translate dengan cache 30 hari, /config melaporkan kapabilitas, crossfade dilewati pada album gapless, auto-skip dibatasi 3 kegagalan); 2.5.0 (sign in YouTube Music satu-tap dengan cookie terenkripsi + SAPISIDHASH, Spotify PKCE dengan Client ID publik dari /config); 2.6.0 (tabel downloads + migrasi Room 3→4, state machine unduhan, verifier Room di Termux)"
+      "detail": "22 langkah: provider, lyrics, sync, playback, resolver, romanization, backup, import, equalizer, AutoEQ, Android Auto, playback online, buffering/error, audit bug, polish Liquid Glass, rilis 2.0.0 (ListenBrainz, content filter, quality per jaringan, crossfade, sort/filter library, stats for nerds, aksen baru); 2.1.0 (import playlist universal JSON/M3U/CSV/TSV/teks, warna dinamis dari artwork, pilihan font antarmuka, gaya cover Glass/Vinyl/Minimal, preset sleep timer 5–90 menit, shelf Moods & genres YouTube Music); 2.2.0 (widget layar utama, aksi track bersama, urut ulang playlist, simpan antrean jadi playlist, quick picks & forgotten favourites, pause saat mikrofon dibisukan, lewati lagu saat error, reduce motion/transparency, crop artwork, keep screen on); 2.2.1 (Listening Replay bulan/tahun/all-time dengan top artist/track/album/genre dan share teks); 2.2.2 (Play history lengkap 500 baris, label Today/Yesterday per zona waktu, tap-to-play, hapus riwayat); 2.3.0 (redesain UI editorial: grafit/kertas, aksen brass tunggal, panel matte hairline, rail bawah native, cover player adaptif, ikon peluncuran baru); 2.4.0 (proxy Last.fm bertanda tangan, /translate dengan cache 30 hari, /config melaporkan kapabilitas, crossfade dilewati pada album gapless, auto-skip dibatasi 3 kegagalan); 2.5.0 (sign in YouTube Music satu-tap dengan cookie terenkripsi + SAPISIDHASH, Spotify PKCE dengan Client ID publik dari /config); 2.6.0 (tabel downloads + migrasi Room 3→4, state machine unduhan, verifier Room di Termux); 2.7.0 (unduhan satu track: foreground service dataSync, file .part → rename atomik, antrean Room satu-satunya, cancel/remove, progres live di track action sheet)"
     },
     {
       "id": 5,
       "name": "Testing",
       "status": "active",
-      "detail": "176 unit test lokal + 5 Room DAO di CI = 181, 0 gagal; migrasi Room v1→v2→v3→v4 divalidasi; playback, sign in Google, dan tangkapan layar belum diuji di perangkat"
+      "detail": "197 unit test lokal + 6 Room DAO di CI = 203, 0 gagal; migrasi Room v1→v4 divalidasi; notifikasi unduhan, cancel, dan playback offline belum diuji di perangkat"
     },
     {
       "id": 6,
       "name": "Final Report",
       "status": "pending",
-      "detail": "APK 2.6.0 (versionCode 21), hash, lisensi GPL-3.0, sisa isu"
+      "detail": "APK 2.7.0 (versionCode 22), hash, lisensi GPL-3.0, sisa isu"
     }
   ],
   "features": [
@@ -318,9 +318,25 @@
     {
       "name": "Room migration + DAO verification in CI",
       "status": "done"
+    },
+    {
+      "name": "One-track offline download (foreground service, no batch yet)",
+      "status": "done"
+    },
+    {
+      "name": "Atomic download files (.part rename, truncation check)",
+      "status": "done"
+    },
+    {
+      "name": "Live download progress, cancel and remove in track actions",
+      "status": "done"
     }
   ],
   "activity": [
+    {
+      "at": "2026-12-11",
+      "text": "2.7.0 (B2): unduhan satu track. DownloadManager mengantre satu unduhan di scope aplikasi dan menyimpan state di Room; TrackDownloader menulis .part lalu rename atomik hanya setelah transfer lengkap (truncated/gagal/cancel menghapus part); DownloadService foreground dataSync menampilkan progres; track action sheet menampilkan persen live, cancel, dan remove. Enqueue ganda diabaikan, baris RUNNING sisa proses mati direset saat start. 197 test lokal + 6 DAO = 203 hijau, APK 29.669.091 byte, SHA-256 9ec34325…800c, versionCode 22. Notifikasi dan playback offline belum diuji di perangkat."
+    },
     {
       "at": "2026-12-11",
       "text": "2.6.0: fondasi offline — tabel downloads dengan migrasi Room 3→4 (aditif, baris lama dipertahankan) dan state machine unduhan bertipe; verifier migrasi diperluas ke 3→4 dan 5 tes DAO berjalan di CI. 176 test lokal + 5 DAO = 181 hijau, APK 29.490.053 byte, SHA-256 8f1c27e2…01ef, versionCode 21."
@@ -428,15 +444,15 @@
   ],
   "build": {
     "status": "success",
-    "detail": "APK debug 2.6.0 berhasil dibangun (29.490.053 byte), SHA-256 8f1c27e2…01ef",
-    "commit": "a8c003b",
-    "at": "2026-12-11T04:00:00Z"
+    "detail": "APK debug 2.7.0 berhasil dibangun (29.669.091 byte), SHA-256 9ec34325…800c",
+    "commit": "",
+    "at": "2026-12-11T06:30:00Z"
   },
   "tests": {
     "status": "success",
-    "detail": "176 test lokal + 5 Room DAO di CI = 181, 0 gagal",
-    "count": 181,
-    "at": "2026-12-11T04:00:00Z"
+    "detail": "197 test lokal + 6 Room DAO di CI = 203, 0 gagal",
+    "count": 203,
+    "at": "2026-12-11T06:30:00Z"
   },
   "license": "GPL-3.0 (public source)"
 }

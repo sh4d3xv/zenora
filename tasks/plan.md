@@ -46,7 +46,7 @@ Rules that do not change:
 - [ ] **B1. Download storage + DB** — `downloads` table (trackId, state, path,
       bytes, quality, updatedAt), DAO, migration 3→4, schema export.
       Acceptance: migration validator passes; DAO covered by an in-memory test.
-- [ ] **B2. Single-track download** — resolver writes an atomically-renamed file;
+- [x] **B2. Single-track download** — resolver writes an atomically-renamed file;
       row state `QUEUED → RUNNING → DONE|FAILED`; cancel and delete.
       Acceptance: unit test for naming/state machine; UI shows progress.
 - [ ] **B3. Offline playback** — playback prefers a `DONE` local file, falls back

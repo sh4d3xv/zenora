@@ -9,7 +9,7 @@ Spotify and YouTube Music catalogue integrations, built by **AK0NG**.
 **Live progress dashboard:** https://sh4d3xv.github.io/zenora/
 
 - Package: `com.zenora.music`
-- Version: **2.6.0** (versionCode 21) — offline foundation: a `downloads` cache table with an additive Room 3→4 migration and a typed state machine, alongside one-tap account linking (YouTube Music sign-in inside the app, encrypted cookie session, no API key; Spotify PKCE with a public client id resolved from the backend), server-side Last.fm sign-in and lyric translation (no shared secret or billable AI key in the APK), gapless-aware crossfade, bounded auto-skip, editorial redesign (matte graphite/paper, brass signal accent, hairline panels, adaptive player sleeve, native bottom rail), home-screen widget, shared track actions, playlist reorder, quick picks & forgotten favourites, pause-on-mute, Listening Replay, play history, universal playlist import, dynamic artwork colours, interface fonts, player cover styles, ListenBrainz, content filters, per-network quality, stats for nerds
+- Version: **2.7.0** (versionCode 22) — one-track offline downloads: a foreground download service writes `<track>.<ext>.part` and only renames it when the transfer is complete, the shared track sheet shows live progress with cancel/remove, backed by the `downloads` table and Room 3→4 migration from 2.6.0, alongside one-tap account linking (YouTube Music sign-in inside the app, encrypted cookie session, no API key; Spotify PKCE with a public client id resolved from the backend), server-side Last.fm sign-in and lyric translation (no shared secret or billable AI key in the APK), gapless-aware crossfade, bounded auto-skip, editorial redesign (matte graphite/paper, brass signal accent, hairline panels, adaptive player sleeve, native bottom rail), home-screen widget, shared track actions, playlist reorder, quick picks & forgotten favourites, pause-on-mute, Listening Replay, play history, universal playlist import, dynamic artwork colours, interface fonts, player cover styles, ListenBrainz, content filters, per-network quality, stats for nerds
 - minSdk 26 · targetSdk 35 · compileSdk 35
 - Kotlin 2.0.21 · Jetpack Compose (Material 3) · Media3 1.5.0 · Room 2.6.1 ·
   Hilt 2.52 · DataStore · OkHttp
@@ -312,18 +312,18 @@ excluded locally and runs on x86_64 CI.
 
 ---
 
-## 7. Verification (2.6.0)
+## 7. Verification (2.7.0)
 
 | Check | Result |
 | --- | --- |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
-| `:app:testDebugUnitTest` | 176 tests local (0 failures); 181 tests in CI (176 + 5 Room DAO), 0 failures |
+| `:app:testDebugUnitTest` | 197 tests local (0 failures); 203 expected in CI (197 + 6 Room DAO) |
 | CI run `48590947096` | success — migrations, unit tests, APK and dashboard job all pass; Pages deploy skipped while the repo was private, re-enabled after ADR-002 |
 | CI run `48716425001` | success — migrations, unit tests, APK and dashboard job all pass; **Deploy dashboard** succeeds, publishing `docs/` to https://sh4d3xv.github.io/zenora/ |
 | Room migrations | `tools/validate_room_migrations.py` — v1→v2→v3→v4 matches exported schema, sample rows preserved |
-| APK | 29,490,053 bytes |
-| SHA-256 | `8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef` |
-| Badging | `com.zenora.music`, versionCode 21, versionName 2.6.0, minSdk 26, targetSdk 35 |
+| APK | 29,669,091 bytes |
+| SHA-256 | `9ec34325e0fa721d2c949589e9a59259865ec3f93790916acdb9b7f995cb800c` |
+| Badging | `com.zenora.music`, versionCode 22, versionName 2.7.0, minSdk 26, targetSdk 35 |
 | Signature | APK Signature Scheme v2, Android Debug certificate |
 
 Unit coverage includes the LRC/Enhanced-LRC/TTML parsers, YouTube Music
@@ -340,18 +340,22 @@ account-menu parsing, translation JSON parsing,
 language-code mapping, playlist export/CSV round-trip, formatters,
 restored-queue index remapping and ordered search history. 2.6.0 adds the
 download state machine and a Room in-memory DAO test (CI x86_64), plus the
-migration validator covering v1→v4.
+migration validator covering v1→v4. 2.7.0 adds 21 JVM tests for download
+naming, the atomic file store, the transfer/cleanup rules and the queue
+(duplicate enqueue, cancel, remove).
 
 The Room migration check is also part of CI (`.github/workflows/deploy.yml`),
 so an entity change without a matching migration fails the build.
 
 ---
 
-## 8. Known limits (2.6.0)
+## 8. Known limits (2.7.0)
 
-- Downloads are storage-only in 2.6.0: the `downloads` table, state machine and
-  DAO exist, but no download service, file writer or Downloads screen ships yet.
-  Nothing is downloaded or deleted by this build.
+- Downloads are one track at a time in 2.7.0, started from the track action
+  sheet. There is no Downloads screen, album/playlist batch, queue reordering
+  or auto-download yet, and playback still streams: choosing the local file
+  is the next slice. No download was exercised on a device, so the progress
+  notification and cancel path are compile- and unit-tested only.
 - No Supabase project, Spotify app, Last.fm application or YouTube key was
   available while building, so the backend ships as deployable code and the
   Spotify account, Last.fm and official YouTube Data API paths were **not**

@@ -6,16 +6,181 @@ selesai.
 
 | Field | Nilai |
 | --- | --- |
-| Update terakhir | 2026-12-11 (2.6.0) |
-| Fase terakhir selesai | PHASE 4 — fitur 2.0.0–2.6.0 + ADR-002 (repo publik) |
+| Update terakhir | 2026-12-11 (2.7.0) |
+| Fase terakhir selesai | PHASE 4 — Langkah 1–26 + build 2.7.0 |
 | Fase aktif | PHASE 5 — verifikasi runtime di device |
 | Source ZENORA diubah | Ya (additive, lihat §5) |
-| Build status terakhir | Lokal **SUCCESS** (2.6.0) + GitHub Actions |
+| Build status terakhir | Lokal **SUCCESS** (2.7.0) + GitHub Actions (repo publik) |
 | Dashboard | https://sh4d3xv.github.io/zenora/ |
-| Unit test | **181 test, 0 failure** (176 lokal + 5 Room DAO di CI) |
-| APK terakhir | 29.490.053 byte, SHA-256 `8f1c27e2…01ef` |
-| Repo | publik, lisensi GPL-3.0 (ADR-001 → ADR-002) |
+| Unit test | **203 test, 0 failure** (197 lokal + 6 Room DAO di CI) |
+| APK terakhir | 29.669.091 byte, SHA-256 `9ec34325…800c`, versionCode 22 |
 | Backup 1.2.0 | `ZENORA-source-1.2.0-backup-20261202.tar.gz` (14 MB) |
+
+---
+
+## 0. 2.5.0 — akun YouTube Music satu-tap, repo publik (ADR-002)
+
+**Akun YouTube Music (tanpa key)**
+
+- Settings → Connections → YouTube Music → **Sign in** membuka halaman Google
+  di WebView dalam app. Setelah login, cookie jar divalidasi lewat
+  `account/account_menu`; hanya profil yang benar-benar menjawab yang disimpan.
+- Sesi disimpan di `EncryptedSharedPreferences`; tiap request InnerTube diberi
+  `Cookie`, `Authorization: SAPISIDHASH <ts>_<sha1>` (SHA-1 dari
+  `ts SAPISID origin`), `X-Goog-AuthUser`, dan `X-Goog-Visitor-Id`.
+- Cache katalog dipisah per akun (`youtubeAccountTag`) supaya shelf satu profil
+  tidak muncul di profil lain.
+- Sign out menghapus sesi terenkripsi **dan** cookie WebView.
+- Tes: vektor SHA-1 tetap, format `SAPISIDHASH`, parsing cookie, dan parser
+  account menu (termasuk kasus tamu / JSON rusak).
+
+**Spotify**
+
+- Tidak ada perubahan alur; Client ID publik tetap diambil dari `/config`,
+  sehingga pengguna hanya menekan Connect.
+
+**Lisensi / distribusi**
+
+- Repo sempat dijadikan privat (ADR-001), lalu dikembalikan **publik**
+  (ADR-002). Lisensi tetap GPL-3.0; NewPipeExtractor dan kode adaptasi
+  Metrolist/BitChord memang GPL, jadi build tidak bisa direlisensikan
+  proprietary selama dependensi itu ada.
+- GitHub Pages diaktifkan ulang setelah repo kembali publik, sehingga
+  dashboard di `docs/` terbit lagi di URL lama.
+
+Verifikasi: **171 test / 0 failure**, `assembleDebug` sukses, APK 29.473.669
+byte, SHA-256 `b798853861c3057e16b63999496234f987f4f07035d47fa5909790ce79875e99`,
+versionCode 20. Sign-in Google belum diuji di perangkat.
+
+---
+
+## 0. 2.7.0 — unduhan satu track (B2)
+
+- `DownloadManager`: antrean satu track pada scope aplikasi, state Room,
+  enqueue ganda diabaikan, DONE+file ada tidak diunduh ulang, RUNNING sisa
+  proses mati dikembalikan ke QUEUED dan `.part` dibersihkan saat start.
+- `TrackDownloader`: `<base>.<ext>.part` → cek panjang vs Content-Length →
+  rename atomik. Gagal/truncated/cancel menghapus part; DONE hanya setelah file
+  final ada.
+- `DownloadService` foreground `dataSync` dengan notifikasi progres; start dari
+  background yang ditolak Android 12+ tidak menggagalkan unduhan.
+- Track action sheet: baris Download menampilkan persen live, tap untuk cancel,
+  Remove download saat DONE. Hanya track YouTube yang menampilkan baris ini.
+- 21 test JVM baru (naming, atomic store, downloader, queue) + test DAO
+  `resetRunning`; total 197 lokal / 203 di CI.
+
+Verifikasi: 197 test lokal / 0 failure, `assembleDebug` sukses, APK
+29.669.091 byte, SHA-256
+`9ec34325e0fa721d2c949589e9a59259865ec3f93790916acdb9b7f995cb800c`,
+versionCode 22. Notifikasi progres dan cancel belum diuji di perangkat.
+
+---
+
+## 0. 2.6.0 — fondasi offline: tabel `downloads` + Room 3→4
+
+Slice **B1** dari rencana parity Auralys (`ZENORA-source/tasks/plan.md`).
+
+- Tabel `downloads` menyimpan status unduhan per track/provider dengan state
+  machine bertipe (queued/running/failed/complete) di atas Room **v4**.
+- Migrasi `MIGRATION_3_4` aditif: tabel baru, baris lama tidak disentuh.
+- `tools/validate_room_migrations.py` diperluas ke 3→4; DAO test dijalankan di
+  CI x86_64 karena Robolectric 4.14 belum punya native runtime aarch64.
+- Slice berikutnya **B2**: service unduhan satu track (file atomik, progres UI).
+
+Verifikasi: 176 test lokal + 5 DAO di CI = **181 test / 0 failure**,
+`assembleDebug` sukses, APK 29.490.053 byte, SHA-256
+`8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef`,
+versionCode 21.
+
+**Repo kembali publik (ADR-002)** — sempat privat (ADR-001), lalu dibuka lagi;
+lisensi tetap GPL-3.0 dan GitHub Pages dibuat ulang (`build_type=workflow`).
+
+---
+
+## 0. 2.4.0 — auth & API di backend, gapless, auto-skip terbatas
+
+Alasan: 2.3.0 sudah mengganti tampilan, tetapi jalur integrasi masih
+menyimpan shared secret Last.fm dan membebankan key AI ke pengguna. Rilis ini
+memindahkan yang sensitif ke server opsional dan merapikan perilaku transisi
+lagu.
+
+**Backend (Supabase Edge Functions)**
+
+- `POST /lastfm` — proxy bertanda tangan: `authUrl`, `session`, `nowplaying`,
+  `scrobble`, `love`/`unlove`. Hanya method itu yang diizinkan; shared secret
+  tidak pernah dikirim ke APK.
+- `_shared/md5.ts` — MD5 untuk `api_sig`, diuji dengan vektor RFC 1321.
+- `POST /translate` — DeepL (termasuk key gratis `:fx`) atau endpoint
+  OpenAI-compatible; cache 30 hari berdasarkan hash isi, batas 250 baris /
+  24.000 karakter per permintaan.
+- `GET /config` — menambahkan flag `features.scrobble`, `features.translation`,
+  `features.recognition` dan blok `lastfm`.
+- `backend/API-KEYS.md` — daftar kunci, cara mengambil, mana yang gratis, dan
+  perilaku app saat kunci kosong.
+
+**Klien**
+
+- `ZenoraBackendClient`: panggilan JSON ke backend dengan pesan error yang
+  bisa ditampilkan.
+- `IntegrationConfig`: cache `BackendCapabilities` dari `/config`.
+- Last.fm dua jalur: key build langsung, atau proxy server. `LastFmRepository`
+  memakai `beginAuth` sehingga URL otorisasi bisa dibuat server.
+- Terjemahan lirik: `BackendTranslationService` + `ServerLyricsTranslator`;
+  repository memilih key pengguna lebih dulu, lalu server.
+- Settings menampilkan layanan server yang benar-benar aktif.
+
+**Playback**
+
+- `crossfadeGapless` (default aktif): gabungan lagu bernomor urut dalam album
+  yang sama dilewati tanpa fade, memakai `FadeAudio.continuesAlbum`.
+- `FailureSkipPolicy`: maksimal 3 kegagalan beruntun; lagu yang sempat main
+  ≥30 detik mengulang anggaran. Pemilihan lagu manual mereset.
+
+Verifikasi: `sh gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL,
+**163 test / 0 failure**, APK 29.440.901 byte, SHA-256
+`e9f1bcf77da02d048405857df9515e0db2cece9e44a07304ae2dc50b5ad6563d`,
+versionCode 19. Backend hanya diperiksa transpile (bun) + vektor MD5; belum
+di-deploy dan belum diuji dengan kunci hidup.
+
+---
+
+## 0. 2.3.0 — redesain UI (editorial, tanpa identitas AI)
+
+Alasan: versi 2.2.x memakai kit "Liquid Glass" generik (aurora cyan→violet,
+pill mengambang, kartu radius 22–34 dp, eyebrow kapital bertracking, tombol
+gradien, kredit footer). Itu terbaca sebagai template AI, bukan aplikasi musik.
+
+Yang diganti, seluruhnya lewat token tema sehingga semua layar ikut:
+
+- **Palet**: grafit `#0A0B0D` (gelap) dan kertas `#F4F2EC` (terang); aksen
+  sinyal tunggal **brass** `#C89A5C`, enam alternatif tetap ada di Settings.
+  `AccentChoice` mendapat nilai `BRASS` dan menjadi default.
+- **Permukaan**: panel matte (fill + satu hairline), radius 4–22 dp, tanpa
+  shadow bertumpuk. Track list kembali menjadi baris, bukan kartu per baris
+  (Library, Search, detail Album/Artist/Genre/Playlist).
+- **Tipografi**: skala 5 ukuran kerja (26/18/15.5/13/10.5), tracking mengecil
+  saat ukuran naik, eyebrow kapital dihapus, metadata memakai koma/kalimat
+  bukan `·`.
+- **Chrome**: dock bawah menjadi rail penuh dengan tick brass; mini player
+  menempel di rail dengan garis progres 2 dp. Island now-playing kini opt-in
+  (default nonaktif) dan menggantikan shelf, bukan menumpuk di atasnya.
+- **Player**: judul rata kiri seperti kredit sleeve, cover adaptif
+  (`coverSize` dari tinggi/lebar layar) supaya kontrol tidak terpotong di layar
+  pendek, kontrol utama tanpa pill kaca.
+- **Home**: kartu "Continue listening" full-bleed sebagai elemen pertama,
+  footer kredit dihapus.
+- **Identitas peluncuran**: `windowBackground` terang/gelap sesuai tema, ikon
+  adaptif baru (Z bone dengan bar penutup brass) + monokrom, widget memakai
+  ground grafit.
+- **Kode mati**: `AmbientBackground.kt` (aurora cyan/violet tak terpakai)
+  dihapus; `AudioWaveform` menjadi meter aksen tunggal dan berhenti beranimasi
+  saat pause.
+
+Verifikasi: `sh gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL,
+153 test / 0 failure, APK 29.424.517 byte, SHA-256
+`c7827922682368d86aa9a2b819d05ac67c70aec3085d5c6c52a964d7cfd90484`.
+Tampilan belum diverifikasi lewat tangkapan layar perangkat (kontrol device
+dibatasi owner).
 
 ---
 
@@ -595,37 +760,6 @@ visual/perangkat tetap belum dilakukan.
 
 Lima test baru untuk `HistoryTime` (hari ini, kemarin, tahun berjalan, tahun
 lalu, batas zona waktu). Verifikasi visual/perangkat belum dilakukan.
-
----
-
-### Langkah 26 — Rilis 2.6.0: fondasi offline B1 + verifier Room di Termux
-
-| Fitur | Implementasi |
-| --- | --- |
-| Skema | Tabel `downloads`: `trackId` PK, `state`, `path`, `bytes`, `totalBytes`, `quality`, `error`, `updatedAt`; FK `trackId → tracks.id` ON DELETE CASCADE; indeks `state`, `updatedAt` |
-| Status | `DownloadState` QUEUED/RUNNING/DONE/FAILED/CANCELLED + `DownloadTransitions` murni (transisi legal, `next`, `isActive`, `isTerminal`) |
-| DAO | `DownloadDao`: observe all/active, get, upsert, setState, updateProgress, markDone, markFailed, requeue, delete, deleteAll, trackIds, totalBytes, count |
-| Migrasi | `MIGRATION_3_4` aditif; schema `app/schemas/.../4.json` diekspor; tabel lain tidak disentuh |
-| DI | `AppModule` mendaftarkan `MIGRATION_3_4` dan `provideDownloadDao` |
-| Verifier | `tools/termux-sqlitejdbc/build.sh` membangun JNI sqlite-jdbc bionic + rpath; init script host memuatnya sehingga Room memverifikasi query saat compile |
-| Tes | `DownloadStateTest` 5 tes murni; `DownloadDaoTest` 5 tes Room in-memory (Robolectric) dijalankan di CI x86_64 |
-
-| Perintah | Hasil |
-| --- | --- |
-| `sh gradlew :app:testDebugUnitTest` (host) | **176 test, 0 failure** (DAO dieksklusi; tanpa native runtime aarch64) |
-| CI `Unit tests` (ubuntu x86_64) | **181 test, 0 failure** termasuk 5 `DownloadDaoTest`; run `48590947096` |
-| `python3 tools/validate_room_migrations.py` | **PASS** v1→v2→v3→v4, baris sampel utuh, `downloads` kosong |
-| `sh gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
-| APK 2.6.0 | 29.490.053 byte |
-| SHA-256 2.6.0 | `8f1c27e20b4ce44ddfcfbe301a4206e51a72a82399143672673098412b9b01ef` |
-| Versi | 2.6.0, versionCode 21 |
-
-Catatan host: Robolectric 4.14 menghentikan tes pada Linux/aarch64
-(`DefaultNativeRuntimeLoader`), jadi `DownloadDaoTest` dieksklusi lokal dan
-dijalankan di CI ubuntu x86_64. CI run `48590947096` melaporkan 181 tes,
-0 gagal (176 host + 5 DAO). Room verifier tetap aktif di host melalui library
-sqlite-jdbc hasil build `tools/termux-sqlitejdbc`. Belum ada UI/unduhan nyata;
-itu slice B2–B4.
 
 ---
 

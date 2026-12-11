@@ -1,11 +1,38 @@
 # ZENORA — SESSION STATE
 
-Updated: 2026-12-10
-Current version: **2.6.0** (versionCode 21).
+Updated: 2026-12-11
+Current version: **2.7.0** (versionCode 22).
 
 > Dokumen ini adalah ringkasan sesi. Sumber kebenaran rinci ada di
 > `ZENORA_INTEGRATION_PROGRESS.md`. Bagian di bawah yang menyebut 1.2.0 adalah
 > riwayat dan tidak lagi menggambarkan kondisi source.
+
+## 2.7.0 — unduhan satu track (B2)
+
+| Check | Result |
+| --- | --- |
+| `:app:testDebugUnitTest` | 197 tests host, 0 failures; 203 expected in CI (197 + 6 DAO) |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| Room migrations | `tools/validate_room_migrations.py` v1→v4 → PASS (schema tidak berubah dari 2.6.0) |
+| APK | 29,669,091 bytes |
+| SHA-256 | `9ec34325e0fa721d2c949589e9a59259865ec3f93790916acdb9b7f995cb800c` |
+| Badging | versionCode 22, versionName 2.7.0, minSdk 26, targetSdk 35 |
+
+- **Queue**: `DownloadManager` menjalankan satu unduhan sekaligus di
+  `@ApplicationScope`, state di Room (`QUEUED → RUNNING → DONE|FAILED`, plus
+  `CANCELLED`). Enqueue ganda diabaikan; track yang sudah DONE dan filenya ada
+  tidak diunduh lagi. Saat start, baris RUNNING milik proses mati dikembalikan
+  ke QUEUED dan semua `.part` dihapus.
+- **File**: `TrackDownloader` menulis `<base>.<ext>.part`, memeriksa panjang
+  transfer terhadap Content-Length, lalu rename atomik ke nama final. Gagal,
+  truncated, atau cancel menghapus part; DONE hanya ditulis setelah rename.
+- **Foreground**: `DownloadService` (`dataSync`) menampilkan progres di
+  notifikasi; manajer tetap pemilik pekerjaan. Start dari background bisa
+  ditolak Android 12+, unduhan tetap jalan in-process.
+- **UI**: baris Download di track action sheet menampilkan persen live,
+  tap untuk cancel saat berjalan, dan Remove download saat DONE.
+- **Belum**: layar Downloads, batch album/playlist, auto-download, dan playback
+  offline (B3). Tidak ada verifikasi notifikasi/cancel di perangkat.
 
 ## 2.6.0 — fondasi offline B1: tabel `downloads` + Room 3→4
 

@@ -150,6 +150,21 @@ class DownloadDaoTest {
     }
 
     @Test
+    fun `reset running returns interrupted rows to the queue without stale bytes`() = runBlocking {
+        dao.upsert(queued())
+        dao.updateProgress(track.id, DownloadState.RUNNING, 900, 1_000, 2_000)
+
+        dao.resetRunning(5_000)
+
+        val row = dao.get(track.id)!!
+        assertEquals(DownloadState.QUEUED, row.state)
+        assertEquals(0L, row.bytes)
+        assertEquals(0L, row.totalBytes)
+        assertNull(row.error)
+        assertEquals(5_000L, row.updatedAt)
+    }
+
+    @Test
     fun `deleting the track cascades to its download row`() = runBlocking {
         dao.upsert(queued())
 

@@ -10,9 +10,14 @@ without tests + build evidence.
     green; `DownloadDaoTest` (5) runs on CI x86_64 because Robolectric has no
     Linux/aarch64 native runtime; `assembleDebug` green (APK 2.6.0)
   - Verify: `sh gradlew testDebugUnitTest`, validator script, CI unit tests
-- [ ] B2 single-track download service
-  - Acceptance: state machine test, file renamed only when complete
-  - Verify: unit test + `assembleDebug`
+- [x] B2 single-track download service
+  - Evidence: `DownloadManager` (one-at-a-time queue, Room-backed), foreground
+    `DownloadService`, `TrackDownloader` writes `<id>.<ext>.part` and only
+    renames on a complete transfer; cancel/remove delete the part; 21 new JVM
+    tests (naming, atomic store, downloader, queue) + DAO `resetRunning` test;
+    download row in the shared track sheet shows live progress.
+  - Unverified: progress notification and offline playback on a real device.
+  - Verify: `sh gradlew testDebugUnitTest`, `assembleDebug`
 - [ ] B3 offline playback preference
   - Acceptance: local file wins over stream; missing file falls back
   - Verify: selector unit test
